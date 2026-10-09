@@ -37,4 +37,14 @@ internal object NativeMesin {
     ): Int
 
     @JvmStatic external fun tutup(pegangan: Long)
+
+    /** [nomorHasil, x0, y0, x1, y1, ...] dalam pecahan halaman. */
+    @JvmStatic external fun cari(pegangan: Long, halaman: Int, kueri: String): FloatArray
+
+    @JvmStatic external fun karakterDi(pegangan: Long, halaman: Int, fx: Float, fy: Float): Int
+
+    /** [x0, y0, x1, y1, ...] dalam pecahan halaman. */
+    @JvmStatic external fun kotakTeks(pegangan: Long, halaman: Int, awal: Int, jumlah: Int): FloatArray
+
+    @JvmStatic external fun teks(pegangan: Long, halaman: Int, awal: Int, jumlah: Int): String
 }

@@ -21,4 +21,16 @@ interface IMesin {
             int x, int y, int lebarHalaman, int tinggiHalaman, int flags);
 
     void tutup(long dok);
+
+    // Semua kemunculan kueri di satu halaman: [nomorHasil, x0, y0, x1, y1, ...], pecahan 0-1.
+    float[] cari(long dok, int halaman, String kueri);
+
+    // Indeks karakter di titik (pecahan halaman), atau -1.
+    int karakterDi(long dok, int halaman, float fx, float fy);
+
+    // Kotak-kotak rentang teks: [x0, y0, x1, y1, ...], pecahan 0-1.
+    float[] kotakTeks(long dok, int halaman, int awal, int jumlah);
+
+    // Teks rentang; jumlah < 0 = sampai akhir halaman.
+    String teks(long dok, int halaman, int awal, int jumlah);
 }

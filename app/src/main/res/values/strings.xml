@@ -35,6 +35,12 @@
     <string name="warna_sepia">Sepia</string>
     <string name="bagikan">Share</string>
     <string name="cetak">Print</string>
+    <string name="cari_di_dokumen">Search in document</string>
+    <string name="tutup_cari">Close search</string>
+    <string name="sebelumnya">Previous</string>
+    <string name="berikutnya">Next</string>
+    <string name="salin">Copy</string>
+    <string name="disalin">Copied</string>
     <string name="sandi_judul">Password required</string>
     <string name="sandi_label">Password</string>
     <string name="sandi_salah">Wrong password</string>

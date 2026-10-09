@@ -14,6 +14,7 @@ import com.larkpdf.app.data.InfoBerkas
 import com.larkpdf.engine.Dokumen
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.GalatMesin
+import com.larkpdf.engine.Kotak
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -54,6 +55,7 @@ class PembacaState(
     private val cache = object : LruCache<Int, Bitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
     }
+    private val cacheTeks = LruCache<Int, String>(16)
 
     fun buka(sandi: String?) {
         keadaan = Keadaan.Memuat
@@ -107,6 +109,32 @@ class PembacaState(
         }
     }
 
+    /** Ubin tajam saat zoom: hanya bagian halaman yang terlihat, pada resolusi layar. */
+    suspend fun renderUbin(i: Int, lebarHalaman: Int, tinggiHalaman: Int, x: Int, y: Int, lebar: Int, tinggi: Int): Bitmap? {
+        val d = dokumen ?: return null
+        if (lebar <= 0 || tinggi <= 0) return null
+        return runCatching { d.renderUbin(i, lebarHalaman, tinggiHalaman, x, y, lebar, tinggi) }.getOrNull()
+    }
+
+    suspend fun cari(i: Int, kueri: String): List<List<Kotak>> =
+        dokumen?.let { d -> runCatching { d.cari(i, kueri) }.getOrNull() } ?: emptyList()
+
+    suspend fun karakterDi(i: Int, fx: Float, fy: Float): Int =
+        dokumen?.let { d -> runCatching { d.karakterDi(i, fx, fy) }.getOrNull() } ?: -1
+
+    suspend fun kotakTeks(i: Int, awal: Int, jumlah: Int): List<Kotak> =
+        dokumen?.let { d -> runCatching { d.kotakTeks(i, awal, jumlah) }.getOrNull() } ?: emptyList()
+
+    /** Teks satu halaman utuh, di-cache: dipakai untuk mencari batas kata saat memilih. */
+    suspend fun teksHalaman(i: Int): String {
+        cacheTeks.get(i)?.let { return it }
+        val d = dokumen ?: return ""
+        return runCatching { d.teks(i) }.getOrDefault("").also { cacheTeks.put(i, it) }
+    }
+
+    suspend fun teks(i: Int, awal: Int, jumlah: Int): String =
+        dokumen?.let { d -> runCatching { d.teks(i, awal, jumlah) }.getOrNull() } ?: ""
+
     fun simpanPosisi(halaman: Int) {
         wadah.lingkup.launch { wadah.terbaru.simpanPosisi(uri, halaman) }
     }
@@ -116,6 +144,7 @@ class PembacaState(
         dokumen = null
         sandiAktif = null
         cache.evictAll()
+        cacheTeks.evictAll()
         if (d != null) wadah.lingkup.launch { d.tutup() }
     }
 

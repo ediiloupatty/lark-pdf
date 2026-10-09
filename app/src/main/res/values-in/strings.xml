@@ -31,6 +31,12 @@
     <string name="warna_sepia">Sepia</string>
     <string name="bagikan">Bagikan</string>
     <string name="cetak">Cetak</string>
+    <string name="cari_di_dokumen">Cari di dokumen</string>
+    <string name="tutup_cari">Tutup pencarian</string>
+    <string name="sebelumnya">Sebelumnya</string>
+    <string name="berikutnya">Berikutnya</string>
+    <string name="salin">Salin</string>
+    <string name="disalin">Disalin</string>
     <string name="sandi_judul">Butuh password</string>
     <string name="sandi_label">Password</string>
     <string name="sandi_salah">Password salah</string>

@@ -153,11 +153,36 @@ class Dokumen internal constructor(
     suspend fun render(halaman: Int, lebarPx: Int, ukuranPt: Pair<Float, Float>? = null): Bitmap {
         val (lebarPt, tinggiPt) = ukuranPt ?: ukuranHalaman(halaman)
         val (lebar, tinggi) = Ukuran.batasi(lebarPx, Ukuran.tinggiUntukLebar(lebarPt, tinggiPt, lebarPx))
+        return renderArea(halaman, lebar, tinggi, 0, 0, lebar, tinggi)
+    }
+
+    /**
+     * Merender sebagian halaman yang diskalakan ke [lebarHalaman] x [tinggiHalaman] piksel:
+     * hanya kotak ([x], [y], [lebar], [tinggi]) yang digambar. Dipakai untuk ubin tajam saat zoom.
+     */
+    suspend fun renderUbin(halaman: Int, lebarHalaman: Int, tinggiHalaman: Int, x: Int, y: Int, lebar: Int, tinggi: Int): Bitmap =
+        renderArea(halaman, lebar, tinggi, x, y, lebarHalaman, tinggiHalaman)
+
+    /** Semua kemunculan [kueri] di [halaman]; satu daftar kotak per hasil. */
+    suspend fun cari(halaman: Int, kueri: String): List<List<Kotak>> =
+        Kotak.kelompokkan(engine.pakai { it.cari(id, halaman, kueri) } ?: FloatArray(0))
+
+    /** Indeks karakter di titik ([fx], [fy]) pecahan halaman, atau -1. */
+    suspend fun karakterDi(halaman: Int, fx: Float, fy: Float): Int = engine.pakai { it.karakterDi(id, halaman, fx, fy) }
+
+    suspend fun kotakTeks(halaman: Int, awal: Int, jumlah: Int): List<Kotak> =
+        Kotak.dariRata(engine.pakai { it.kotakTeks(id, halaman, awal, jumlah) } ?: FloatArray(0))
+
+    /** Teks rentang; [jumlah] < 0 = sampai akhir halaman. */
+    suspend fun teks(halaman: Int, awal: Int = 0, jumlah: Int = -1): String =
+        engine.pakai { it.teks(id, halaman, awal, jumlah) } ?: ""
+
+    private suspend fun renderArea(halaman: Int, lebar: Int, tinggi: Int, x: Int, y: Int, lebarHalaman: Int, tinggiHalaman: Int): Bitmap {
         return withContext(Dispatchers.IO) {
             val kanvas = SharedMemory.create("lark-halaman", lebar * tinggi * 4)
             try {
                 val hasil = engine.pakai {
-                    it.render(id, halaman, kanvas, lebar, tinggi, 0, 0, lebar, tinggi, LarkEngine.RENDER_ANOTASI)
+                    it.render(id, halaman, kanvas, lebar, tinggi, x, y, lebarHalaman, tinggiHalaman, LarkEngine.RENDER_ANOTASI)
                 }
                 if (hasil != 0) throw GalatMesin(Galat.dari(hasil.toLong()))
                 val piksel = kanvas.mapReadOnly()

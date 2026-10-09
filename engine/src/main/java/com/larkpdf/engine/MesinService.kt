@@ -98,6 +98,26 @@ abstract class MesinService : Service() {
             }
         }
 
+        override fun cari(dok: Long, halaman: Int, kueri: String?): FloatArray = synchronized(kunci) {
+            val p = pegangan(dok) ?: return FloatArray(0)
+            if (kueri.isNullOrEmpty()) FloatArray(0) else NativeMesin.cari(p, halaman, kueri)
+        }
+
+        override fun karakterDi(dok: Long, halaman: Int, fx: Float, fy: Float): Int = synchronized(kunci) {
+            val p = pegangan(dok) ?: return -1
+            NativeMesin.karakterDi(p, halaman, fx, fy)
+        }
+
+        override fun kotakTeks(dok: Long, halaman: Int, awal: Int, jumlah: Int): FloatArray = synchronized(kunci) {
+            val p = pegangan(dok) ?: return FloatArray(0)
+            NativeMesin.kotakTeks(p, halaman, awal, jumlah)
+        }
+
+        override fun teks(dok: Long, halaman: Int, awal: Int, jumlah: Int): String = synchronized(kunci) {
+            val p = pegangan(dok) ?: return ""
+            NativeMesin.teks(p, halaman, awal, jumlah)
+        }
+
         override fun tutup(dok: Long) = synchronized(kunci) {
             dokumen.remove(dok)?.let(NativeMesin::tutup)
             Unit
