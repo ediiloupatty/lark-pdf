@@ -14,7 +14,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /** Sampul = halaman pertama dokumen, dirender kecil sekali lalu disimpan di cache privat. */
-class Sampul(context: Context, private val engine: LarkEngine) {
+class Sampul(context: Context, private val engine: LarkEngine, private val brankas: Brankas) {
     private val folder = File(context.cacheDir, "sampul")
     private val kunci = Mutex()
     private val memori = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
@@ -34,7 +34,7 @@ class Sampul(context: Context, private val engine: LarkEngine) {
         }
         kunci.withLock {
             val gambar = runCatching {
-                val dokumen = engine.buka(Uri.parse(uri))
+                val dokumen = engine.buka(Uri.parse(uri), brankas.ambil(uri))
                 try {
                     dokumen.render(0, lebarPx)
                 } finally {
@@ -46,6 +46,13 @@ class Sampul(context: Context, private val engine: LarkEngine) {
             memori.put(nama, gambar)
             gambar
         }
+    }
+
+    /** Sampul satu dokumen (mis. sandinya dilupakan: halaman pertamanya tak boleh tertinggal). */
+    fun hapus(uri: String) {
+        val awalan = sidik(uri) + "-"
+        memori.snapshot().keys.filter { it.startsWith(awalan) }.forEach { memori.remove(it) }
+        folder.listFiles { f -> f.name.startsWith(awalan) }?.forEach { it.delete() }
     }
 
     fun hapusSemua() {

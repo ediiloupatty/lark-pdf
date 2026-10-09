@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.larkpdf.app.data.Brankas
 import com.larkpdf.app.data.Donasi
 import com.larkpdf.app.data.IndeksTeks
 import com.larkpdf.app.data.RepoTerbaru
@@ -33,30 +34,37 @@ class Wadah(private val app: Context) {
     val engine = LarkEngine(app)
     val setelan = Setelan(app)
     val terbaru = RepoTerbaru(app)
-    val sampul = Sampul(app, engine)
+    val brankas = Brankas(app)
+    val sampul = Sampul(app, engine, brankas)
     val semuaPdf = SemuaPdf(app)
 
     /** Isi semua PDF untuk layar Cari, diambil lewat proses mesin kedua. */
-    val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java))
+    val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java), brankas)
 
     init {
         // Yang dibaca: Terbaru yang bisa dibuka lagi (terbaru dulu), lalu Semua PDF bila diizinkan.
         // Posisi baca ikut mengubah Terbaru tiap detik, jadi yang dibandingkan hanya daftar sumbernya.
         lingkup.launch {
-            combine(terbaru.daftar, semuaPdf.daftar) { t, s ->
+            combine(terbaru.daftar, semuaPdf.daftar, brankas.versi) { t, s, v ->
                 val hasil = LinkedHashMap<String, SumberIndeks>()
                 t.filter { it.tetap }.forEach { hasil[it.uri] = SumberIndeks(it.uri, it.nama, null) }
                 s.orEmpty().forEach { hasil.putIfAbsent(it.uri, SumberIndeks(it.uri, it.nama, it.namaFolder)) }
-                hasil.values.toList()
+                hasil.values.toList() to v
             }
                 .distinctUntilChanged()
                 .debounce(1500)
-                .collectLatest { indeks.perbarui(it) }
+                .collectLatest { indeks.perbarui(it.first) }
         }
     }
 
     /** Baru tersambung ke Play saat lembar Dukung dibuka. */
     val donasi by lazy { Donasi(app) }
+
+    /** Sandi tak diingat lagi: sampul dan teks terindeks dokumen itu ikut dibuang. */
+    fun lupakanSandi(uri: String) {
+        brankas.lupa(uri)
+        lingkup.launch(Dispatchers.IO) { sampul.hapus(uri) }
+    }
 
     /** Hapus jejak: daftar Terbaru, Favorit, izin baca tersimpan, sampul, dan salinan sementara. */
     suspend fun hapusJejak() {
@@ -67,6 +75,7 @@ class Wadah(private val app: Context) {
                 runCatching { app.contentResolver.releasePersistableUriPermission(Uri.parse(entri.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             }
             sampul.hapusSemua()
+            brankas.lupaSemua()
             indeks.hapusSemua()
             File(app.cacheDir, "masuk").deleteRecursively()
             File(app.cacheDir, "bagikan").deleteRecursively()

@@ -32,12 +32,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,6 +61,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -73,6 +77,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -91,12 +96,12 @@ import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.Kotak
+import kotlin.math.max
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import kotlin.math.max
 
 @Composable
 fun Pembaca(
@@ -357,7 +362,7 @@ fun Pembaca(
         }
 
         when (keadaan) {
-            is Keadaan.PerluSandi -> DialogSandi(keadaan.salah, onBuka = { st.buka(it) }, onBatal = onTutup)
+            is Keadaan.PerluSandi -> DialogSandi(keadaan.salah, onBuka = { sandi, ingat -> st.buka(sandi, ingat) }, onBatal = onTutup)
             is Keadaan.Gagal -> Gagal(keadaan.galat, onCobaLagi = { st.buka(null) }, modifier = Modifier.align(Alignment.Center))
             else -> Unit
         }
@@ -572,26 +577,46 @@ private fun BilahPilihan(modifier: Modifier, onSalin: () -> Unit, onBatal: () ->
 }
 
 @Composable
-private fun DialogSandi(salah: Boolean, onBuka: (String) -> Unit, onBatal: () -> Unit) {
+private fun DialogSandi(salah: Boolean, onBuka: (String, Boolean) -> Unit, onBatal: () -> Unit) {
     var sandi by remember { mutableStateOf("") }
+    var ingat by rememberSaveable { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onBatal,
         containerColor = Lark.warna.permukaan,
         title = { Text(stringResource(R.string.sandi_judul), style = Huruf.judulLembar, color = Lark.warna.teks) },
         text = {
-            OutlinedTextField(
-                value = sandi,
-                onValueChange = { sandi = it },
-                label = { Text(stringResource(R.string.sandi_label)) },
-                singleLine = true,
-                isError = salah,
-                supportingText = if (salah) ({ Text(stringResource(R.string.sandi_salah)) }) else null,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            )
+            Column {
+                OutlinedTextField(
+                    value = sandi,
+                    onValueChange = { sandi = it },
+                    label = { Text(stringResource(R.string.sandi_label)) },
+                    singleLine = true,
+                    isError = salah,
+                    supportingText = if (salah) ({ Text(stringResource(R.string.sandi_salah)) }) else null,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (sandi.isNotEmpty()) onBuka(sandi, ingat) }),
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .toggleable(value = ingat, role = Role.Checkbox, onValueChange = { ingat = it }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = ingat,
+                        onCheckedChange = null,
+                        colors = CheckboxDefaults.colors(checkedColor = Lark.warna.aksen, checkmarkColor = Lark.warna.diatasAksen, uncheckedColor = Lark.warna.teks2),
+                        modifier = Modifier.padding(12.dp),
+                    )
+                    Text(stringResource(R.string.ingat_sandi), style = Huruf.baris, color = Lark.warna.teks)
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = { onBuka(sandi) }, enabled = sandi.isNotEmpty()) {
+            TextButton(onClick = { onBuka(sandi, ingat) }, enabled = sandi.isNotEmpty()) {
                 Text(stringResource(R.string.buka), color = Lark.warna.aksenTeks)
             }
         },
@@ -678,6 +703,12 @@ private fun LembarDokumen(
                     onTutup()
                 })
                 BarisIkon(Ikon.info, stringResource(R.string.info_dokumen), onClick = onInfo)
+                if (st.sandiDiingat) {
+                    BarisIkon(Ikon.gembok, stringResource(R.string.lupakan_sandi), onClick = {
+                        st.lupakanSandi()
+                        onTutup()
+                    })
+                }
             } else {
                 Text(stringResource(R.string.warna_halaman), style = Huruf.judulLembar, color = Lark.warna.teks, modifier = Modifier.padding(bottom = 12.dp))
                 WarnaHalaman.entries.forEach { pilihan ->

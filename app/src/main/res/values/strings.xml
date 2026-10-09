@@ -52,6 +52,8 @@
     <string name="sandi_judul">Password required</string>
     <string name="sandi_label">Password</string>
     <string name="sandi_salah">Wrong password</string>
+    <string name="ingat_sandi">Remember password</string>
+    <string name="lupakan_sandi">Forget password</string>
     <string name="buka">Open</string>
     <string name="batal">Cancel</string>
     <string name="gagal_buka">Can\'t open this PDF</string>

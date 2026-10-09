@@ -61,6 +61,10 @@ class PembacaState(
     /** Halaman teratas di layar; diisi layar Pembaca. */
     var halamanKini by mutableIntStateOf(halamanAwal)
 
+    /** Sandi dokumen ini tersimpan di Brankas. */
+    var sandiDiingat by mutableStateOf(false)
+        private set
+
     /** Daftar isi dokumen; null selagi dimuat. */
     var isi by mutableStateOf<List<ButirIsi>?>(null)
         private set
@@ -75,17 +79,29 @@ class PembacaState(
     private val cacheTeks = LruCache<Int, String>(16)
     private val cacheTautan = LruCache<Int, List<Tautan>>(32)
 
-    fun buka(sandi: String?) {
+    /**
+     * [sandi] null = coba sandi yang diingat (bila ada). [ingat] dari dialog sandi:
+     * true = simpan sandi yang berhasil, false = jangan ingat, null = biarkan apa adanya.
+     */
+    fun buka(sandi: String?, ingat: Boolean? = null) {
         keadaan = Keadaan.Memuat
         lingkup.launch {
             val info = withContext(Dispatchers.IO) { InfoBerkas.dari(context, Uri.parse(uri)) }
             nama = info.nama
             ukuranBita = info.ukuranBita
+            val tersimpan = if (sandi == null) withContext(Dispatchers.IO) { wadah.brankas.ambil(uri) } else null
+            val coba = sandi ?: tersimpan
             try {
-                val d = wadah.engine.buka(Uri.parse(uri), sandi)
+                val d = wadah.engine.buka(Uri.parse(uri), coba)
+                when {
+                    sandi == null || ingat == null -> Unit
+                    ingat -> withContext(Dispatchers.IO) { wadah.brankas.simpan(uri, sandi) }
+                    else -> wadah.lupakanSandi(uri)
+                }
+                sandiDiingat = withContext(Dispatchers.IO) { wadah.brankas.ada(uri) }
                 val ukuran = d.ukuranSemua()
                 dokumen = d
-                sandiAktif = sandi
+                sandiAktif = coba
                 keadaan = Keadaan.Siap(d.jumlahHalaman, ukuran)
                 if (isi == null) isi = runCatching { d.daftarIsi() }.getOrDefault(emptyList())
                 wadah.terbaru.catat(
@@ -96,11 +112,16 @@ class PembacaState(
                         dibuka = System.currentTimeMillis(),
                         halaman = halamanAwal,
                         jumlahHalaman = d.jumlahHalaman,
-                        bersandi = sandi != null,
+                        bersandi = coba != null,
                         tetap = bisaDibukaLagi(),
                     ),
                 )
             } catch (e: GalatMesin) {
+                if (e.galat == Galat.SANDI && tersimpan != null) {
+                    // Sandi yang diingat tak cocok lagi (berkas diganti): lupakan, tanya ulang tanpa pesan salah.
+                    wadah.lupakanSandi(uri)
+                    sandiDiingat = false
+                }
                 keadaan = if (e.galat == Galat.SANDI) Keadaan.PerluSandi(salah = sandi != null) else Keadaan.Gagal(e.galat)
             }
         }
@@ -168,6 +189,11 @@ class PembacaState(
     }
 
     suspend fun info(): InfoDokumen? = dokumen?.let { d -> runCatching { d.info() }.getOrNull() }
+
+    fun lupakanSandi() {
+        wadah.lupakanSandi(uri)
+        sandiDiingat = false
+    }
 
     fun simpanPosisi(halaman: Int, fy: Float, zoom: Float) {
         wadah.lingkup.launch { wadah.terbaru.simpanPosisi(uri, halaman, fy, zoom) }

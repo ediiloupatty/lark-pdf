@@ -39,7 +39,7 @@ data class KemajuanIndeks(val selesai: Int, val total: Int)
  * hanya menjatuhkan pengindeks. Dokumen diindeks ulang hanya bila ukuran atau
  * waktu ubahnya berganti; yang hilang dari daftar ikut dibuang dari indeks.
  */
-class IndeksTeks(private val context: Context, private val engine: LarkEngine) {
+class IndeksTeks(private val context: Context, private val engine: LarkEngine, private val brankas: Brankas) {
     private val basis = Basis(context)
     private val kunci = Mutex()
     private val _kemajuan = MutableStateFlow<KemajuanIndeks?>(null)
@@ -60,24 +60,30 @@ class IndeksTeks(private val context: Context, private val engine: LarkEngine) {
 
     private suspend fun perbaruiSekarang(daftar: List<SumberIndeks>) {
         val db = basis.writableDatabase
-        val lama = HashMap<String, Pair<Long, String>>()
-        db.rawQuery("SELECT uri, id, sidik FROM berkas", null).use { c ->
-            while (c.moveToNext()) lama[c.getString(0)] = c.getLong(1) to c.getString(2)
+        val lama = HashMap<String, Catatan>()
+        db.rawQuery("SELECT uri, id, sidik, status FROM berkas", null).use { c ->
+            while (c.moveToNext()) lama[c.getString(0)] = Catatan(c.getLong(1), c.getString(2), c.getInt(3))
         }
         val ada = daftar.mapTo(HashSet()) { it.uri }
-        lama.filterKeys { it !in ada }.values.forEach { (id, _) -> buang(db, id) }
+        lama.filterKeys { it !in ada }.values.forEach { buang(db, it.id) }
 
         val perlu = daftar.mapNotNull { s ->
             currentCoroutineContext().ensureActive()
             val sidik = sidik(Uri.parse(s.uri))
             if (sidik == null) {
                 // Tak terbaca lagi (izin dicabut, berkas dihapus): jangan tampil di hasil.
-                lama[s.uri]?.let { (id, _) -> buang(db, id) }
+                lama[s.uri]?.let { buang(db, it.id) }
                 return@mapNotNull null
             }
             val catatan = lama[s.uri]
-            if (catatan != null && catatan.second == sidik) {
-                db.execSQL("UPDATE berkas SET nama = ?, sumber = ? WHERE id = ?", arrayOf<Any?>(s.nama, s.sumber, catatan.first))
+            // Sandi baru diingat = isinya kini terbaca; sandi dilupakan = teksnya harus dibuang.
+            val sandiBerubah = when (catatan?.status) {
+                STATUS_SANDI -> brankas.ada(s.uri)
+                STATUS_OK_SANDI -> !brankas.ada(s.uri)
+                else -> false
+            }
+            if (catatan != null && catatan.sidik == sidik && !sandiBerubah) {
+                db.execSQL("UPDATE berkas SET nama = ?, sumber = ? WHERE id = ?", arrayOf<Any?>(s.nama, s.sumber, catatan.id))
                 null
             } else {
                 s to sidik
@@ -93,9 +99,10 @@ class IndeksTeks(private val context: Context, private val engine: LarkEngine) {
 
     private suspend fun indeks(db: SQLiteDatabase, s: SumberIndeks, sidik: String) {
         val halaman = ArrayList<String>()
-        var status = STATUS_OK
+        val sandi = brankas.ambil(s.uri)
+        var status = if (sandi != null) STATUS_OK_SANDI else STATUS_OK
         try {
-            val d = engine.buka(Uri.parse(s.uri))
+            val d = engine.buka(Uri.parse(s.uri), sandi)
             try {
                 for (i in 0 until minOf(d.jumlahHalaman, MAKS_HALAMAN)) {
                     currentCoroutineContext().ensureActive()
@@ -105,8 +112,10 @@ class IndeksTeks(private val context: Context, private val engine: LarkEngine) {
                 withContext(NonCancellable) { d.tutup() }
             }
         } catch (e: GalatMesin) {
-            // Bersandi menunggu fitur ingat sandi; rusak/menjatuhkan mesin tak dicoba lagi sampai berkasnya berubah.
+            // Bersandi menunggu sandinya diingat; rusak/menjatuhkan mesin tak dicoba lagi sampai berkasnya berubah.
             status = if (e.galat == Galat.SANDI) STATUS_SANDI else STATUS_GAGAL
+            // Sandi tersimpan sudah tak cocok (berkas diganti): lupakan, jangan dicoba terus.
+            if (e.galat == Galat.SANDI && sandi != null) brankas.lupa(s.uri)
             halaman.clear()
             Log.i(TAG, "lewati ${s.nama}: ${e.galat}")
         }
@@ -195,6 +204,8 @@ class IndeksTeks(private val context: Context, private val engine: LarkEngine) {
         }.getOrNull()
     }
 
+    private class Catatan(val id: Long, val sidik: String, val status: Int)
+
     private class Basis(context: Context) : SQLiteOpenHelper(context, "indeks.db", null, 1) {
         init {
             setWriteAheadLoggingEnabled(true)
@@ -220,6 +231,7 @@ class IndeksTeks(private val context: Context, private val engine: LarkEngine) {
         private const val STATUS_OK = 0
         private const val STATUS_SANDI = 1
         private const val STATUS_GAGAL = 2
+        private const val STATUS_OK_SANDI = 3
 
         /** docid = id berkas × FAKTOR + halaman, jadi satu dokumen dibuang dengan satu rentang docid. */
         private const val FAKTOR = 100_000L

@@ -48,6 +48,8 @@
     <string name="sandi_judul">Butuh password</string>
     <string name="sandi_label">Password</string>
     <string name="sandi_salah">Password salah</string>
+    <string name="ingat_sandi">Ingat password</string>
+    <string name="lupakan_sandi">Lupakan password</string>
     <string name="buka">Buka</string>
     <string name="batal">Batal</string>
     <string name="gagal_buka">PDF tidak bisa dibuka</string>

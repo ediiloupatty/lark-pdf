@@ -193,6 +193,7 @@ fun BarisDokumen(wadah: Wadah, entri: Entri, onBuka: (Entri) -> Unit, modifier: 
                 text = { Text(stringResource(R.string.hapus_dari_terbaru)) },
                 onClick = {
                     menu = false
+                    wadah.lupakanSandi(entri.uri)
                     lingkup.launch { wadah.terbaru.hapus(entri.uri) }
                 },
             )

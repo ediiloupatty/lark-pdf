@@ -103,7 +103,7 @@ fun BarisNilai(judul: String, onClick: () -> Unit, nilai: String? = null, warnaJ
 fun SampulHalaman(wadah: Wadah, entri: Entri, lebar: Dp, tinggi: Dp, bayangan: Dp = 0.dp) {
     val lebarPx = with(LocalDensity.current) { lebar.roundToPx() }
     val gambar by produceState<ImageBitmap?>(null, entri.uri, lebarPx) {
-        if (!entri.bersandi) value = wadah.sampul.ambil(entri.uri, lebarPx)?.asImageBitmap()
+        if (!entri.bersandi || wadah.brankas.ada(entri.uri)) value = wadah.sampul.ambil(entri.uri, lebarPx)?.asImageBitmap()
     }
     val bentuk = RoundedCornerShape(if (lebar > 60.dp) 4.dp else 3.dp)
     Box(
