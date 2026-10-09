@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.larkpdf.app.Wadah
+import com.larkpdf.app.data.AksesSemuaFile
 import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.InfoBerkas
 import com.larkpdf.engine.Dokumen
@@ -151,7 +152,8 @@ class PembacaState(
     private fun bisaDibukaLagi(): Boolean {
         val u = Uri.parse(uri)
         if (u.scheme == ContentResolver.SCHEME_FILE) return true
-        if (sumberPaksa != null) return true // pindaian milik app sendiri
+        if (sumberPaksa != null) return true // pindaian milik app sendiri, atau dari Semua PDF
+        if (u.authority == "media" && AksesSemuaFile.diizinkan(context)) return true // dari Semua PDF
         return context.contentResolver.persistedUriPermissions.any { it.uri == u && it.isReadPermission }
     }
 }

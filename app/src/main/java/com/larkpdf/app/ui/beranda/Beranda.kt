@@ -59,8 +59,12 @@ fun Beranda(
     onBukaBerkas: () -> Unit,
     onPindai: () -> Unit,
     onFavorit: () -> Unit,
+    onSemua: () -> Unit,
+    onFolder: () -> Unit,
 ) {
     val daftar by wadah.terbaru.daftar.collectAsState()
+    val semua by wadah.semuaPdf.daftar.collectAsState()
+    val jumlahFolder = remember(semua) { semua?.map { it.jalurFolder }?.distinct()?.size }
     val lanjutkan = daftar.firstOrNull()
     val sisanya = daftar.drop(1)
     val jumlahFavorit = daftar.count { it.favorit }
@@ -84,9 +88,13 @@ fun Beranda(
                     Text(stringResource(R.string.belum_ada_pdf), style = Huruf.baris, color = Lark.warna.teks2)
                     Jarak(12.dp)
                 }
-                BarisIkon(Ikon.bukaBerkas, stringResource(R.string.buka_berkas), onBukaBerkas)
+                BarisIkon(Ikon.berkas, stringResource(R.string.semua_pdf), onSemua, nilai = semua?.size?.toString())
                 GarisTipis()
                 BarisIkon(Ikon.bintang, stringResource(R.string.favorit), onFavorit, nilai = jumlahFavorit.toString(), aktif = jumlahFavorit > 0)
+                GarisTipis()
+                BarisIkon(Ikon.folder, stringResource(R.string.folder), onFolder, nilai = jumlahFolder?.toString())
+                GarisTipis()
+                BarisIkon(Ikon.bukaBerkas, stringResource(R.string.buka_berkas), onBukaBerkas)
             }
         }
         if (sisanya.isNotEmpty()) {

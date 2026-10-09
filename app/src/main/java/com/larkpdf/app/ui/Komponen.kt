@@ -170,3 +170,21 @@ fun waktuSingkat(context: Context, millis: Long): String {
 
 @Composable
 fun Jarak(tinggi: Dp) = Spacer(Modifier.height(tinggi))
+
+/** Tombol utama amber (Pindai, Izinkan, Dukung). */
+@Composable
+fun TombolAksen(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier, ikon: ImageVector? = null) {
+    Row(
+        modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Lark.warna.aksen)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (ikon != null) Icon(ikon, contentDescription = null, tint = Lark.warna.diatasAksen, modifier = Modifier.size(20.dp))
+        Text(teks, style = Huruf.tombol, color = Lark.warna.diatasAksen)
+    }
+}

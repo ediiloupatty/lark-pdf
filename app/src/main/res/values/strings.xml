@@ -13,6 +13,14 @@
     <string name="halaman_dari">Page %1$d of %2$d</string>
     <string name="buka_berkas">Open file</string>
     <string name="favorit">Favorites</string>
+    <string name="semua_pdf">All PDFs</string>
+    <string name="folder">Folders</string>
+    <string name="izin_semua_teks">Allow all-files access to see every PDF on this phone.</string>
+    <string name="izinkan">Allow</string>
+    <string name="dokumen">Documents</string>
+    <string name="aktif">On</string>
+    <string name="mati">Off</string>
+    <string name="terima_kasih">Thank you!</string>
     <string name="terbaru">Recent</string>
     <string name="belum_ada_pdf">No PDFs yet</string>
     <string name="kemarin">Yesterday</string>

@@ -6,6 +6,14 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.larkpdf.app.data.AksesSemuaFile
+import com.larkpdf.app.data.Donasi
+import com.larkpdf.app.ui.beranda.mintaIzinSemuaFile
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +78,16 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
     val warna by wadah.setelan.warnaHalaman.collectAsState(WarnaHalaman.ASLI)
     var lembar by remember { mutableStateOf<Lembar?>(null) }
     var tanyaHapus by remember { mutableStateOf(false) }
+    var semuaAktif by remember { mutableStateOf(AksesSemuaFile.diizinkan(context)) }
+    LifecycleResumeEffect(Unit) {
+        semuaAktif = AksesSemuaFile.diizinkan(context)
+        lingkup.launch { wadah.semuaPdf.muat() }
+        onPauseOrDispose { }
+    }
+    val mintaBaca = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        semuaAktif = AksesSemuaFile.diizinkan(context)
+        lingkup.launch { wadah.semuaPdf.muat() }
+    }
     val bahasa = LocalConfiguration.current.locales[0]?.let { it.getDisplayLanguage(it).replaceFirstChar { c -> c.uppercase() } }
     val urlBantuan = stringResource(R.string.url_bantuan)
 
@@ -99,6 +117,15 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                 LabelBagian(stringResource(R.string.baca), Modifier.padding(top = 18.dp))
                 BarisNilai(stringResource(R.string.warna_halaman), { lembar = Lembar.WARNA }, stringResource(namaWarna(warna)))
 
+                LabelBagian(stringResource(R.string.dokumen), Modifier.padding(top = 18.dp))
+                BarisNilai(stringResource(R.string.semua_pdf), {
+                    if (semuaAktif && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        bukaAman(context, AksesSemuaFile.intentSetelan(context))
+                    } else {
+                        mintaIzinSemuaFile(context, mintaBaca::launch)
+                    }
+                }, stringResource(if (semuaAktif) R.string.aktif else R.string.mati))
+
                 LabelBagian(stringResource(R.string.privasi), Modifier.padding(top = 18.dp))
                 BarisNilai(stringResource(R.string.hapus_jejak), { tanyaHapus = true }, warnaJudul = Lark.warna.merah, panah = false)
 
@@ -124,7 +151,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
             onPilih = { lingkup.launch { wadah.setelan.aturWarnaHalaman(it) } },
             onTutup = { lembar = null },
         )
-        Lembar.DUKUNG -> LembarDukung(onTutup = { lembar = null })
+        Lembar.DUKUNG -> LembarDukung(wadah, onTutup = { lembar = null })
         null -> Unit
     }
 
@@ -179,14 +206,30 @@ private fun <T> LembarPilihan(judul: String, pilihan: List<Pair<T, String>>, ter
     }
 }
 
-/** Donasi lewat Google Play Billing; dihubungkan ke produk Play setelah app diunggah ke Play Console. */
+/**
+ * Donasi lewat Google Play Billing. Harga diambil dari Play bila produk sudah aktif;
+ * sebelum itu harga cadangan tampil dan tombol memberi tahu donasi belum aktif.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LembarDukung(onTutup: () -> Unit) {
+private fun LembarDukung(wadah: Wadah, onTutup: () -> Unit) {
     val context = LocalContext.current
-    val nominal = listOf("Rp10.000", "Rp20.000", "Rp50.000", "Rp100.000")
+    val activity = LocalActivity.current
+    val donasi = wadah.donasi
+    val nominal by donasi.pilihan.collectAsState()
     var dipilih by remember { mutableIntStateOf(1) }
     val pesanBelum = stringResource(R.string.dukung_belum)
+    val pesanTerimaKasih = stringResource(R.string.terima_kasih)
+    LaunchedEffect(donasi) { donasi.sambung() }
+    LaunchedEffect(donasi) {
+        donasi.terimaKasih.collect {
+            Toast.makeText(context, pesanTerimaKasih, Toast.LENGTH_LONG).show()
+            onTutup()
+        }
+    }
+    fun beli(id: String) {
+        if (activity == null || !donasi.beli(activity, id)) Toast.makeText(context, pesanBelum, Toast.LENGTH_LONG).show()
+    }
     ModalBottomSheet(onDismissRequest = onTutup, containerColor = Lark.warna.permukaan, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Ikon.hati, contentDescription = null, tint = Lark.warna.merah, modifier = Modifier.size(44.dp))
@@ -195,7 +238,7 @@ private fun LembarDukung(onTutup: () -> Unit) {
             Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 nominal.chunked(2).forEachIndexed { baris, pasangan ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pasangan.forEachIndexed { kolom, teks ->
+                        pasangan.forEachIndexed { kolom, n ->
                             val indeks = baris * 2 + kolom
                             val aktif = indeks == dipilih
                             Box(
@@ -208,13 +251,13 @@ private fun LembarDukung(onTutup: () -> Unit) {
                                     .clickable { dipilih = indeks },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(teks, style = Huruf.baris.copy(fontWeight = Huruf.tombol.fontWeight), color = if (aktif) Lark.warna.aksenTeks else Lark.warna.teks)
+                                Text(n.harga, style = Huruf.baris.copy(fontWeight = Huruf.tombol.fontWeight), color = if (aktif) Lark.warna.aksenTeks else Lark.warna.teks)
                             }
                         }
                     }
                 }
             }
-            BarisNilai(stringResource(R.string.dukung_jumlah_lain), { Toast.makeText(context, pesanBelum, Toast.LENGTH_LONG).show() })
+            BarisNilai(stringResource(R.string.dukung_jumlah_lain), { beli(Donasi.JUMLAH_LAIN) })
             Box(
                 Modifier
                     .padding(top = 10.dp)
@@ -222,10 +265,14 @@ private fun LembarDukung(onTutup: () -> Unit) {
                     .height(56.dp)
                     .clip(RoundedCornerShape(28.dp))
                     .background(Lark.warna.aksen)
-                    .clickable { Toast.makeText(context, pesanBelum, Toast.LENGTH_LONG).show() },
+                    .clickable { nominal.getOrNull(dipilih)?.let { beli(it.id) } },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.dukung_tombol, nominal[dipilih]), style = Huruf.baris.copy(fontWeight = Huruf.merek.fontWeight), color = Lark.warna.diatasAksen)
+                Text(
+                    stringResource(R.string.dukung_tombol, nominal.getOrNull(dipilih)?.harga.orEmpty()),
+                    style = Huruf.baris.copy(fontWeight = Huruf.merek.fontWeight),
+                    color = Lark.warna.diatasAksen,
+                )
             }
         }
     }

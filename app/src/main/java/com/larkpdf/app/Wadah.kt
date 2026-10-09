@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.larkpdf.app.data.Donasi
 import com.larkpdf.app.data.RepoTerbaru
+import com.larkpdf.app.data.SemuaPdf
 import com.larkpdf.app.data.Sampul
 import com.larkpdf.app.data.Setelan
 import com.larkpdf.engine.LarkEngine
@@ -22,6 +24,10 @@ class Wadah(private val app: Context) {
     val setelan = Setelan(app)
     val terbaru = RepoTerbaru(app)
     val sampul = Sampul(app, engine)
+    val semuaPdf = SemuaPdf(app)
+
+    /** Baru tersambung ke Play saat lembar Dukung dibuka. */
+    val donasi by lazy { Donasi(app) }
 
     /** Hapus jejak: daftar Terbaru, Favorit, izin baca tersimpan, sampul, dan salinan sementara. */
     suspend fun hapusJejak() {

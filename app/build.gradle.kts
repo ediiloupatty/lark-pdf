@@ -51,8 +51,52 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.document.scanner)
+    implementation(libs.billing)
     testImplementation(libs.junit)
+}
+
+// Gerbang tanpa iklan: build rilis GAGAL bila SDK iklan/analitik/pelacak ikut masuk
+// (langsung atau lewat dependensi transitif), atau manifest gabungan memuat izin ID iklan.
+val sdkTerlarang = listOf(
+    "com.google.android.gms:play-services-ads",
+    "com.google.android.gms:play-services-ads-identifier",
+    "com.google.android.gms:play-services-measurement",
+    "com.google.firebase:firebase-analytics",
+    "com.google.firebase:firebase-crashlytics",
+    "com.facebook.android",
+    "com.applovin",
+    "com.unity3d.ads",
+    "com.ironsource",
+    "com.appsflyer",
+    "com.adjust.sdk",
+    "io.branch.sdk",
+)
+
+val periksaTanpaIklan = tasks.register("periksaTanpaIklan") {
+    group = "verification"
+    description = "Gagal bila SDK iklan/pelacak atau izin AD_ID ikut masuk build rilis."
+    dependsOn("processReleaseMainManifest")
+    val klasspath = configurations.named("releaseRuntimeClasspath")
+    val manifest = layout.buildDirectory.file("intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml")
+    doLast {
+        val modul = klasspath.get().incoming.resolutionResult.allComponents.mapNotNull {
+            (it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.let { m -> "${m.group}:${m.module}" }
+        }
+        val temuan = modul.filter { m ->
+            sdkTerlarang.any { t -> if (':' in t) m == t || m.startsWith("$t-") else m.startsWith("$t:") || m.startsWith("$t.") }
+        }
+        if (temuan.isNotEmpty()) throw GradleException("SDK iklan/pelacak terdeteksi: ${temuan.joinToString()}")
+        val berkas = manifest.get().asFile
+        if (!berkas.exists()) throw GradleException("Manifest gabungan rilis tidak ditemukan: $berkas")
+        if ("com.google.android.gms.permission.AD_ID" in berkas.readText()) throw GradleException("Izin AD_ID ada di manifest gabungan rilis")
+        logger.lifecycle("Gerbang tanpa iklan: ${modul.size} modul diperiksa, bersih.")
+    }
+}
+
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease") dependsOn(periksaTanpaIklan)
 }

@@ -10,6 +10,14 @@
     <string name="halaman_dari">Hlm %1$d / %2$d</string>
     <string name="buka_berkas">Buka berkas</string>
     <string name="favorit">Favorit</string>
+    <string name="semua_pdf">Semua PDF</string>
+    <string name="folder">Folder</string>
+    <string name="izin_semua_teks">Izinkan akses semua file untuk melihat semua PDF di HP ini.</string>
+    <string name="izinkan">Izinkan</string>
+    <string name="dokumen">Dokumen</string>
+    <string name="aktif">Aktif</string>
+    <string name="mati">Mati</string>
+    <string name="terima_kasih">Terima kasih!</string>
     <string name="terbaru">Terbaru</string>
     <string name="belum_ada_pdf">Belum ada PDF</string>
     <string name="kemarin">Kemarin</string>

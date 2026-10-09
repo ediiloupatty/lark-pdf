@@ -36,11 +36,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
+import com.larkpdf.app.data.BerkasPdf
 import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.Pindaian
 import com.larkpdf.app.ui.alat.Alat
 import com.larkpdf.app.ui.beranda.Beranda
 import com.larkpdf.app.ui.beranda.Favorit
+import com.larkpdf.app.ui.beranda.FolderLayar
+import com.larkpdf.app.ui.beranda.SemuaPdfLayar
 import com.larkpdf.app.ui.cari.Cari
 import com.larkpdf.app.ui.pembaca.Pembaca
 import com.larkpdf.app.ui.setelan.Lisensi
@@ -50,7 +53,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-private enum class Sub { FAVORIT, LISENSI }
+private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI }
 
 /**
  * Akar app. Pembaca lahir dari sampul yang diketuk: sampul dan halaman berbagi
@@ -92,6 +95,8 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         }
     }
     val bukaEntri: (Entri) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false) }
+    val bukaBerkasPdf: (BerkasPdf) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false, sumber = it.namaFolder) }
+    LaunchedEffect(Unit) { wadah.semuaPdf.muat() }
 
     SharedTransitionLayout(Modifier.fillMaxSize().background(Lark.warna.latar)) {
         AnimatedContent(
@@ -113,6 +118,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                         },
                         onSub = { sub = it },
                         onBuka = bukaEntri,
+                        onBukaPdf = bukaBerkasPdf,
                         onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
                         onPindai = pindai,
                     )
@@ -130,9 +136,12 @@ private fun LayarUtama(
     onTab: (Tab) -> Unit,
     onSub: (Sub?) -> Unit,
     onBuka: (Entri) -> Unit,
+    onBukaPdf: (BerkasPdf) -> Unit,
     onBukaBerkas: () -> Unit,
     onPindai: () -> Unit,
 ) {
+    var folderJalur by rememberSaveable { mutableStateOf<String?>(null) }
+    var folderNama by rememberSaveable { mutableStateOf("") }
     val navBawah = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val ruangBawah = PaddingValues(bottom = navBawah + 22.dp + 64.dp + 16.dp)
     Box(Modifier.fillMaxSize()) {
@@ -140,8 +149,20 @@ private fun LayarUtama(
             when (s) {
                 Sub.FAVORIT -> Favorit(wadah, ruangBawah, onBuka, onKembali = { onSub(null) })
                 Sub.LISENSI -> Lisensi(ruangBawah, onKembali = { onSub(null) })
+                Sub.SEMUA -> SemuaPdfLayar(wadah, ruangBawah, stringResource(R.string.semua_pdf), null, onBukaPdf, onKembali = { onSub(null) })
+                Sub.FOLDER -> FolderLayar(wadah, ruangBawah, onFolder = { jalur, nama ->
+                    folderJalur = jalur
+                    folderNama = nama
+                    onSub(Sub.FOLDER_ISI)
+                }, onKembali = { onSub(null) })
+                Sub.FOLDER_ISI -> SemuaPdfLayar(wadah, ruangBawah, folderNama, folderJalur, onBukaPdf, onKembali = { onSub(Sub.FOLDER) })
                 null -> when (t) {
-                    Tab.BERANDA -> Beranda(wadah, ruangBawah, onBuka, onBukaBerkas, onPindai, onFavorit = { onSub(Sub.FAVORIT) })
+                    Tab.BERANDA -> Beranda(
+                        wadah, ruangBawah, onBuka, onBukaBerkas, onPindai,
+                        onFavorit = { onSub(Sub.FAVORIT) },
+                        onSemua = { onSub(Sub.SEMUA) },
+                        onFolder = { onSub(Sub.FOLDER) },
+                    )
                     Tab.ALAT -> Alat(ruangBawah, onPindai)
                     Tab.CARI -> Cari(wadah, ruangBawah, onBuka)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })
