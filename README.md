@@ -29,6 +29,9 @@ Pembaca dan editor PDF Android, 100% gratis, tanpa iklan; mesin PDF sendiri (Lar
 # App Android (JDK = JBR Android Studio). Build pertama mengunduh PDFium (SHA-256 dikunci).
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat :engine:testDebugUnitTest :app:assembleDebug
+.\gradlew.bat :app:assembleCepat     # rasa rilis (R8) untuk menilai kecepatan di HP, tanda tangan debug
+.\gradlew.bat :app:bundleRelease     # AAB untuk Play Console; ikut gerbang periksaTanpaIklan
+# Kunci unggah: keystore/lark-pdf-upload.jks + keystore.properties (di luar git, WAJIB dicadangkan)
 
 # Logo: ubah geometri di buat_logo.py, lalu
 python -I branding\sumber\buat_logo.py

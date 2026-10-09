@@ -1,6 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Kunci unggah Play Console (Play App Signing). Berkas ada di luar git;
+// tanpa berkas ini rilis tetap terbangun, hanya tak bertanda tangan.
+val propertiKunci = Properties().apply {
+    val berkas = rootProject.file("keystore.properties")
+    if (berkas.exists()) berkas.inputStream().use(::load)
 }
 
 android {
@@ -20,11 +29,34 @@ android {
         }
     }
 
+    signingConfigs {
+        if (propertiKunci.containsKey("storeFile")) {
+            create("release") {
+                storeFile = rootProject.file(propertiKunci.getProperty("storeFile"))
+                storePassword = propertiKunci.getProperty("storePassword")
+                keyAlias = propertiKunci.getProperty("keyAlias")
+                keyPassword = propertiKunci.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            // Simbol native ikut ke AAB: crash liblarkengine/libpdfium di Play Console terbaca nama fungsinya.
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
+        }
+        // Untuk MERASAKAN kecepatan di HP sendiri, bukan untuk dirilis: persis rilis
+        // (R8, tak debuggable) tapi bertanda tangan debug, jadi bisa dipasang di atas build debug.
+        create("cepat") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
