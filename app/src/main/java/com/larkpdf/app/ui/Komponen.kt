@@ -2,9 +2,6 @@ package com.larkpdf.app.ui
 
 import android.content.Context
 import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +21,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -51,25 +47,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-
-/** Lingkup transisi sampul → halaman. Null bila layar dipakai di luar transisi. */
-@OptIn(ExperimentalSharedTransitionApi::class)
-val LocalLingkupBersama = compositionLocalOf<SharedTransitionScope?> { null }
-val LocalLingkupAnimasi = compositionLocalOf<AnimatedVisibilityScope?> { null }
-
-/** Sampul dokumen di daftar dan halamannya di Pembaca adalah benda yang sama: yang satu tumbuh jadi yang lain. */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun Modifier.halamanBersama(uri: String): Modifier {
-    val bersama = LocalLingkupBersama.current ?: return this
-    val animasi = LocalLingkupAnimasi.current ?: return this
-    return with(bersama) {
-        this@halamanBersama.sharedBounds(
-            sharedContentState = rememberSharedContentState(key = "halaman-$uri"),
-            animatedVisibilityScope = animasi,
-        )
-    }
-}
 
 @Composable
 fun LabelBagian(teks: String, modifier: Modifier = Modifier) {
@@ -123,7 +100,7 @@ fun BarisNilai(judul: String, onClick: () -> Unit, nilai: String? = null, warnaJ
 
 /** Sampul halaman pertama. Selagi dirender (atau bila gagal) tampil kertas kosong bergaris. */
 @Composable
-fun SampulHalaman(wadah: Wadah, entri: Entri, lebar: Dp, tinggi: Dp, bayangan: Dp = 0.dp, bersama: Boolean = false) {
+fun SampulHalaman(wadah: Wadah, entri: Entri, lebar: Dp, tinggi: Dp, bayangan: Dp = 0.dp) {
     val lebarPx = with(LocalDensity.current) { lebar.roundToPx() }
     val gambar by produceState<ImageBitmap?>(null, entri.uri, lebarPx) {
         if (!entri.bersandi) value = wadah.sampul.ambil(entri.uri, lebarPx)?.asImageBitmap()
@@ -131,7 +108,6 @@ fun SampulHalaman(wadah: Wadah, entri: Entri, lebar: Dp, tinggi: Dp, bayangan: D
     val bentuk = RoundedCornerShape(if (lebar > 60.dp) 4.dp else 3.dp)
     Box(
         Modifier
-            .then(if (bersama) Modifier.halamanBersama(entri.uri) else Modifier)
             .size(lebar, tinggi)
             .shadow(bayangan, bentuk)
             .clip(bentuk)

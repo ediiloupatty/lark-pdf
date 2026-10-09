@@ -133,7 +133,7 @@ private fun Lanjutkan(wadah: Wadah, entri: Entri, onBuka: (Entri) -> Unit) {
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        SampulHalaman(wadah, entri, 112.dp, 152.dp, bayangan = 18.dp, bersama = true)
+        SampulHalaman(wadah, entri, 112.dp, 152.dp, bayangan = 18.dp)
         Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.lanjutkan).uppercase(), style = Huruf.label, color = Lark.warna.aksenTeks)
             Text(entri.nama, style = Huruf.judulDokumen, color = Lark.warna.teks, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -167,7 +167,7 @@ fun BarisDokumen(wadah: Wadah, entri: Entri, onBuka: (Entri) -> Unit, modifier: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SampulHalaman(wadah, entri, 38.dp, 50.dp, bersama = true)
+            SampulHalaman(wadah, entri, 38.dp, 50.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(entri.nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

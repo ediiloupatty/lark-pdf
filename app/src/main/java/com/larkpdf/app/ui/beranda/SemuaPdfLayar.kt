@@ -133,7 +133,7 @@ private fun BarisBerkas(wadah: Wadah, berkas: BerkasPdf, onBuka: (BerkasPdf) -> 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SampulHalaman(wadah, entri, 38.dp, 50.dp, bersama = true)
+        SampulHalaman(wadah, entri, 38.dp, 50.dp)
         Column(Modifier.weight(1f)) {
             Text(berkas.nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

@@ -4,14 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,11 +48,7 @@ import kotlinx.coroutines.launch
 
 private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI }
 
-/**
- * Akar app. Pembaca lahir dari sampul yang diketuk: sampul dan halaman berbagi
- * batas (shared bounds), jadi sampul tumbuh menjadi halaman dan pulang ke barisnya.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
+/** Akar app: layar utama (tab) atau Pembaca. */
 @Composable
 fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     val context = LocalContext.current
@@ -98,32 +87,26 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     val bukaBerkasPdf: (BerkasPdf) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false, sumber = it.namaFolder) }
     LaunchedEffect(Unit) { wadah.semuaPdf.muat() }
 
-    SharedTransitionLayout(Modifier.fillMaxSize().background(Lark.warna.latar)) {
-        AnimatedContent(
-            targetState = dibuka,
-            transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(200)) },
-            label = "layar",
-        ) { uri ->
-            CompositionLocalProvider(LocalLingkupBersama provides this@SharedTransitionLayout, LocalLingkupAnimasi provides this@AnimatedContent) {
-                if (uri != null) {
-                    Pembaca(wadah, uri, sumberPaksa, onTutup = { dibuka = null })
-                } else {
-                    LayarUtama(
-                        wadah = wadah,
-                        tab = tab,
-                        sub = sub,
-                        onTab = {
-                            tab = it
-                            sub = null
-                        },
-                        onSub = { sub = it },
-                        onBuka = bukaEntri,
-                        onBukaPdf = bukaBerkasPdf,
-                        onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
-                        onPindai = pindai,
-                    )
-                }
-            }
+    // Tanpa transisi: PDF langsung tampil begitu diketuk (permintaan user 9 Okt).
+    Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
+        val uri = dibuka
+        if (uri != null) {
+            Pembaca(wadah, uri, sumberPaksa, onTutup = { dibuka = null })
+        } else {
+            LayarUtama(
+                wadah = wadah,
+                tab = tab,
+                sub = sub,
+                onTab = {
+                    tab = it
+                    sub = null
+                },
+                onSub = { sub = it },
+                onBuka = bukaEntri,
+                onBukaPdf = bukaBerkasPdf,
+                onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
+                onPindai = pindai,
+            )
         }
     }
 }

@@ -71,7 +71,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.data.WarnaHalaman
-import com.larkpdf.app.ui.halamanBersama
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Kotak
@@ -224,7 +223,6 @@ fun DaftarHalaman(
         WarnaHalaman.SEPIA -> Color(0xFFFFF2D6)
     }
     val saring = remember(warna) { saringWarna(warna) }
-    val kini by remember { derivedStateOf { daftar.firstVisibleItemIndex } }
     val ubin = remember { mutableStateMapOf<Int, Ubin>() }
     val warnaCari = Lark.warna.aksen.copy(alpha = 0.35f)
     val warnaCariAktif = Color(0xFFFF8A00).copy(alpha = 0.55f)
@@ -340,7 +338,6 @@ fun DaftarHalaman(
                     val pilih = pilihan?.takeIf { it.halaman == i }?.kotak
                     Box(
                         Modifier
-                            .then(if (i == kini) Modifier.halamanBersama(st.uri) else Modifier)
                             .width(lebarHalaman)
                             .aspectRatio((l / t).coerceIn(0.1f, 10f))
                             .shadow(10.dp, RoundedCornerShape(2.dp))
