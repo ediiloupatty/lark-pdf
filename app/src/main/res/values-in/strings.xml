@@ -121,6 +121,7 @@
     <string name="tanpa_daftar_isi">Tidak ada daftar isi</string>
     <string name="tanpa_penanda">Belum ada penanda</string>
     <string name="ke_halaman">Ke halaman</string>
+    <string name="penggeser_halaman">Penggeser halaman</string>
     <string name="nomor_halaman">Halaman (1–%1$d)</string>
     <string name="kembali_ke_halaman">Kembali ke hlm %1$d</string>
     <string name="buka_tautan">Buka tautan?</string>

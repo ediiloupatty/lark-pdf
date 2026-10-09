@@ -141,7 +141,7 @@ private fun DaftarPenanda(penanda: List<Penanda>, onPilih: (Int, Float) -> Unit,
     LazyColumn(Modifier.heightIn(max = 520.dp)) {
         itemsIndexed(penanda, key = { _, p -> p.halaman }) { _, p ->
             Row(
-                Modifier.fillMaxWidth().height(52.dp).clickable { onPilih(p.halaman, -1f) },
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onPilih(p.halaman, -1f) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {

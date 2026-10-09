@@ -75,9 +75,10 @@ fun BilahNavigasi(aktif: Tab, onPilih: (Tab) -> Unit, modifier: Modifier = Modif
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(tab.ikon, contentDescription = judul, tint = warna, modifier = Modifier.size(22.dp))
+                // Tab aktif sudah bernama lewat teksnya; jangan dibacakan dua kali.
+                Icon(tab.ikon, contentDescription = if (dipilih) null else judul, tint = warna, modifier = Modifier.size(22.dp))
                 AnimatedVisibility(dipilih, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-                    Text(judul, style = Huruf.tombol, color = warna, modifier = Modifier.padding(start = 8.dp))
+                    Text(judul, style = Huruf.tombol, color = warna, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }

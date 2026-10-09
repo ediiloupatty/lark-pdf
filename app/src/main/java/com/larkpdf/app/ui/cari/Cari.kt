@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
@@ -78,7 +79,7 @@ fun Cari(wadah: Wadah, ruangBawah: PaddingValues, onBuka: (HasilDokumen, String,
         item {
             Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
                 Text(stringResource(R.string.nav_cari), style = Huruf.judulLayar, color = Lark.warna.teks)
-                Row(Modifier.padding(top = 16.dp).fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Ikon.cari, contentDescription = null, tint = Lark.warna.teks2, modifier = Modifier.size(20.dp))
                     BasicTextField(
                         value = kueri,
@@ -134,7 +135,7 @@ fun Cari(wadah: Wadah, ruangBawah: PaddingValues, onBuka: (HasilDokumen, String,
 private fun HasilSatuDokumen(wadah: Wadah, h: HasilDokumen, bentang: Boolean, onBentang: () -> Unit, onBuka: (Int?) -> Unit) {
     val entri = remember(h.uri, h.nama) { Entri(h.uri, h.nama, h.sumber.orEmpty(), 0L) }
     Row(
-        Modifier.fillMaxWidth().height(52.dp).clickable { onBuka(h.temuan.firstOrNull()?.halaman) },
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onBuka(h.temuan.firstOrNull()?.halaman) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -168,7 +169,7 @@ private fun BarisTemuan(t: Temuan, onClick: () -> Unit) {
             stringResource(R.string.hlm_singkat, t.halaman + 1),
             style = Huruf.kecil.copy(fontSize = 12.sp),
             color = w.teks3,
-            modifier = Modifier.width(46.dp).padding(top = 2.dp),
+            modifier = Modifier.widthIn(min = 46.dp).padding(top = 2.dp),
         )
         Text(
             teks,

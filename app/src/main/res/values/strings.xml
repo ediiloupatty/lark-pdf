@@ -128,6 +128,7 @@
     <string name="tanpa_daftar_isi">No table of contents</string>
     <string name="tanpa_penanda">No bookmarks yet</string>
     <string name="ke_halaman">Go to page</string>
+    <string name="penggeser_halaman">Page slider</string>
     <string name="nomor_halaman">Page (1–%1$d)</string>
     <string name="kembali_ke_halaman">Back to page %1$d</string>
     <string name="buka_tautan">Open link?</string>

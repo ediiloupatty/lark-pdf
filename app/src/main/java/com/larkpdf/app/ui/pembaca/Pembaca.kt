@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +50,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -72,10 +74,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -135,8 +137,9 @@ fun Pembaca(
     var kunciRotasi by remember { mutableStateOf(false) }
     var duaHalaman by remember { mutableStateOf(true) }
     // Dua halaman berdampingan di layar lebar (tablet, HP lipat terbuka), bukan HP biasa yang dimiringkan.
-    val konfigurasi = LocalConfiguration.current
-    val layarLebar = konfigurasi.smallestScreenWidthDp >= 600 && konfigurasi.screenWidthDp >= konfigurasi.screenHeightDp * 0.8f
+    val jendela = LocalWindowInfo.current.containerSize
+    val (lebarDp, tinggiDp) = with(LocalDensity.current) { jendela.width.toDp().value to jendela.height.toDp().value }
+    val layarLebar = minOf(lebarDp, tinggiDp) >= 600f && lebarDp >= tinggiDp * 0.8f
     var aksiLompat by remember { mutableStateOf<(suspend (Int, Float) -> Unit)?>(null) }
 
     // Cari di dokumen
@@ -506,7 +509,7 @@ private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onMenu:
             .fillMaxWidth()
             .background(Lark.warna.latar.copy(alpha = 0.94f))
             .statusBarsPadding()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .padding(start = 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -520,8 +523,9 @@ private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onMenu:
                 style = Huruf.kecil,
                 color = Lark.warna.teks2,
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = onPosisi != null) { onPosisi?.invoke() }
+                    .clickable(enabled = onPosisi != null, onClickLabel = stringResource(R.string.ke_halaman)) { onPosisi?.invoke() }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             )
         }
@@ -546,7 +550,7 @@ private fun KepalaCari(
     val fokus = remember { FocusRequester() }
     LaunchedEffect(Unit) { fokus.requestFocus() }
     Column(Modifier.fillMaxWidth().background(Lark.warna.latar.copy(alpha = 0.96f)).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onTutup) {
                 Icon(Ikon.kembali, contentDescription = stringResource(R.string.tutup_cari), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
             }
@@ -748,7 +752,7 @@ private fun LembarDokumen(
                 Text(stringResource(R.string.warna_halaman), style = Huruf.judulLembar, color = Lark.warna.teks, modifier = Modifier.padding(bottom = 12.dp))
                 WarnaHalaman.entries.forEach { pilihan ->
                     Row(
-                        Modifier.fillMaxWidth().height(52.dp).clickable {
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable {
                             lingkup.launch { wadah.setelan.aturWarnaHalaman(pilihan) }
                             pilihWarna = false
                         },

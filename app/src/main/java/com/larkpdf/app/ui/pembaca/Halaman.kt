@@ -1,5 +1,6 @@
 package com.larkpdf.app.ui.pembaca
 
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -35,6 +36,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -67,21 +69,30 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.larkpdf.app.R
 import com.larkpdf.app.data.WarnaHalaman
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Kotak
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 const val ZOOM_MAKS = 5f
 
@@ -366,6 +377,7 @@ fun DaftarHalaman(
         kamera.celahPx = with(kepadatan) { CELAH_HALAMAN.toPx() }
         kamera.lebarDasarPx = lebarDasarPx
         val lebarBaris = with(kepadatan) { (lebarDasarPx * kamera.zoom).toDp() }
+        val pembacaLayar = pembacaLayarAktif()
 
         // Ubin tajam untuk halaman yang terlihat, setelah zoom/gulir diam sebentar.
         LaunchedEffect(kamera, siap) {
@@ -428,7 +440,7 @@ fun DaftarHalaman(
                         for (i in tata.halaman(b)) {
                             val kiri = with(kepadatan) { kamera.kiriHalamanPx(i).toDp() }
                             Box(Modifier.offset(x = kiri).width(with(kepadatan) { kamera.lebarHalamanPx(i).toDp() }).fillMaxHeight()) {
-                                SatuHalaman(st, i, (lebarDasarPx * kamera.lebarHalamanPx(i) / kamera.lebarBarisPx()).roundToInt(), kertas, saring, sorotanCari[i], pilihan?.kotak?.get(i), ubin[i]?.takeIf { it.zoom == kamera.zoom })
+                                SatuHalaman(st, i, tata.jumlah, pembacaLayar, (lebarDasarPx * kamera.lebarHalamanPx(i) / kamera.lebarBarisPx()).roundToInt(), kertas, saring, sorotanCari[i], pilihan?.kotak?.get(i), ubin[i]?.takeIf { it.zoom == kamera.zoom })
                             }
                         }
                     }
@@ -442,6 +454,8 @@ fun DaftarHalaman(
 private fun SatuHalaman(
     st: PembacaState,
     i: Int,
+    jumlah: Int,
+    pembacaLayar: Boolean,
     lebarRender: Int,
     kertas: Color,
     saring: ColorFilter?,
@@ -454,9 +468,15 @@ private fun SatuHalaman(
     val gambar by produceState<ImageBitmap?>(null, i, lebarRender) {
         value = st.render(i, lebarRender)?.asImageBitmap()
     }
+    // TalkBack: halaman dibacakan sebagai "Halaman n dari m" lalu teksnya (hanya diambil bila TalkBack aktif).
+    val label = stringResource(R.string.halaman_dari, i + 1, jumlah)
+    val teks by produceState<String?>(null, i, pembacaLayar) {
+        if (pembacaLayar) value = st.teksHalaman(i).trim().ifEmpty { null }
+    }
     Box(
         Modifier
             .fillMaxSize()
+            .semantics { contentDescription = listOfNotNull(label, teks).joinToString("\n") }
             .shadow(10.dp, RoundedCornerShape(2.dp))
             .background(kertas)
             .drawWithContent {
@@ -478,6 +498,20 @@ private fun SatuHalaman(
             )
         }
     }
+}
+
+/** TalkBack (atau pembaca layar lain) sedang menjelajah dengan sentuhan. */
+@Composable
+private fun pembacaLayarAktif(): Boolean {
+    val context = LocalContext.current
+    val am = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var aktif by remember { mutableStateOf(am?.isTouchExplorationEnabled == true) }
+    DisposableEffect(am) {
+        val pantau = AccessibilityManager.TouchExplorationStateChangeListener { aktif = it }
+        am?.addTouchExplorationStateChangeListener(pantau)
+        onDispose { am?.removeTouchExplorationStateChangeListener(pantau) }
+    }
+    return aktif
 }
 
 private val CELAH_HALAMAN = 12.dp
@@ -544,11 +578,22 @@ fun Penggeser(daftar: LazyListState, tata: Tata) {
                 .background(Lark.warna.aksen),
         )
         // Pegangan = seluruh jalur selebar 44 dp: lebih mudah diraih jempol.
+        val labelPenggeser = stringResource(R.string.penggeser_halaman)
+        val posisiPenggeser = stringResource(R.string.halaman_dari, tata.halaman(indeks).first + 1, tata.jumlah)
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .width(44.dp)
                 .fillMaxHeight()
+                .semantics {
+                    contentDescription = labelPenggeser
+                    stateDescription = posisiPenggeser
+                    progressBarRangeInfo = ProgressBarRangeInfo(indeks.toFloat(), 0f..maxOf(1, jumlah - 1).toFloat())
+                    setProgress { nilai ->
+                        lingkup.launch { daftar.scrollToItem(nilai.roundToInt().coerceIn(0, maxOf(0, jumlah - 1))) }
+                        true
+                    }
+                }
                 .pointerInput(jumlah, tinggiJalur) {
                     fun ke(posisiY: Float) {
                         val f = ((posisiY - setengahJempol) / tinggiJalur).coerceIn(0f, 1f)

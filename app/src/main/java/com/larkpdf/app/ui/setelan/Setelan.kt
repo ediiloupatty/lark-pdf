@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -97,7 +98,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
             Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
                 Text(stringResource(R.string.nav_setelan), style = Huruf.judulLayar, color = Lark.warna.teks)
                 Row(
-                    Modifier.padding(top = 6.dp).fillMaxWidth().height(56.dp).clickable { lembar = Lembar.DUKUNG },
+                    Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 56.dp).clickable { lembar = Lembar.DUKUNG },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -199,7 +200,7 @@ private fun <T> LembarPilihan(judul: String, pilihan: List<Pair<T, String>>, ter
             Text(judul, style = Huruf.judulLembar, color = Lark.warna.teks, modifier = Modifier.padding(bottom = 12.dp))
             pilihan.forEach { (nilai, nama) ->
                 Row(
-                    Modifier.fillMaxWidth().height(52.dp).clickable {
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable {
                         onPilih(nilai)
                         onTutup()
                     },
@@ -251,7 +252,7 @@ private fun LembarDukung(wadah: Wadah, onTutup: () -> Unit) {
                             Box(
                                 Modifier
                                     .weight(1f)
-                                    .height(56.dp)
+                                    .heightIn(min = 56.dp)
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(if (aktif) Lark.warna.pilAktif else Lark.warna.garis)
                                     .then(if (aktif) Modifier.borderLark(Lark.warna.aksen) else Modifier)
@@ -269,7 +270,7 @@ private fun LembarDukung(wadah: Wadah, onTutup: () -> Unit) {
                 Modifier
                     .padding(top = 10.dp)
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(28.dp))
                     .background(Lark.warna.aksen)
                     .clickable { nominal.getOrNull(dipilih)?.let { beli(it.id) } },

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -115,7 +116,7 @@ private fun MuatUlangSaatKembali(semuaPdf: SemuaPdf) {
 
 @Composable
 private fun KepalaDaftar(judul: String, jumlah: Int?, onKembali: () -> Unit) {
-    Row(Modifier.statusBarsPadding().padding(start = 8.dp, end = 24.dp, top = 8.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.statusBarsPadding().padding(start = 8.dp, end = 24.dp, top = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onKembali) {
             Icon(Ikon.kembali, contentDescription = stringResource(R.string.kembali), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
         }
@@ -129,7 +130,7 @@ private fun BarisBerkas(wadah: Wadah, berkas: BerkasPdf, onBuka: (BerkasPdf) -> 
     val context = LocalContext.current
     val entri = remember(berkas) { Entri(berkas.uri, berkas.nama, berkas.namaFolder, berkas.diubah) }
     Row(
-        Modifier.fillMaxWidth().height(68.dp).clickable { onBuka(berkas) }.padding(horizontal = 24.dp),
+        Modifier.fillMaxWidth().heightIn(min = 68.dp).clickable { onBuka(berkas) }.padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

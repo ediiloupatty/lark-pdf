@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -110,7 +111,7 @@ fun Beranda(
 private fun TombolPindai(onPindai: () -> Unit) {
     Row(
         Modifier
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(Lark.warna.aksen)
             .clickable(onClick = onPindai)
@@ -162,7 +163,7 @@ fun BarisDokumen(wadah: Wadah, entri: Entri, onBuka: (Entri) -> Unit, modifier: 
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .heightIn(min = 68.dp)
                 .combinedClickable(onClick = { onBuka(entri) }, onLongClick = { menu = true }),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),

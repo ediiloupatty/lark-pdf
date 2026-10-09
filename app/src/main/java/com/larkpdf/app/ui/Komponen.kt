@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,7 +73,7 @@ fun BarisIkon(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(tinggi)
+            .heightIn(min = tinggi)
             .alpha(if (aktif) 1f else 0.38f)
             .clickable(enabled = aktif, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -88,7 +89,7 @@ fun BarisIkon(
 @Composable
 fun BarisNilai(judul: String, onClick: () -> Unit, nilai: String? = null, warnaJudul: Color = Lark.warna.teks, panah: Boolean = true) {
     Row(
-        Modifier.fillMaxWidth().height(46.dp).clickable(onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 46.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -152,7 +153,7 @@ fun Jarak(tinggi: Dp) = Spacer(Modifier.height(tinggi))
 fun TombolAksen(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier, ikon: ImageVector? = null) {
     Row(
         modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Lark.warna.aksen)
             .clickable(onClick = onClick)

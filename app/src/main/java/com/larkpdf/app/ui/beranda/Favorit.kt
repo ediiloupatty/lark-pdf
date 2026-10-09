@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,7 +35,7 @@ fun Favorit(wadah: Wadah, ruangBawah: PaddingValues, onBuka: (Entri) -> Unit, on
     val favorit = daftar.filter { it.favorit }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ruangBawah) {
         item {
-            Row(Modifier.statusBarsPadding().padding(start = 8.dp, top = 8.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.statusBarsPadding().padding(start = 8.dp, top = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onKembali) {
                     Icon(Ikon.kembali, contentDescription = stringResource(R.string.kembali), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
                 }
