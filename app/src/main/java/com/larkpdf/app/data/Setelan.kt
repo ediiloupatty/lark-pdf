@@ -3,6 +3,7 @@ package com.larkpdf.app.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,8 @@ class Setelan(private val context: Context) {
     private val kunciTema = stringPreferencesKey("tema")
     private val kunciWarna = stringPreferencesKey("warna_halaman")
     private val kunciMenyala = booleanPreferencesKey("layar_menyala")
+    private val kunciStabilo = intPreferencesKey("warna_stabilo")
+    private val kunciPena = intPreferencesKey("warna_pena")
 
     val tema: Flow<Tema> = context.penyimpanan.data.map { p ->
         p[kunciTema]?.let { nama -> Tema.entries.firstOrNull { it.name == nama } } ?: Tema.GELAP
@@ -30,6 +33,18 @@ class Setelan(private val context: Context) {
 
     /** Layar tetap menyala selama membaca. Bawaan aktif. */
     val layarMenyala: Flow<Boolean> = context.penyimpanan.data.map { it[kunciMenyala] ?: true }
+
+    /** Warna stabilo & pena terakhir dipakai (indeks palet). */
+    val warnaStabilo: Flow<Int> = context.penyimpanan.data.map { it[kunciStabilo] ?: 0 }
+    val warnaPena: Flow<Int> = context.penyimpanan.data.map { it[kunciPena] ?: 0 }
+
+    suspend fun aturWarnaStabilo(indeks: Int) {
+        context.penyimpanan.edit { it[kunciStabilo] = indeks }
+    }
+
+    suspend fun aturWarnaPena(indeks: Int) {
+        context.penyimpanan.edit { it[kunciPena] = indeks }
+    }
 
     suspend fun aturLayarMenyala(aktif: Boolean) {
         context.penyimpanan.edit { it[kunciMenyala] = aktif }

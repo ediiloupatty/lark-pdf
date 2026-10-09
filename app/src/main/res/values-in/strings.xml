@@ -165,4 +165,26 @@
     <string name="nama_diatur">%1$s (diatur)</string>
     <string name="nama_hlm">%1$s (hlm %2$s)</string>
     <string name="nama_gambar">Gambar %1$s</string>
+    <string name="stabilo">Stabilo</string>
+    <string name="pena">Pena</string>
+    <string name="catatan">Catatan</string>
+    <string name="tanda_tangan">Tanda tangan</string>
+    <string name="penghapus">Penghapus</string>
+    <string name="urungkan">Urungkan</string>
+    <string name="hapus_catatan">Hapus catatan</string>
+    <string name="ketuk_halaman">Ketuk halaman</string>
+    <string name="gambar_ulang">Gambar ulang</string>
+    <string name="tempel">Tempel</string>
+    <string name="bersihkan">Bersihkan</string>
+    <string name="simpan_perubahan">Simpan perubahan?</string>
+    <string name="tersimpan">Tersimpan</string>
+    <string name="disimpan_salinan">Disimpan sebagai salinan di Download/Lark PDF</string>
+    <string name="gagal_simpan">Gagal menyimpan</string>
+    <string name="nama_beranotasi">%1$s (beranotasi)</string>
+    <string name="warna_kuning">Kuning</string>
+    <string name="warna_hijau">Hijau</string>
+    <string name="warna_biru">Biru</string>
+    <string name="warna_merah_muda">Merah muda</string>
+    <string name="warna_hitam">Hitam</string>
+    <string name="warna_merah">Merah</string>
 </resources>

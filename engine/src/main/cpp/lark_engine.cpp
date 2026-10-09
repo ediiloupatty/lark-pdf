@@ -9,7 +9,9 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cfloat>
 #include <climits>
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 #include <memory>
@@ -20,6 +22,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "fpdf_annot.h"
 #include "fpdf_doc.h"
 #include "fpdf_edit.h"
 #include "fpdf_ppo.h"
@@ -154,12 +157,12 @@ int tulisBlok(FPDF_FILEWRITE* self, const void* data, unsigned long ukuran) {
     return 1;
 }
 
-bool simpanKe(FPDF_DOCUMENT doc, int fd) {
+bool simpanKe(FPDF_DOCUMENT doc, int fd, FPDF_DWORD cara = FPDF_NO_INCREMENTAL) {
     Penulis p;
     p.version = 1;
     p.WriteBlock = tulisBlok;
     p.fd = fd;
-    return FPDF_SaveAsCopy(doc, &p, FPDF_NO_INCREMENTAL) && !p.gagal;
+    return FPDF_SaveAsCopy(doc, &p, cara) && !p.gagal;
 }
 
 // Berkas masukan (mis. JPEG) yang dibaca lewat fd milik pemanggil.
@@ -233,6 +236,174 @@ std::string alamat(FPDF_DOCUMENT doc, FPDF_ACTION aksi) {
     FPDFAction_GetURIPath(doc, aksi, uri.data(), n);
     uri.resize(n - 1);
     return uri;
+}
+
+// --- Anotasi -----------------------------------------------------------------
+
+// Jenis anotasi buatan app; cermin Anotasi.kt.
+constexpr jint ANOT_STABILO = 0;
+constexpr jint ANOT_TINTA = 1;
+constexpr jint ANOT_CATATAN = 2;
+
+// Sisi ikon catatan (poin); PDFium menggambar ikon 20 x 20 di pojok kiri-bawah Rect.
+constexpr float SISI_CATATAN = 20;
+
+// Halaman yang dimuat sebentar untuk mengubah anotasinya.
+struct Halaman {
+    FPDF_PAGE page = nullptr;
+    Halaman(FPDF_DOCUMENT doc, int indeks) : page(FPDF_LoadPage(doc, indeks)) {}
+    ~Halaman() {
+        if (page != nullptr) FPDF_ClosePage(page);
+    }
+    Halaman(const Halaman&) = delete;
+    Halaman& operator=(const Halaman&) = delete;
+};
+
+// Pegangan anotasi yang ditutup otomatis.
+struct Anot {
+    FPDF_ANNOTATION a = nullptr;
+    explicit Anot(FPDF_ANNOTATION x) : a(x) {}
+    ~Anot() {
+        if (a != nullptr) FPDFPage_CloseAnnot(a);
+    }
+    Anot(const Anot&) = delete;
+    Anot& operator=(const Anot&) = delete;
+};
+
+// Pecahan halaman (kiri-atas, seperti di layar) → koordinat halaman PDF.
+FS_POINTF keHalaman(FPDF_PAGE page, float fx, float fy) {
+    double x = 0, y = 0;
+    FPDF_DeviceToPage(page, 0, 0, SKALA, SKALA, 0, static_cast<int>(std::lround(fx * SKALA)),
+                      static_cast<int>(std::lround(fy * SKALA)), &x, &y);
+    return {static_cast<float>(x), static_cast<float>(y)};
+}
+
+// Kotak batas titik-titik, dalam koordinat halaman (y ke atas).
+struct Batas {
+    float kiri = FLT_MAX, bawah = FLT_MAX, kanan = -FLT_MAX, atas = -FLT_MAX;
+    void tambah(FS_POINTF p) {
+        kiri = std::min(kiri, p.x);
+        kanan = std::max(kanan, p.x);
+        bawah = std::min(bawah, p.y);
+        atas = std::max(atas, p.y);
+    }
+    bool kosong() const { return kiri > kanan; }
+    FS_RECTF rect(float lebihan) const { return {kiri - lebihan, atas + lebihan, kanan + lebihan, bawah - lebihan}; }
+};
+
+std::vector<FPDF_WCHAR> lebar(JNIEnv* env, jstring s) {
+    const jsize n = s != nullptr ? env->GetStringLength(s) : 0;
+    std::vector<FPDF_WCHAR> buf(static_cast<size_t>(n) + 1, 0);
+    if (n > 0) env->GetStringRegion(s, 0, n, reinterpret_cast<jchar*>(buf.data()));
+    return buf;
+}
+
+// Nilai teks anotasi (UTF-16LE) apa adanya; kosong bila tak ada atau kepanjangan.
+std::vector<FPDF_WCHAR> nilaiTeks(FPDF_ANNOTATION a, const char* kunci) {
+    unsigned long n = FPDFAnnot_GetStringValue(a, kunci, nullptr, 0);
+    if (n < 2 || n > 64 * 1024) return {0};
+    std::vector<FPDF_WCHAR> buf(n / 2 + 1, 0);
+    FPDFAnnot_GetStringValue(a, kunci, buf.data(), n);
+    buf.resize(n / 2 - 1);  // tanpa nol penutup
+    buf.push_back(0);
+    return buf;
+}
+
+bool samaNama(FPDF_ANNOTATION a, const std::vector<FPDF_WCHAR>& nama) {
+    return nilaiTeks(a, "NM") == nama;
+}
+
+// Anotasi buatan pengguna yang boleh dihapus; tautan, isian formulir, dan popup tidak.
+bool bolehDihapus(FPDF_ANNOTATION_SUBTYPE s) {
+    switch (s) {
+        case FPDF_ANNOT_TEXT:
+        case FPDF_ANNOT_FREETEXT:
+        case FPDF_ANNOT_LINE:
+        case FPDF_ANNOT_SQUARE:
+        case FPDF_ANNOT_CIRCLE:
+        case FPDF_ANNOT_POLYGON:
+        case FPDF_ANNOT_POLYLINE:
+        case FPDF_ANNOT_HIGHLIGHT:
+        case FPDF_ANNOT_UNDERLINE:
+        case FPDF_ANNOT_SQUIGGLY:
+        case FPDF_ANNOT_STRIKEOUT:
+        case FPDF_ANNOT_STAMP:
+        case FPDF_ANNOT_CARET:
+        case FPDF_ANNOT_INK:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Hapus anotasi ke-[indeks] beserta popup-nya (bila ada). Pegangan [a] tetap milik pemanggil.
+bool hapusAnot(FPDF_PAGE page, FPDF_ANNOTATION a, int indeks) {
+    int popup = -1;
+    if (FPDF_ANNOTATION p = FPDFAnnot_GetLinkedAnnot(a, "Popup"); p != nullptr) {
+        popup = FPDFPage_GetAnnotIndex(page, p);
+        FPDFPage_CloseAnnot(p);
+    }
+    // Indeks yang lebih besar dihapus dulu supaya indeks lainnya tak bergeser.
+    if (popup > indeks) FPDFPage_RemoveAnnot(page, popup);
+    const bool ok = FPDFPage_RemoveAnnot(page, indeks);
+    if (popup >= 0 && popup < indeks) FPDFPage_RemoveAnnot(page, popup);
+    return ok;
+}
+
+float jarakRuas(FS_POINTF p, FS_POINTF a, FS_POINTF b) {
+    const float dx = b.x - a.x, dy = b.y - a.y;
+    const float panjang2 = dx * dx + dy * dy;
+    float t = panjang2 > 0 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / panjang2 : 0;
+    t = std::clamp(t, 0.0f, 1.0f);
+    return std::hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+bool dalam(float x0, float y0, float x1, float y1, FS_POINTF p, float r) {
+    return p.x >= std::min(x0, x1) - r && p.x <= std::max(x0, x1) + r && p.y >= std::min(y0, y1) - r && p.y <= std::max(y0, y1) + r;
+}
+
+// Titik [p] (koordinat halaman) mengenai anotasi, dengan kelonggaran [r] poin.
+bool kena(FPDF_ANNOTATION a, FPDF_ANNOTATION_SUBTYPE jenis, FS_POINTF p, float r) {
+    if (jenis == FPDF_ANNOT_INK) {
+        float h = 0, v = 0, w = 1;
+        FPDFAnnot_GetBorder(a, &h, &v, &w);
+        const float batas = r + std::max(w, 1.0f) / 2;
+        const unsigned long nGaris = std::min(FPDFAnnot_GetInkListCount(a), 2000UL);
+        std::vector<FS_POINTF> titik;
+        for (unsigned long g = 0; g < nGaris; ++g) {
+            const unsigned long n = FPDFAnnot_GetInkListPath(a, g, nullptr, 0);
+            if (n == 0 || n > 100000) continue;
+            titik.assign(n, FS_POINTF{});
+            FPDFAnnot_GetInkListPath(a, g, titik.data(), n);
+            if (n == 1 && std::hypot(p.x - titik[0].x, p.y - titik[0].y) <= batas) return true;
+            for (unsigned long i = 1; i < n; ++i) {
+                if (jarakRuas(p, titik[i - 1], titik[i]) <= batas) return true;
+            }
+        }
+        if (nGaris > 0) return false;
+    }
+    if (FPDFAnnot_HasAttachmentPoints(a)) {
+        const size_t n = std::min<size_t>(FPDFAnnot_CountAttachmentPoints(a), 5000);
+        for (size_t i = 0; i < n; ++i) {
+            FS_QUADPOINTSF q{};
+            if (!FPDFAnnot_GetAttachmentPoints(a, i, &q)) continue;
+            const float x0 = std::min({q.x1, q.x2, q.x3, q.x4}), x1 = std::max({q.x1, q.x2, q.x3, q.x4});
+            const float y0 = std::min({q.y1, q.y2, q.y3, q.y4}), y1 = std::max({q.y1, q.y2, q.y3, q.y4});
+            if (dalam(x0, y0, x1, y1, p, r)) return true;
+        }
+        if (n > 0) return false;
+    }
+    FS_RECTF k{};
+    return FPDFAnnot_GetRect(a, &k) && dalam(k.left, k.bottom, k.right, k.top, p, r);
+}
+
+// Render 1 x 1 dengan anotasi: PDFium membuat tampilan (/AP) anotasi baru saat
+// itu, jadi anotasi ikut tampil di penampil lain walau halamannya belum dibuka lagi.
+void buatTampilan(FPDF_PAGE page) {
+    FPDF_BITMAP b = FPDFBitmap_Create(1, 1, 0);
+    if (b == nullptr) return;
+    FPDF_RenderPageBitmap(b, page, 0, 0, 1, 1, 0, FPDF_ANNOT);
+    FPDFBitmap_Destroy(b);
 }
 
 }  // namespace
@@ -640,6 +811,173 @@ Java_com_larkpdf_engine_NativeMesin_dariGambar(JNIEnv* env, jclass, jintArray fd
     if (hasil == 0) hasil = simpanKe(baru, fdKeluar) ? n : -GALAT_SIMPAN;
     FPDF_CloseDocument(baru);
     return hasil;
+}
+
+// Anotasi baru di halaman. data (pecahan halaman, kiri-atas):
+//   stabilo: [x0, y0, x1, y1] per kotak teks
+//   tinta:   [n, x, y, x, y, ...] per goresan (n = jumlah titik)
+//   catatan: [x, y] tempat ikon, teks = isinya
+// warna ARGB, tebal = tebal garis tinta (poin), nama = /NM unik untuk urung.
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_tambahAnotasi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint jenis,
+                                                  jfloatArray data, jint warna, jfloat tebal, jstring teks, jstring nama) {
+    const jsize n = data != nullptr ? env->GetArrayLength(data) : 0;
+    if (n <= 0 || n > 400000) return JNI_FALSE;
+    std::vector<float> v(static_cast<size_t>(n));
+    env->GetFloatArrayRegion(data, 0, n, v.data());
+    Halaman h(dari(pegangan)->doc, halaman);
+    if (h.page == nullptr) return JNI_FALSE;
+
+    FPDF_ANNOTATION_SUBTYPE jenisPdf;
+    switch (jenis) {
+        case ANOT_STABILO: jenisPdf = FPDF_ANNOT_HIGHLIGHT; break;
+        case ANOT_TINTA: jenisPdf = FPDF_ANNOT_INK; break;
+        case ANOT_CATATAN: jenisPdf = FPDF_ANNOT_TEXT; break;
+        default: return JNI_FALSE;
+    }
+    Anot a(FPDFPage_CreateAnnot(h.page, jenisPdf));
+    if (a.a == nullptr) return JNI_FALSE;
+
+    bool ok = true;
+    Batas batas;
+    float lebihan = 0;
+    if (jenis == ANOT_STABILO) {
+        ok = n % 4 == 0;
+        for (jsize i = 0; ok && i + 3 < n; i += 4) {
+            // Keempat pojok dipetakan: halaman yang diputar tetap benar.
+            const FS_POINTF p[4] = {keHalaman(h.page, v[i], v[i + 1]), keHalaman(h.page, v[i + 2], v[i + 1]),
+                                    keHalaman(h.page, v[i], v[i + 3]), keHalaman(h.page, v[i + 2], v[i + 3])};
+            Batas k;
+            for (const FS_POINTF& t : p) k.tambah(t);
+            // Urutan QuadPoints yang diharapkan penampil: kiri-atas, kanan-atas, kiri-bawah, kanan-bawah.
+            const FS_QUADPOINTSF q{k.kiri, k.atas, k.kanan, k.atas, k.kiri, k.bawah, k.kanan, k.bawah};
+            ok = FPDFAnnot_AppendAttachmentPoints(a.a, &q);
+            for (const FS_POINTF& t : p) batas.tambah(t);
+        }
+    } else if (jenis == ANOT_TINTA) {
+        std::vector<FS_POINTF> titik;
+        for (jsize i = 0; ok && i < n;) {
+            const int jumlah = static_cast<int>(v[i]);
+            if (jumlah <= 0 || i + 1 + jumlah * 2 > n) {
+                ok = false;
+                break;
+            }
+            titik.clear();
+            for (int k = 0; k < jumlah; ++k) {
+                titik.push_back(keHalaman(h.page, v[i + 1 + k * 2], v[i + 2 + k * 2]));
+                batas.tambah(titik.back());
+            }
+            ok = FPDFAnnot_AddInkStroke(a.a, titik.data(), titik.size()) >= 0;
+            i += 1 + jumlah * 2;
+        }
+        ok = ok && FPDFAnnot_SetBorder(a.a, 0, 0, std::clamp(tebal, 0.25f, 50.0f));
+        lebihan = tebal / 2;
+    } else {
+        ok = n == 2;
+        if (ok) {
+            const FS_POINTF p = keHalaman(h.page, v[0], v[1]);
+            // Ikon berpusat di titik ketukan.
+            batas.tambah({p.x - SISI_CATATAN / 2, p.y - SISI_CATATAN / 2});
+            batas.tambah({p.x + SISI_CATATAN / 2, p.y + SISI_CATATAN / 2});
+            ok = FPDFAnnot_SetStringValue(a.a, "Contents", lebar(env, teks).data());
+        }
+    }
+    if (ok && !batas.kosong()) {
+        const FS_RECTF r = batas.rect(lebihan);
+        ok = FPDFAnnot_SetRect(a.a, &r);
+    }
+    if (ok) {
+        FPDFAnnot_SetColor(a.a, FPDFANNOT_COLORTYPE_Color, (warna >> 16) & 0xFF, (warna >> 8) & 0xFF, warna & 0xFF,
+                           (static_cast<unsigned int>(warna) >> 24) & 0xFF);
+        const int bendera = jenis == ANOT_CATATAN ? FPDF_ANNOT_FLAG_PRINT | FPDF_ANNOT_FLAG_NOZOOM | FPDF_ANNOT_FLAG_NOROTATE
+                                                  : FPDF_ANNOT_FLAG_PRINT;
+        FPDFAnnot_SetFlags(a.a, bendera);
+        ok = FPDFAnnot_SetStringValue(a.a, "NM", lebar(env, nama).data());
+    }
+    if (!ok) {
+        // Anotasi setengah jadi tak boleh tertinggal di dokumen.
+        const int indeks = FPDFPage_GetAnnotIndex(h.page, a.a);
+        if (indeks >= 0) FPDFPage_RemoveAnnot(h.page, indeks);
+        return JNI_FALSE;
+    }
+    buatTampilan(h.page);
+    return JNI_TRUE;
+}
+
+// Hapus anotasi bernama [nama] (urung).
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_hapusAnotasi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jstring nama) {
+    Halaman h(dari(pegangan)->doc, halaman);
+    if (h.page == nullptr) return JNI_FALSE;
+    const std::vector<FPDF_WCHAR> dicari = lebar(env, nama);
+    for (int i = FPDFPage_GetAnnotCount(h.page) - 1; i >= 0; --i) {
+        Anot a(FPDFPage_GetAnnot(h.page, i));
+        if (a.a != nullptr && samaNama(a.a, dicari)) return hapusAnot(h.page, a.a, i) ? JNI_TRUE : JNI_FALSE;
+    }
+    return JNI_FALSE;
+}
+
+// Penghapus: anotasi teratas di titik (fx, fy) dihapus. radius = kelonggaran, pecahan lebar halaman.
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_hapusAnotasiDi(JNIEnv*, jclass, jlong pegangan, jint halaman, jfloat fx, jfloat fy, jfloat radius) {
+    Halaman h(dari(pegangan)->doc, halaman);
+    if (h.page == nullptr) return JNI_FALSE;
+    const FS_POINTF p = keHalaman(h.page, fx, fy);
+    const FS_POINTF q = keHalaman(h.page, fx + radius, fy);
+    const float r = std::hypot(q.x - p.x, q.y - p.y);
+    for (int i = FPDFPage_GetAnnotCount(h.page) - 1; i >= 0; --i) {
+        Anot a(FPDFPage_GetAnnot(h.page, i));
+        if (a.a == nullptr) continue;
+        const FPDF_ANNOTATION_SUBTYPE jenis = FPDFAnnot_GetSubtype(a.a);
+        if (!bolehDihapus(jenis) || (FPDFAnnot_GetFlags(a.a) & FPDF_ANNOT_FLAG_HIDDEN) != 0) continue;
+        if (kena(a.a, jenis, p, r)) return hapusAnot(h.page, a.a, i) ? JNI_TRUE : JNI_FALSE;
+    }
+    return JNI_FALSE;
+}
+
+// Catatan (anotasi teks) di halaman: "indeks|x0|y0|x1|y1|isi" (pecahan halaman).
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_catatan(JNIEnv* env, jclass, jlong pegangan, jint halaman) {
+    std::vector<std::string> baris;
+    Halaman h(dari(pegangan)->doc, halaman);
+    if (h.page == nullptr) return keArray(env, baris);
+    const int jumlah = std::min(FPDFPage_GetAnnotCount(h.page), 5000);
+    for (int i = 0; i < jumlah; ++i) {
+        Anot a(FPDFPage_GetAnnot(h.page, i));
+        if (a.a == nullptr || FPDFAnnot_GetSubtype(a.a) != FPDF_ANNOT_TEXT) continue;
+        if ((FPDFAnnot_GetFlags(a.a) & FPDF_ANNOT_FLAG_HIDDEN) != 0) continue;
+        FS_RECTF r{};
+        if (!FPDFAnnot_GetRect(a.a, &r)) continue;
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        FPDF_PageToDevice(h.page, 0, 0, SKALA, SKALA, 0, r.left, r.top, &x0, &y0);
+        FPDF_PageToDevice(h.page, 0, 0, SKALA, SKALA, 0, r.right, r.bottom, &x1, &y1);
+        std::vector<FPDF_WCHAR> isi = nilaiTeks(a.a, "Contents");
+        jstring j = env->NewString(reinterpret_cast<const jchar*>(isi.data()), static_cast<jsize>(isi.size() - 1));
+        const std::string teks = keUtf8(env, j);
+        env->DeleteLocalRef(j);
+        baris.push_back(std::to_string(i) + "|" + rupa(static_cast<float>(std::min(x0, x1)) / SKALA) + "|" +
+                        rupa(static_cast<float>(std::min(y0, y1)) / SKALA) + "|" + rupa(static_cast<float>(std::max(x0, x1)) / SKALA) +
+                        "|" + rupa(static_cast<float>(std::max(y0, y1)) / SKALA) + "|" + teks);
+    }
+    return keArray(env, baris);
+}
+
+// Ubah isi catatan ke-[indeks]; teks kosong = hapus catatannya.
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_ubahCatatan(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint indeks, jstring teks) {
+    Halaman h(dari(pegangan)->doc, halaman);
+    if (h.page == nullptr) return JNI_FALSE;
+    Anot a(FPDFPage_GetAnnot(h.page, indeks));
+    if (a.a == nullptr || FPDFAnnot_GetSubtype(a.a) != FPDF_ANNOT_TEXT) return JNI_FALSE;
+    if (teks == nullptr || env->GetStringLength(teks) == 0) return hapusAnot(h.page, a.a, indeks) ? JNI_TRUE : JNI_FALSE;
+    return FPDFAnnot_SetStringValue(a.a, "Contents", lebar(env, teks).data()) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Tulis dokumen (beserta perubahannya) ke fd. inkremental: berkas asli + bagian
+// perubahan di ujungnya (cepat, tanda tangan digital lama tetap sah).
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_simpan(JNIEnv*, jclass, jlong pegangan, jint fd, jboolean inkremental) {
+    return simpanKe(dari(pegangan)->doc, fd, inkremental ? FPDF_INCREMENTAL : FPDF_NO_INCREMENTAL) ? JNI_TRUE : JNI_FALSE;
 }
 
 }  // extern "C"

@@ -227,6 +227,39 @@ class Dokumen internal constructor(
 
     suspend fun info(): InfoDokumen? = InfoDokumen.urai(engine.pakai { it.info(id) }.orEmpty())
 
+    /** Stabilo di atas [kotak] teks (pecahan halaman). [nama] = pengenal untuk urung. */
+    suspend fun tambahStabilo(halaman: Int, kotak: List<Kotak>, warna: Int, nama: String): Boolean =
+        kotak.isNotEmpty() && engine.pakai { it.tambahAnotasi(id, halaman, Anotasi.STABILO, Anotasi.rataKotak(kotak), warna, 0f, null, nama) }
+
+    /** Goresan pena; tiap [garis] = [x0, y0, x1, y1, ...] pecahan halaman, [tebalPt] dalam poin. */
+    suspend fun tambahTinta(halaman: Int, garis: List<FloatArray>, warna: Int, tebalPt: Float, nama: String): Boolean =
+        garis.isNotEmpty() && engine.pakai { it.tambahAnotasi(id, halaman, Anotasi.TINTA, Anotasi.rataTinta(garis), warna, tebalPt, null, nama) }
+
+    /** Catatan (ikon) di titik ([fx], [fy]) berisi [teks]. */
+    suspend fun tambahCatatan(halaman: Int, fx: Float, fy: Float, teks: String, warna: Int, nama: String): Boolean =
+        engine.pakai { it.tambahAnotasi(id, halaman, Anotasi.CATATAN, floatArrayOf(fx, fy), warna, 0f, teks, nama) }
+
+    suspend fun hapusAnotasi(halaman: Int, nama: String): Boolean = engine.pakai { it.hapusAnotasi(id, halaman, nama) }
+
+    /** Penghapus: anotasi teratas di titik dihapus; [radius] pecahan lebar halaman. */
+    suspend fun hapusAnotasiDi(halaman: Int, fx: Float, fy: Float, radius: Float): Boolean =
+        engine.pakai { it.hapusAnotasiDi(id, halaman, fx, fy, radius) }
+
+    suspend fun catatan(halaman: Int): List<Catatan> =
+        engine.pakai { it.catatan(id, halaman) }.orEmpty().mapNotNull { it?.let(Catatan::urai) }
+
+    /** Ubah isi catatan ke-[indeks]; [teks] kosong = hapus catatannya. */
+    suspend fun ubahCatatan(halaman: Int, indeks: Int, teks: String): Boolean =
+        engine.pakai { it.ubahCatatan(id, halaman, indeks, teks) }
+
+    /**
+     * Tulis dokumen beserta anotasinya ke [keluar]. [inkremental] = isi asli
+     * utuh + perubahan di ujung. Melempar [GalatMesin] bila gagal.
+     */
+    suspend fun simpan(keluar: ParcelFileDescriptor, inkremental: Boolean) {
+        if (!engine.pakai { it.simpan(id, keluar, inkremental) }) throw GalatMesin(Galat.SIMPAN)
+    }
+
     private suspend fun renderArea(halaman: Int, lebar: Int, tinggi: Int, x: Int, y: Int, lebarHalaman: Int, tinggiHalaman: Int): Bitmap {
         return withContext(Dispatchers.IO) {
             val kanvas = SharedMemory.create("lark-halaman", lebar * tinggi * 4)

@@ -49,4 +49,22 @@ interface IMesin {
 
     // PDF baru dari gambar JPEG; ukuran = [lebarPt, tinggiPt] per gambar.
     int dariGambar(in ParcelFileDescriptor[] gambar, in float[] ukuran, in ParcelFileDescriptor keluar);
+
+    // Anotasi baru (jenis: 0 stabilo, 1 tinta, 2 catatan; data pecahan halaman). nama = /NM unik.
+    boolean tambahAnotasi(long dok, int halaman, int jenis, in float[] data, int warna, float tebal, String teks, String nama);
+
+    // Hapus anotasi bernama nama (urung).
+    boolean hapusAnotasi(long dok, int halaman, String nama);
+
+    // Hapus anotasi teratas di titik (penghapus); radius pecahan lebar halaman.
+    boolean hapusAnotasiDi(long dok, int halaman, float fx, float fy, float radius);
+
+    // Catatan di halaman: "indeks|x0|y0|x1|y1|isi".
+    String[] catatan(long dok, int halaman);
+
+    // Ubah isi catatan ke-indeks; teks kosong = hapus.
+    boolean ubahCatatan(long dok, int halaman, int indeks, String teks);
+
+    // Tulis dokumen beserta perubahannya ke keluar. inkremental = berkas asli + perubahan di ujung.
+    boolean simpan(long dok, in ParcelFileDescriptor keluar, boolean inkremental);
 }

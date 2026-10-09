@@ -175,4 +175,26 @@
     <string name="nama_hlm">%1$s (p. %2$s)</string>
     <string name="nama_gambar">Images %1$s</string>
     <string name="sumber_lark" translatable="false">Lark PDF</string>
+    <string name="stabilo">Highlight</string>
+    <string name="pena">Pen</string>
+    <string name="catatan">Note</string>
+    <string name="tanda_tangan">Signature</string>
+    <string name="penghapus">Eraser</string>
+    <string name="urungkan">Undo</string>
+    <string name="hapus_catatan">Delete note</string>
+    <string name="ketuk_halaman">Tap the page</string>
+    <string name="gambar_ulang">Draw again</string>
+    <string name="tempel">Place</string>
+    <string name="bersihkan">Clear</string>
+    <string name="simpan_perubahan">Save changes?</string>
+    <string name="tersimpan">Saved</string>
+    <string name="disimpan_salinan">Saved as a copy in Download/Lark PDF</string>
+    <string name="gagal_simpan">Couldn’t save</string>
+    <string name="nama_beranotasi">%1$s (annotated)</string>
+    <string name="warna_kuning">Yellow</string>
+    <string name="warna_hijau">Green</string>
+    <string name="warna_biru">Blue</string>
+    <string name="warna_merah_muda">Pink</string>
+    <string name="warna_hitam">Black</string>
+    <string name="warna_merah">Red</string>
 </resources>

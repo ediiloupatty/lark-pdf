@@ -151,6 +151,50 @@ abstract class MesinService : Service() {
             }
         }
 
+        override fun tambahAnotasi(
+            dok: Long,
+            halaman: Int,
+            jenis: Int,
+            data: FloatArray?,
+            warna: Int,
+            tebal: Float,
+            teks: String?,
+            nama: String?,
+        ): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            if (data == null || nama.isNullOrEmpty()) return false
+            NativeMesin.tambahAnotasi(p, halaman, jenis, data, warna, tebal, teks, nama)
+        }
+
+        override fun hapusAnotasi(dok: Long, halaman: Int, nama: String?): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            if (nama.isNullOrEmpty()) false else NativeMesin.hapusAnotasi(p, halaman, nama)
+        }
+
+        override fun hapusAnotasiDi(dok: Long, halaman: Int, fx: Float, fy: Float, radius: Float): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            NativeMesin.hapusAnotasiDi(p, halaman, fx, fy, radius)
+        }
+
+        override fun catatan(dok: Long, halaman: Int): Array<String> = synchronized(kunci) {
+            val p = pegangan(dok) ?: return emptyArray()
+            NativeMesin.catatan(p, halaman)
+        }
+
+        override fun ubahCatatan(dok: Long, halaman: Int, indeks: Int, teks: String?): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            NativeMesin.ubahCatatan(p, halaman, indeks, teks.orEmpty())
+        }
+
+        override fun simpan(dok: Long, keluar: ParcelFileDescriptor, inkremental: Boolean): Boolean = synchronized(kunci) {
+            try {
+                val p = pegangan(dok) ?: return false
+                NativeMesin.simpan(p, keluar.fd, inkremental)
+            } finally {
+                keluar.close()
+            }
+        }
+
         override fun tutup(dok: Long) = synchronized(kunci) {
             dokumen.remove(dok)?.let(NativeMesin::tutup)
             Unit

@@ -10,6 +10,7 @@ import com.larkpdf.app.data.IndeksTeks
 import com.larkpdf.app.data.RepoTerbaru
 import com.larkpdf.app.data.Penyusun
 import com.larkpdf.app.data.SemuaPdf
+import com.larkpdf.app.data.SimpananTtd
 import com.larkpdf.app.data.Sampul
 import com.larkpdf.app.data.Setelan
 import com.larkpdf.app.data.SumberIndeks
@@ -39,6 +40,7 @@ class Wadah(private val app: Context) {
     val sampul = Sampul(app, engine, brankas)
     val semuaPdf = SemuaPdf(app)
     val penyusun = Penyusun(app, engine, brankas)
+    val tandaTangan = SimpananTtd(app)
 
     /** Isi semua PDF untuk layar Cari, diambil lewat proses mesin kedua. */
     val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java), brankas)

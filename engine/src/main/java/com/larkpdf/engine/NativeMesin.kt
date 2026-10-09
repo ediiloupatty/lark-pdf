@@ -61,4 +61,27 @@ internal object NativeMesin {
 
     /** Jumlah halaman PDF baru dari JPEG, atau galat negatif. [ukuran] = [lebarPt, tinggiPt] per gambar. */
     @JvmStatic external fun dariGambar(fdGambar: IntArray, ukuran: FloatArray, fdKeluar: Int): Int
+
+    /** Anotasi baru; [jenis] lihat [Anotasi]. */
+    @JvmStatic external fun tambahAnotasi(
+        pegangan: Long,
+        halaman: Int,
+        jenis: Int,
+        data: FloatArray,
+        warna: Int,
+        tebal: Float,
+        teks: String?,
+        nama: String,
+    ): Boolean
+
+    @JvmStatic external fun hapusAnotasi(pegangan: Long, halaman: Int, nama: String): Boolean
+
+    @JvmStatic external fun hapusAnotasiDi(pegangan: Long, halaman: Int, fx: Float, fy: Float, radius: Float): Boolean
+
+    /** "indeks|x0|y0|x1|y1|isi" per catatan. */
+    @JvmStatic external fun catatan(pegangan: Long, halaman: Int): Array<String>
+
+    @JvmStatic external fun ubahCatatan(pegangan: Long, halaman: Int, indeks: Int, teks: String): Boolean
+
+    @JvmStatic external fun simpan(pegangan: Long, fd: Int, inkremental: Boolean): Boolean
 }

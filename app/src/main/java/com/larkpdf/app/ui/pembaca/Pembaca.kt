@@ -74,8 +74,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
@@ -92,13 +94,17 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.larkpdf.app.BuildConfig
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
+import com.larkpdf.app.data.TandaTangan
 import com.larkpdf.app.data.WarnaHalaman
 import com.larkpdf.app.ui.BarisIkon
+import com.larkpdf.app.ui.alat.LapisanSibuk
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.Kotak
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -114,8 +120,11 @@ fun Pembaca(
     kueriAwal: String? = null,
     halamanAwal: Int? = null,
     onAturHalaman: (() -> Unit)? = null,
+    /** Anotasi tersimpan sebagai salinan (berkas asli tak bisa ditulis): buka salinannya di halaman ini. */
+    onBukaSalinan: (Uri, Int) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
+    val sumberDaya = LocalResources.current
     val lingkup = rememberCoroutineScope()
     val kepadatan = LocalDensity.current.density
     val st = remember(uri) { PembacaState(wadah, context.applicationContext, uri, sumberPaksa, lingkup, halamanAwal).also { it.buka(null) } }
@@ -157,17 +166,93 @@ fun Pembaca(
     var targetPilih by remember { mutableStateOf<TitikHalaman?>(null) }
     var waktuPilih by remember { mutableLongStateOf(0L) }
 
+    // Anotasi
+    var alat by remember { mutableStateOf<Alat?>(null) }
+    var menghapus by remember { mutableStateOf(false) }
+    val iStabilo by wadah.setelan.warnaStabilo.collectAsState(0)
+    val iPena by wadah.setelan.warnaPena.collectAsState(0)
+    val warnaStabilo = PALET_STABILO[iStabilo.coerceIn(0, PALET_STABILO.lastIndex)].warna
+    val warnaPena = PALET_PENA[iPena.coerceIn(0, PALET_PENA.lastIndex)].warna
+    val tertunda = remember { mutableStateListOf<Tertunda>() }
+    var ubahCatatan by remember { mutableStateOf<UbahCatatan?>(null) }
+    var ttd by remember { mutableStateOf<TandaTangan?>(null) }
+    var tempatTtd by remember { mutableStateOf<TempatTtd?>(null) }
+    var lembarTtd by remember { mutableStateOf(false) }
+    var dialogKeluar by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var menyimpan by remember { mutableStateOf(false) }
+    val sibukHapus = remember { AtomicBoolean(false) }
+    val mode = when {
+        alat == Alat.STABILO && !menghapus -> ModeSentuh.STABILO
+        alat == Alat.PENA && !menghapus -> ModeSentuh.PENA
+        menghapus && (alat == Alat.STABILO || alat == Alat.PENA) -> ModeSentuh.HAPUS
+        else -> ModeSentuh.BACA
+    }
+
     val keadaan = st.keadaan
     val siap = keadaan as? Keadaan.Siap
+
+    // Meninggalkan dokumen dengan anotasi belum disimpan: tanya dulu.
+    fun keluar(aksi: () -> Unit) {
+        if (st.berubah) dialogKeluar = aksi else aksi()
+    }
+
+    fun simpan(lalu: (() -> Unit)?) {
+        if (menyimpan) return
+        val namaSalinan = sumberDaya.getString(R.string.nama_beranotasi, st.nama.removeSuffix(".pdf").removeSuffix(".PDF"))
+        lingkup.launch {
+            menyimpan = true
+            try {
+                when (val hasil = st.simpan(namaSalinan)) {
+                    HasilSimpan.DiTempat -> {
+                        Toast.makeText(context, R.string.tersimpan, Toast.LENGTH_SHORT).show()
+                        lalu?.invoke()
+                    }
+                    is HasilSimpan.Salinan -> {
+                        Toast.makeText(context, R.string.disimpan_salinan, Toast.LENGTH_LONG).show()
+                        if (lalu != null) lalu() else onBukaSalinan(hasil.uri, st.halamanKini)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, R.string.gagal_simpan, Toast.LENGTH_LONG).show()
+            } finally {
+                menyimpan = false
+            }
+        }
+    }
+
+    fun pilihAlat(a: Alat) {
+        pilihan = null
+        tempatTtd = null
+        menghapus = false
+        if (alat == a) {
+            alat = null
+            return
+        }
+        alat = a
+        chrome = true
+        if (a == Alat.TTD) {
+            lingkup.launch {
+                val tersimpan = wadah.tandaTangan.muat()
+                if (tersimpan == null) lembarTtd = true else ttd = tersimpan
+            }
+        }
+    }
 
     BackHandler {
         when {
             pilihan != null -> pilihan = null
+            alat != null -> {
+                alat = null
+                tempatTtd = null
+                menghapus = false
+            }
             cariAktif -> {
                 cariAktif = false
                 kueri = ""
             }
-            else -> onTutup()
+            else -> keluar(onTutup)
         }
     }
 
@@ -177,7 +262,7 @@ fun Pembaca(
         onDispose { view.keepScreenOn = false }
     }
     // Kepala disembunyikan = layar penuh; bilah sistem muncul sementara dengan usap tepi.
-    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null
+    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null && alat == null
     DisposableEffect(layarPenuh) {
         val kendali = context.cariActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
         if (kendali != null) {
@@ -277,29 +362,145 @@ fun Pembaca(
                 }
             }
 
-            // Seret setelah tekan lama memperluas pilihan, boleh sampai halaman lain.
+            // Seret memperluas pilihan, boleh sampai halaman lain. Null = titik tak mengenai teks.
+            suspend fun perluas(p: Pilihan, t: TitikHalaman): Pilihan? {
+                val idx = st.karakterDi(t.halaman, t.fx, t.fy)
+                if (idx < 0) return null
+                val pos = PosTeks(t.halaman, idx)
+                val (awal, akhir) = if (pos >= p.jangkarAwal) p.jangkarAwal to maxOf(pos, p.jangkarAkhir) else pos to p.jangkarAkhir
+                if (awal == p.awal && akhir == p.akhir) return p
+                if (akhir.halaman - awal.halaman >= MAKS_HALAMAN_PILIH) return null
+                return p.copy(awal = awal, akhir = akhir, kotak = st.kotakPilihan(awal, akhir))
+            }
             LaunchedEffect(st) {
                 snapshotFlow { targetPilih }.filterNotNull().collectLatest { t ->
                     val p = pilihan ?: return@collectLatest
-                    val idx = st.karakterDi(t.halaman, t.fx, t.fy)
-                    if (idx < 0) return@collectLatest
-                    val pos = PosTeks(t.halaman, idx)
-                    val (awal, akhir) = if (pos >= p.jangkarAwal) p.jangkarAwal to maxOf(pos, p.jangkarAkhir) else pos to p.jangkarAkhir
-                    if (awal == p.awal && akhir == p.akhir) return@collectLatest
-                    if (akhir.halaman - awal.halaman >= MAKS_HALAMAN_PILIH) return@collectLatest
-                    pilihan = p.copy(awal = awal, akhir = akhir, kotak = st.kotakPilihan(awal, akhir))
+                    perluas(p, t)?.let { if (it !== p) pilihan = it }
+                }
+            }
+
+            fun stabilo(p: Pilihan) {
+                val warna = warnaStabilo
+                val sorot = p.kotak.filterValues { it.isNotEmpty() }.map { (h, k) -> SorotTertunda(h, k, warna) }
+                tertunda += sorot
+                lingkup.launch {
+                    if (st.tambahStabilo(p.kotak, warna.toArgb())) {
+                        sorot.forEach { it.versi = st.versi[it.halaman] ?: 0 }
+                    } else {
+                        tertunda.removeAll(sorot)
+                    }
+                }
+            }
+
+            // Tanda tangan baru: ditaruh di tengah layar, selebar 40% halaman.
+            LaunchedEffect(alat, ttd, tempatTtd == null) {
+                val t = ttd
+                if (alat != Alat.TTD || t == null || tempatTtd != null) return@LaunchedEffect
+                val tengah = kamera.titik(daftar, androidx.compose.ui.geometry.Offset(kamera.lebarViewport / 2f, kamera.tinggiViewport / 2f))
+                val h = tengah?.halaman ?: kamera.halamanAtas(daftar)
+                val lebar = 0.4f
+                val tinggiF = lebar * tata.rasio(h) / t.rasio
+                tempatTtd = TempatTtd(h, 0.5f - lebar / 2, ((tengah?.fy ?: 0.3f) - tinggiF / 2).coerceIn(0f, (1f - tinggiF).coerceAtLeast(0f)), lebar)
+            }
+
+            fun tempelTtd() {
+                val t = ttd ?: return
+                val p = tempatTtd ?: return
+                val tinggiF = p.lebar * tata.rasio(p.halaman) / t.rasio
+                val garis = t.garis.map { g -> FloatArray(g.size) { i -> if (i % 2 == 0) p.x + g[i] * p.lebar else p.y + g[i] * tinggiF } }
+                val lebarPt = siap.ukuran.getOrNull(p.halaman)?.first ?: 612f
+                val tebal = (p.lebar * lebarPt * TEBAL_TTD_RELATIF).coerceIn(0.6f, 4f)
+                val goresan = garis.map { g ->
+                    Goresan(p.halaman, WARNA_TTD, tebal).also { gr -> for (i in 0 until g.size / 2) gr.titik += androidx.compose.ui.geometry.Offset(g[i * 2], g[i * 2 + 1]) }
+                }
+                tertunda += goresan
+                tempatTtd = null
+                alat = null
+                lingkup.launch {
+                    if (st.tambahTinta(p.halaman, garis.map { haluskan(it, 1) }, WARNA_TTD.toArgb(), tebal)) {
+                        goresan.forEach { it.versi = st.versi[p.halaman] ?: 0 }
+                    } else {
+                        tertunda.removeAll(goresan)
+                    }
                 }
             }
 
             DaftarHalaman(
                 st, siap, daftar, kamera, warnaHalaman, sorotan, pilihan,
+                mode = mode,
+                warnaPilih = if (mode == ModeSentuh.STABILO) warnaStabilo else WARNA_PILIHAN,
+                tertunda = tertunda,
+                warnaGores = warnaPena,
+                onGores = { g ->
+                    if (g.titik.size >= 2) {
+                        tertunda += g
+                        val xy = FloatArray(g.titik.size * 2) { i -> if (i % 2 == 0) g.titik[i / 2].x else g.titik[i / 2].y }
+                        lingkup.launch {
+                            if (st.tambahTinta(g.halaman, listOf(haluskan(xy)), g.warna.toArgb(), g.tebalPt)) {
+                                g.versi = st.versi[g.halaman] ?: 0
+                            } else {
+                                tertunda.remove(g)
+                            }
+                        }
+                    }
+                },
+                onHapusDi = { t, radius ->
+                    if (sibukHapus.compareAndSet(false, true)) {
+                        lingkup.launch {
+                            try {
+                                st.hapusDi(t.halaman, t.fx, t.fy, radius)
+                            } finally {
+                                sibukHapus.set(false)
+                            }
+                        }
+                    }
+                },
+                onStabiloSelesai = {
+                    lingkup.launch {
+                        val p0 = pilihan ?: return@launch
+                        val p = targetPilih?.let { perluas(p0, it) } ?: p0
+                        pilihan = null
+                        targetPilih = null
+                        stabilo(p)
+                    }
+                },
+                onStabiloBatal = {
+                    pilihan = null
+                    targetPilih = null
+                },
+                onTergambar = { h, v -> tertunda.removeAll { it.halaman == h && it.versi <= v } },
                 onKetuk = { titik ->
+                    // Kelonggaran ±8 dp di sekitar kotak tautan/catatan, dalam pecahan lebar halaman.
+                    val longgar = titik?.let { 8f * kepadatan / kamera.lebarHalamanPx(it.halaman).coerceAtLeast(1f) } ?: 0f
                     when {
                         pilihan != null -> if (SystemClock.uptimeMillis() - waktuPilih > 600) pilihan = null
+                        alat == Alat.CATATAN -> if (titik != null) {
+                            lingkup.launch {
+                                val c = st.catatanDi(titik, longgar)
+                                ubahCatatan = if (c != null) UbahCatatan(titik.halaman, 0f, 0f, c.indeks, c.teks) else UbahCatatan(titik.halaman, titik.fx, titik.fy, null, "")
+                            }
+                        }
+                        alat == Alat.TTD -> {
+                            // Ketuk halaman = pindahkan tanda tangan ke situ.
+                            val t = ttd
+                            val p = tempatTtd
+                            if (titik != null && t != null && p != null) {
+                                val tinggiF = p.lebar * tata.rasio(titik.halaman) / t.rasio
+                                tempatTtd = p.copy(
+                                    halaman = titik.halaman,
+                                    x = (titik.fx - p.lebar / 2).coerceIn(0f, (1f - p.lebar).coerceAtLeast(0f)),
+                                    y = (titik.fy - tinggiF / 2).coerceIn(0f, (1f - tinggiF).coerceAtLeast(0f)),
+                                )
+                            }
+                        }
+                        alat != null -> Unit
                         titik == null -> chrome = !chrome
                         else -> lingkup.launch {
-                            // Kelonggaran ±8 dp di sekitar kotak tautan, dalam pecahan lebar halaman.
-                            val longgar = 8f * kepadatan / kamera.lebarHalamanPx(titik.halaman).coerceAtLeast(1f)
+                            val c = st.catatanDi(titik, longgar)
+                            if (c != null) {
+                                ubahCatatan = UbahCatatan(titik.halaman, 0f, 0f, c.indeks, c.teks)
+                                return@launch
+                            }
                             val t = st.tautanDi(titik, longgar)
                             when {
                                 t == null -> chrome = !chrome
@@ -310,6 +511,7 @@ fun Pembaca(
                     }
                 },
                 onPilihMulai = { t ->
+                    targetPilih = null
                     lingkup.launch {
                         val idx = st.karakterDi(t.halaman, t.fx, t.fy)
                         if (idx < 0) return@launch
@@ -326,7 +528,7 @@ fun Pembaca(
                 },
                 onPilihSeret = { targetPilih = it },
             )
-            AnimatedVisibility(chrome && siap.jumlah > 3 && pilihan == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
+            AnimatedVisibility(chrome && siap.jumlah > 3 && pilihan == null && mode == ModeSentuh.BACA, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
                 Penggeser(daftar, tata)
             }
             AnimatedVisibility(chrome || cariAktif, enter = fadeIn(), exit = fadeOut()) {
@@ -350,7 +552,68 @@ fun Pembaca(
                     )
                 } else {
                     val kini by remember(tata) { derivedStateOf { tata.halaman(daftar.firstVisibleItemIndex).first + 1 } }
-                    Kepala(st.nama, "$kini / ${siap.jumlah}", onTutup, onMenu = { menu = true }, onPosisi = { dialogLompat = true })
+                    Kepala(
+                        st.nama, "$kini / ${siap.jumlah}",
+                        onKembali = { keluar(onTutup) },
+                        onPosisi = { dialogLompat = true },
+                        onSimpan = if (st.berubah) ({ simpan(null) }) else null,
+                    )
+                }
+            }
+            val tandaTangan = ttd
+            val tempat = tempatTtd
+            if (alat == Alat.TTD && tandaTangan != null && tempat != null) {
+                kamera.kotakHalaman(daftar, tempat.halaman)?.let { kotak ->
+                    HantuTtd(tandaTangan, tempat, kotak, tata.rasio(tempat.halaman), onUbah = { tempatTtd = it })
+                }
+            }
+            AnimatedVisibility(
+                (chrome || alat != null) && !cariAktif && (pilihan == null || alat != null),
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                Column(
+                    Modifier.navigationBarsPadding().padding(bottom = 26.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    when (alat) {
+                        Alat.STABILO, Alat.PENA -> {
+                            val stab = alat == Alat.STABILO
+                            PaletAlat(
+                                palet = if (stab) PALET_STABILO else PALET_PENA,
+                                dipilih = if (stab) iStabilo else iPena,
+                                onWarna = { i ->
+                                    menghapus = false
+                                    lingkup.launch { if (stab) wadah.setelan.aturWarnaStabilo(i) else wadah.setelan.aturWarnaPena(i) }
+                                },
+                                menghapus = menghapus,
+                                onPenghapus = { menghapus = !menghapus },
+                                petunjuk = null,
+                                bisaUrung = st.bisaUrung,
+                                onUrung = { lingkup.launch { st.urungkan() } },
+                            )
+                        }
+                        Alat.CATATAN -> PaletAlat(
+                            palet = null, dipilih = 0, onWarna = {}, menghapus = false, onPenghapus = null,
+                            petunjuk = stringResource(R.string.ketuk_halaman),
+                            bisaUrung = st.bisaUrung,
+                            onUrung = { lingkup.launch { st.urungkan() } },
+                        )
+                        Alat.TTD -> if (tempatTtd != null) {
+                            PaletTtd(
+                                onBatal = {
+                                    tempatTtd = null
+                                    alat = null
+                                },
+                                onGambarUlang = { lembarTtd = true },
+                                onTempel = ::tempelTtd,
+                            )
+                        }
+                        null -> Unit
+                    }
+                    KapsulAlat(alat, onAlat = ::pilihAlat, onMenu = { menu = true })
                 }
             }
             kembaliKe?.let { (h, fy) ->
@@ -365,9 +628,13 @@ fun Pembaca(
                     )
                 }
             }
-            pilihan?.let { p ->
+            pilihan?.takeIf { mode != ModeSentuh.STABILO }?.let { p ->
                 BilahPilihan(
                     modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 68.dp),
+                    onStabilo = {
+                        stabilo(p)
+                        pilihan = null
+                    },
                     onSalin = {
                         lingkup.launch {
                             val teks = st.teksPilihan(p.awal, p.akhir)
@@ -384,8 +651,9 @@ fun Pembaca(
                 )
             }
         } else {
-            Kepala(st.nama, null, onTutup, onMenu = null)
+            Kepala(st.nama, null, onKembali = onTutup)
         }
+        if (menyimpan) LapisanSibuk()
 
         when (keadaan) {
             is Keadaan.PerluSandi -> DialogSandi(keadaan.salah, onBuka = { sandi, ingat -> st.buka(sandi, ingat) }, onBatal = onTutup)
@@ -404,7 +672,7 @@ fun Pembaca(
             onAturHalaman = onAturHalaman?.let { aksi ->
                 {
                     menu = false
-                    aksi()
+                    keluar(aksi)
                 }
             },
             onDuaHalaman = { duaHalaman = !duaHalaman },
@@ -465,6 +733,50 @@ fun Pembaca(
         }
         if (lembarInfo) LembarInfo(st, siap.jumlah, siap.ukuran.firstOrNull(), onTutup = { lembarInfo = false })
     }
+    ubahCatatan?.let { u ->
+        DialogCatatan(
+            teksAwal = u.teks,
+            bisaHapus = u.indeks != null,
+            onSimpan = { teks ->
+                ubahCatatan = null
+                lingkup.launch {
+                    if (u.indeks == null) st.tambahCatatan(u.halaman, u.fx, u.fy, teks) else st.ubahCatatan(u.halaman, u.indeks, teks)
+                }
+            },
+            onHapus = {
+                ubahCatatan = null
+                if (u.indeks != null) lingkup.launch { st.ubahCatatan(u.halaman, u.indeks, "") }
+            },
+            onBatal = { ubahCatatan = null },
+        )
+    }
+    if (lembarTtd) {
+        LembarTandaTangan(
+            onSimpan = { baru ->
+                lembarTtd = false
+                ttd = baru
+                tempatTtd = null
+                lingkup.launch { runCatching { wadah.tandaTangan.simpan(baru) } }
+            },
+            onTutup = {
+                lembarTtd = false
+                if (ttd == null) alat = null
+            },
+        )
+    }
+    dialogKeluar?.let { aksi ->
+        DialogSimpanPerubahan(
+            onSimpan = {
+                dialogKeluar = null
+                simpan(aksi)
+            },
+            onBuang = {
+                dialogKeluar = null
+                aksi()
+            },
+            onBatal = { dialogKeluar = null },
+        )
+    }
     tautanLuar?.let { alamat ->
         DialogTautan(alamat, onBuka = {
             tautanLuar = null
@@ -488,7 +800,7 @@ private fun ChipKembali(halaman: Int, onClick: () -> Unit, onTutup: () -> Unit) 
     Row(
         Modifier
             .navigationBarsPadding()
-            .padding(bottom = 20.dp)
+            .padding(bottom = 104.dp)
             .shadow(12.dp, RoundedCornerShape(24.dp))
             .clip(RoundedCornerShape(24.dp))
             .background(Lark.warna.kapsul)
@@ -510,7 +822,7 @@ private fun ChipKembali(halaman: Int, onClick: () -> Unit, onTutup: () -> Unit) 
 }
 
 @Composable
-private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onMenu: (() -> Unit)?, onPosisi: (() -> Unit)? = null) {
+private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onPosisi: (() -> Unit)? = null, onSimpan: (() -> Unit)? = null) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -536,10 +848,8 @@ private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onMenu:
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             )
         }
-        if (onMenu != null) {
-            IconButton(onClick = onMenu) {
-                Icon(Ikon.lainnya, contentDescription = stringResource(R.string.menu_dokumen), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
-            }
+        if (onSimpan != null) {
+            TextButton(onClick = onSimpan) { Text(stringResource(R.string.simpan), style = Huruf.tombol, color = Lark.warna.aksenTeks) }
         }
     }
 }
@@ -588,7 +898,7 @@ private fun KepalaCari(
 }
 
 @Composable
-private fun BilahPilihan(modifier: Modifier, onSalin: () -> Unit, onBatal: () -> Unit) {
+private fun BilahPilihan(modifier: Modifier, onStabilo: () -> Unit, onSalin: () -> Unit, onBatal: () -> Unit) {
     Row(
         modifier
             .shadow(12.dp, RoundedCornerShape(24.dp))
@@ -597,6 +907,14 @@ private fun BilahPilihan(modifier: Modifier, onSalin: () -> Unit, onBatal: () ->
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Row(
+            Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onStabilo).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Ikon.stabilo, contentDescription = null, tint = Lark.warna.aksenTeks, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.stabilo), style = Huruf.tombol, color = Lark.warna.teks)
+        }
         Row(
             Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onSalin).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -781,6 +1099,9 @@ fun namaWarna(warna: WarnaHalaman) = when (warna) {
     WarnaHalaman.MALAM -> R.string.warna_malam
     WarnaHalaman.SEPIA -> R.string.warna_sepia
 }
+
+/** Catatan yang sedang ditulis/diubah. [indeks] null = catatan baru di ([fx], [fy]). */
+private data class UbahCatatan(val halaman: Int, val fx: Float, val fy: Float, val indeks: Int?, val teks: String)
 
 /** Pilihan lintas halaman dibatasi supaya salin tetap cepat. */
 private const val MAKS_HALAMAN_PILIH = 30

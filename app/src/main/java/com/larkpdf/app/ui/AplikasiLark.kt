@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,7 +78,10 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
 
     fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null) {
         if (simpanIzin) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            // Izin tulis ikut disimpan bila diberikan: anotasi bisa disimpan ke berkas aslinya.
+            val resolver = context.contentResolver
+            runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+                .onFailure { runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         }
         sumberPaksa = sumber
         kueriAwal = kueri
@@ -120,18 +124,25 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
         val uri = dibuka
         if (uri != null) {
-            Pembaca(
-                wadah, uri, sumberPaksa,
-                onTutup = { dibuka = null },
-                kueriAwal = kueriAwal,
-                halamanAwal = halamanAwal,
-                onAturHalaman = {
-                    dibuka = null
-                    alatUri = uri
-                    tab = Tab.ALAT
-                    sub = Sub.ATUR
-                },
-            )
+            // Satu keadaan pembaca per dokumen (mis. pindah ke salinan beranotasi).
+            key(uri) {
+                Pembaca(
+                    wadah, uri, sumberPaksa,
+                    onTutup = { dibuka = null },
+                    kueriAwal = kueriAwal,
+                    halamanAwal = halamanAwal,
+                    onBukaSalinan = { u, h ->
+                        lingkup.launch { wadah.semuaPdf.muat() }
+                        buka(u, simpanIzin = false, sumber = labelLark, halaman = h)
+                    },
+                    onAturHalaman = {
+                        dibuka = null
+                        alatUri = uri
+                        tab = Tab.ALAT
+                        sub = Sub.ATUR
+                    },
+                )
+            }
         } else {
             LayarUtama(
                 wadah = wadah,

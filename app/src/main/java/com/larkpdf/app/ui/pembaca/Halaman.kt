@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -57,7 +58,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -66,6 +70,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
@@ -89,6 +95,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -111,7 +118,7 @@ data class PosTeks(val halaman: Int, val indeks: Int) : Comparable<PosTeks> {
  */
 data class Pilihan(val awal: PosTeks, val akhir: PosTeks, val jangkarAwal: PosTeks, val jangkarAkhir: PosTeks, val kotak: Map<Int, List<Kotak>>)
 
-private class Ubin(val gambar: ImageBitmap, val zoom: Float, val x: Int, val y: Int, val w: Int, val h: Int)
+private class Ubin(val gambar: ImageBitmap, val zoom: Float, val x: Int, val y: Int, val w: Int, val h: Int, val versi: Int)
 
 /**
  * Susunan halaman ke baris daftar: satu halaman per baris, atau [ganda] = dua
@@ -259,6 +266,19 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f) {
         return null
     }
 
+    /** Halaman [h] di layar (piksel, tanpa skala cubit); null bila tak terlihat. */
+    fun kotakHalaman(daftar: LazyListState, h: Int): Rect? {
+        val item = daftar.layoutInfo.visibleItemsInfo.firstOrNull { it.index == tata.baris(h) } ?: return null
+        val kiri = kiriPx - geserX.value + kiriHalamanPx(h)
+        val atas = (item.offset + atasPx).toFloat()
+        return Rect(kiri, atas, kiri + lebarHalamanPx(h), atas + item.size)
+    }
+
+    /** Titik layar → pecahan halaman [h] (boleh di luar 0–1, mis. goresan yang keluar tepi). */
+    fun pecahanDi(daftar: LazyListState, posisi: Offset, h: Int): Offset? = kotakHalaman(daftar, h)?.let { r ->
+        Offset((posisi.x - r.left) / r.width.coerceAtLeast(1f), (posisi.y - r.top) / r.height.coerceAtLeast(1f))
+    }
+
     private suspend fun gulirKe(daftar: LazyListState, indeks: Int, geser: Int) {
         if (geser >= 0) {
             daftar.scrollToItem(indeks, geser)
@@ -282,14 +302,32 @@ fun DaftarHalaman(
     onKetuk: (TitikHalaman?) -> Unit,
     onPilihMulai: (TitikHalaman) -> Unit,
     onPilihSeret: (TitikHalaman) -> Unit,
+    mode: ModeSentuh = ModeSentuh.BACA,
+    /** Warna pilihan teks; saat menyetabilo = warna stabilo. */
+    warnaPilih: Color = WARNA_PILIHAN,
+    tertunda: List<Tertunda> = emptyList(),
+    warnaGores: Color = Color.Black,
+    tebalGoresPt: Float = TEBAL_PENA_PT,
+    onGores: (Goresan) -> Unit = {},
+    onHapusDi: (TitikHalaman, Float) -> Unit = { _, _ -> },
+    onStabiloSelesai: () -> Unit = {},
+    onStabiloBatal: () -> Unit = {},
+    onTergambar: (halaman: Int, versi: Int) -> Unit = { _, _ -> },
 ) {
     val kepadatan = LocalDensity.current
     val lingkup = rememberCoroutineScope()
     val ketuk by rememberUpdatedState(onKetuk)
     val pilihMulai by rememberUpdatedState(onPilihMulai)
     val pilihSeret by rememberUpdatedState(onPilihSeret)
+    val gores by rememberUpdatedState(onGores)
+    val hapusDi by rememberUpdatedState(onHapusDi)
+    val stabiloSelesai by rememberUpdatedState(onStabiloSelesai)
+    val stabiloBatal by rememberUpdatedState(onStabiloBatal)
+    val warnaGoresKini by rememberUpdatedState(warnaGores)
+    val tebalGoresKini by rememberUpdatedState(tebalGoresPt)
     val atas = with(kepadatan) { WindowInsets.statusBarsIgnoringVisibility.getTop(this).toDp() } + 64.dp
-    val bawah = with(kepadatan) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() } + 32.dp
+    // Ruang di bawah halaman terakhir supaya tak tertutup kapsul alat.
+    val bawah = with(kepadatan) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() } + 104.dp
     val kertas = when (warna) {
         WarnaHalaman.ASLI -> Color.White
         WarnaHalaman.MALAM -> Color(0xFF1F1E1D)
@@ -297,11 +335,15 @@ fun DaftarHalaman(
     }
     val saring = remember(warna) { saringWarna(warna) }
     val ubin = remember { mutableStateMapOf<Int, Ubin>() }
+    // Goresan yang sedang ditarik jari (belum dikirim ke mesin).
+    var goresAktif by remember { mutableStateOf<Goresan?>(null) }
+    val menggambar = mode != ModeSentuh.BACA
+    val bisaGulir = pilihan == null && !menggambar
 
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            // Cubit dua jari dicegat di lintasan awal supaya daftar tak ikut tergulir.
+            // Dua jari dicegat di lintasan awal: cubit = zoom, geser = gulir (juga saat jari satu dipakai menggambar).
             .pointerInput(kamera) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -314,8 +356,19 @@ fun DaftarHalaman(
                                 kamera.pusat = peristiwa.calculateCentroid(useCurrent = false)
                                 kamera.cubit = 1f
                             }
+                            val cubitLama = kamera.cubit
                             kamera.cubit = (kamera.cubit * peristiwa.calculateZoom())
                                 .coerceIn(0.8f / kamera.zoom, ZOOM_MAKS * 1.1f / kamera.zoom)
+                            // Titik di bawah pusat jari ikut berpindah bersama jari.
+                            val lama = peristiwa.calculateCentroid(useCurrent = false)
+                            val kini = peristiwa.calculateCentroid(useCurrent = true)
+                            if (lama.isSpecified && kini.isSpecified) {
+                                val p = kamera.pusat
+                                val dx = (lama.x - p.x) / cubitLama - (kini.x - p.x) / kamera.cubit
+                                val dy = (lama.y - p.y) / cubitLama - (kini.y - p.y) / kamera.cubit
+                                if (dy != 0f) daftar.dispatchRawDelta(dy)
+                                if (dx != 0f) kamera.geserX.dispatchRawDelta(dx)
+                            }
                             peristiwa.changes.forEach { if (it.positionChanged()) it.consume() }
                         }
                     } while (peristiwa.changes.any { it.pressed })
@@ -328,44 +381,61 @@ fun DaftarHalaman(
                     onDoubleTap = { posisi -> lingkup.launch { kamera.ketukGanda(daftar, posisi) } },
                 )
             }
-            .pointerInput(kamera) {
-                // Jari di dekat tepi atas/bawah saat memilih = daftar bergulir sendiri, jadi pilihan bisa lintas halaman.
-                var jari: Offset? = null
-                var gulir: Job? = null
-                val tepi = 88.dp.toPx()
-                val lajuMaks = 22.dp.toPx()
-                fun selesai() {
-                    jari = null
-                    gulir?.cancel()
-                }
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { posisi ->
-                        kamera.titik(daftar, posisi)?.let(pilihMulai)
-                        jari = posisi
-                        gulir?.cancel()
-                        gulir = lingkup.launch {
-                            while (true) {
-                                withFrameNanos { }
-                                val j = jari ?: break
-                                val atasZona = kamera.atasPx.toFloat()
-                                val bawahZona = kamera.tinggiViewport - tepi
-                                val laju = when {
-                                    j.y < atasZona -> -lajuMaks * ((atasZona - j.y) / atasZona).coerceIn(0.2f, 1f)
-                                    j.y > bawahZona -> lajuMaks * ((j.y - bawahZona) / tepi).coerceIn(0.2f, 1f)
-                                    else -> 0f
+            .pointerInput(kamera, mode) {
+                when (mode) {
+                    ModeSentuh.BACA -> seretPilihan(kamera, daftar, lingkup, langsung = false, { pilihMulai(it) }, { pilihSeret(it) }, {}, {})
+                    // Stabilo: langsung seret di atas teks, tanpa tekan lama.
+                    ModeSentuh.STABILO -> seretPilihan(kamera, daftar, lingkup, langsung = true, { pilihMulai(it) }, { pilihSeret(it) }, { stabiloSelesai() }, { stabiloBatal() })
+                    ModeSentuh.PENA, ModeSentuh.HAPUS -> {
+                        val jarakMin = 1.5.dp.toPx()
+                        val radiusHapus = 12.dp.toPx()
+                        awaitEachGesture {
+                            val turun = awaitFirstDown(requireUnconsumed = false)
+                            val awal = kamera.titik(daftar, turun.position) ?: return@awaitEachGesture
+                            val h = awal.halaman
+                            fun hapus(t: TitikHalaman) = hapusDi(t, radiusHapus / kamera.lebarHalamanPx(t.halaman).coerceAtLeast(1f))
+                            val g = if (mode == ModeSentuh.PENA) {
+                                Goresan(h, warnaGoresKini, tebalGoresKini).also {
+                                    it.titik += Offset(awal.fx, awal.fy)
+                                    goresAktif = it
                                 }
-                                if (laju != 0f && daftar.scrollBy(laju) != 0f) kamera.titik(daftar, j)?.let(pilihSeret)
+                            } else {
+                                hapus(awal)
+                                null
+                            }
+                            var terakhir = turun.position
+                            var batal = false
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                if (e.changes.count { it.pressed } >= 2) {
+                                    batal = true
+                                    break
+                                }
+                                val c = e.changes.firstOrNull { it.id == turun.id }
+                                if (c == null || !c.pressed) break
+                                if (!c.positionChanged()) continue
+                                c.consume()
+                                if (g != null) {
+                                    if ((c.position - terakhir).getDistance() < jarakMin) continue
+                                    terakhir = c.position
+                                    kamera.pecahanDi(daftar, c.position, h)?.let { f ->
+                                        g.titik += Offset(f.x.coerceIn(0f, 1f), f.y.coerceIn(0f, 1f))
+                                    }
+                                } else {
+                                    kamera.titik(daftar, c.position)?.let(::hapus)
+                                }
+                            }
+                            goresAktif = null
+                            if (g != null && !batal) gores(g)
+                            // Jari kedua datang: goresan dibuang; cubit/geser dua jari ditangani di atas.
+                            if (batal) {
+                                do {
+                                    val e = awaitPointerEvent()
+                                } while (e.changes.any { it.pressed })
                             }
                         }
-                    },
-                    onDrag = { perubahan, _ ->
-                        perubahan.consume()
-                        jari = perubahan.position
-                        kamera.titik(daftar, perubahan.position)?.let(pilihSeret)
-                    },
-                    onDragEnd = { selesai() },
-                    onDragCancel = { selesai() },
-                )
+                    }
+                }
             },
     ) {
         val tata = kamera.tata
@@ -382,8 +452,8 @@ fun DaftarHalaman(
         // Ubin tajam untuk halaman yang terlihat, setelah zoom/gulir diam sebentar.
         LaunchedEffect(kamera, siap) {
             snapshotFlow {
-                Triple(kamera.zoom, kamera.geserX.value, daftar.layoutInfo.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) })
-            }.collectLatest { (zoom, geser, terlihat) ->
+                Pandangan(kamera.zoom, kamera.geserX.value, daftar.layoutInfo.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) }, st.versi.toMap())
+            }.collectLatest { (zoom, geser, terlihat, versi) ->
                 if (zoom <= 1.05f) {
                     ubin.clear()
                     return@collectLatest
@@ -393,6 +463,7 @@ fun DaftarHalaman(
                 for ((b, offset, tinggiBaris) in terlihat) {
                     for (i in tata.halaman(b)) {
                         indeksTerlihat += i
+                        val v = versi[i] ?: 0
                         val lebarHal = kamera.lebarHalamanPx(i).roundToInt()
                         val kiri = (kamera.kiriPx - geser + kamera.kiriHalamanPx(i)).roundToInt()
                         val atasHal = offset + kamera.atasPx
@@ -402,9 +473,9 @@ fun DaftarHalaman(
                         val y1 = min(tinggiBaris, kamera.tinggiViewport - atasHal)
                         if (x1 <= x0 || y1 <= y0) continue
                         val lama = ubin[i]
-                        if (lama != null && lama.zoom == zoom && lama.x <= x0 && lama.y <= y0 && lama.x + lama.w >= x1 && lama.y + lama.h >= y1) continue
+                        if (lama != null && lama.zoom == zoom && lama.versi == v && lama.x <= x0 && lama.y <= y0 && lama.x + lama.w >= x1 && lama.y + lama.h >= y1) continue
                         val gambar = st.renderUbin(i, lebarHal, tinggiBaris, x0, y0, x1 - x0, y1 - y0) ?: continue
-                        ubin[i] = Ubin(gambar.asImageBitmap(), zoom, x0, y0, x1 - x0, y1 - y0)
+                        ubin[i] = Ubin(gambar.asImageBitmap(), zoom, x0, y0, x1 - x0, y1 - y0, v)
                     }
                 }
                 ubin.keys.filter { it !in indeksTerlihat }.forEach { ubin.remove(it) }
@@ -426,12 +497,12 @@ fun DaftarHalaman(
         ) {
             LazyColumn(
                 state = daftar,
-                userScrollEnabled = pilihan == null,
+                userScrollEnabled = bisaGulir,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = atas, bottom = bawah),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxHeight()
-                    .horizontalScroll(kamera.geserX, enabled = pilihan == null)
+                    .horizontalScroll(kamera.geserX, enabled = bisaGulir)
                     .width(lebarBaris + 24.dp),
             ) {
                 items(tata.jumlahBaris, key = { it }) { b ->
@@ -439,14 +510,97 @@ fun DaftarHalaman(
                     Box(Modifier.width(lebarBaris).height(tinggiBaris)) {
                         for (i in tata.halaman(b)) {
                             val kiri = with(kepadatan) { kamera.kiriHalamanPx(i).toDp() }
+                            val v = st.versi[i] ?: 0
                             Box(Modifier.offset(x = kiri).width(with(kepadatan) { kamera.lebarHalamanPx(i).toDp() }).fillMaxHeight()) {
-                                SatuHalaman(st, i, tata.jumlah, pembacaLayar, (lebarDasarPx * kamera.lebarHalamanPx(i) / kamera.lebarBarisPx()).roundToInt(), kertas, saring, sorotanCari[i], pilihan?.kotak?.get(i), ubin[i]?.takeIf { it.zoom == kamera.zoom })
+                                SatuHalaman(
+                                    st, i, tata.jumlah, pembacaLayar,
+                                    lebarRender = (lebarDasarPx * kamera.lebarHalamanPx(i) / kamera.lebarBarisPx()).roundToInt(),
+                                    versi = v,
+                                    lebarPt = siap.ukuran.getOrNull(i)?.first ?: 612f,
+                                    kertas = kertas,
+                                    saring = saring,
+                                    sorotan = sorotanCari[i],
+                                    pilih = pilihan?.kotak?.get(i),
+                                    warnaPilih = warnaPilih,
+                                    tertunda = tertunda.filter { it.halaman == i },
+                                    goresAktif = goresAktif?.takeIf { it.halaman == i },
+                                    ubin = ubin[i]?.takeIf { it.zoom == kamera.zoom && it.versi == v },
+                                    onTergambar = onTergambar,
+                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Keadaan yang menentukan ubin tajam mana yang perlu dirender. */
+private data class Pandangan(val zoom: Float, val geser: Int, val terlihat: List<Triple<Int, Int, Int>>, val versi: Map<Int, Int>)
+
+/**
+ * Seret untuk memilih teks, boleh lintas halaman: jari di dekat tepi atas/bawah
+ * membuat daftar bergulir sendiri. [langsung] = mulai begitu jari bergeser
+ * (stabilo); bukan langsung = setelah tekan lama (memilih untuk disalin).
+ */
+private suspend fun PointerInputScope.seretPilihan(
+    kamera: Kamera,
+    daftar: LazyListState,
+    lingkup: CoroutineScope,
+    langsung: Boolean,
+    onMulai: (TitikHalaman) -> Unit,
+    onSeret: (TitikHalaman) -> Unit,
+    onSelesai: () -> Unit,
+    onBatal: () -> Unit,
+) {
+    var jari: Offset? = null
+    var gulir: Job? = null
+    val tepi = 88.dp.toPx()
+    val lajuMaks = 22.dp.toPx()
+    fun berhenti() {
+        jari = null
+        gulir?.cancel()
+    }
+    val mulai: (Offset) -> Unit = { posisi ->
+        kamera.titik(daftar, posisi)?.let(onMulai)
+        jari = posisi
+        gulir?.cancel()
+        gulir = lingkup.launch {
+            while (true) {
+                withFrameNanos { }
+                val j = jari ?: break
+                val atasZona = kamera.atasPx.toFloat()
+                val bawahZona = kamera.tinggiViewport - tepi
+                val laju = when {
+                    j.y < atasZona -> -lajuMaks * ((atasZona - j.y) / atasZona).coerceIn(0.2f, 1f)
+                    j.y > bawahZona -> lajuMaks * ((j.y - bawahZona) / tepi).coerceIn(0.2f, 1f)
+                    else -> 0f
+                }
+                if (laju != 0f && daftar.scrollBy(laju) != 0f) kamera.titik(daftar, j)?.let(onSeret)
+            }
+        }
+    }
+    val seret: (PointerInputChange, Offset) -> Unit = { perubahan, _ ->
+        perubahan.consume()
+        jari = perubahan.position
+        kamera.titik(daftar, perubahan.position)?.let(onSeret)
+    }
+    if (langsung) {
+        detectDragGestures(
+            onDragStart = mulai,
+            onDragEnd = {
+                berhenti()
+                onSelesai()
+            },
+            onDragCancel = {
+                berhenti()
+                onBatal()
+            },
+            onDrag = seret,
+        )
+    } else {
+        detectDragGesturesAfterLongPress(onDragStart = mulai, onDragEnd = { berhenti() }, onDragCancel = { berhenti() }, onDrag = seret)
     }
 }
 
@@ -457,17 +611,28 @@ private fun SatuHalaman(
     jumlah: Int,
     pembacaLayar: Boolean,
     lebarRender: Int,
+    versi: Int,
+    lebarPt: Float,
     kertas: Color,
     saring: ColorFilter?,
     sorotan: List<Pair<Kotak, Boolean>>?,
     pilih: List<Kotak>?,
+    warnaPilih: Color,
+    tertunda: List<Tertunda>,
+    goresAktif: Goresan?,
     ubin: Ubin?,
+    onTergambar: (Int, Int) -> Unit,
 ) {
     val kepadatan = LocalDensity.current
     val warnaCari = Lark.warna.aksen.copy(alpha = 0.35f)
-    val gambar by produceState<ImageBitmap?>(null, i, lebarRender) {
-        value = st.render(i, lebarRender)?.asImageBitmap()
+    // Gambar lama tetap tampil sampai versi baru (mis. setelah anotasi) selesai dirender.
+    val gambar by produceState<Pair<ImageBitmap, Int>?>(null, i, lebarRender, versi) {
+        st.render(i, lebarRender)?.let { value = it.asImageBitmap() to versi }
     }
+    val versiTergambar = gambar?.second ?: -1
+    LaunchedEffect(versiTergambar) { if (versiTergambar >= 0) onTergambar(i, versiTergambar) }
+    // Stabilo dipratinjau dengan campuran Multiply seperti hasil akhirnya; pilihan biasa transparan.
+    val campurPilih = if (warnaPilih.alpha >= 0.99f) BlendMode.Multiply else BlendMode.SrcOver
     // TalkBack: halaman dibacakan sebagai "Halaman n dari m" lalu teksnya (hanya diambil bila TalkBack aktif).
     val label = stringResource(R.string.halaman_dari, i + 1, jumlah)
     val teks by produceState<String?>(null, i, pembacaLayar) {
@@ -482,10 +647,19 @@ private fun SatuHalaman(
             .drawWithContent {
                 drawContent()
                 sorotan?.forEach { (k, aktif) -> gambarKotak(k, if (aktif) WARNA_CARI_AKTIF else warnaCari) }
-                pilih?.forEach { gambarKotak(it, WARNA_PILIHAN) }
+                pilih?.forEach { gambarKotak(it, warnaPilih, campurPilih) }
+                val skala = size.width / lebarPt.coerceAtLeast(1f)
+                for (t in tertunda) {
+                    if (t.versi <= versiTergambar) continue
+                    when (t) {
+                        is Goresan -> lukisGoresan(t.titik, t.warna, t.tebalPt * skala)
+                        is SorotTertunda -> t.kotak.forEach { gambarKotak(it, t.warna, BlendMode.Multiply) }
+                    }
+                }
+                goresAktif?.let { lukisGoresan(it.titik, it.warna, it.tebalPt * skala) }
             },
     ) {
-        gambar?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, colorFilter = saring, modifier = Modifier.fillMaxSize()) }
+        gambar?.let { (g, _) -> Image(g, contentDescription = null, contentScale = ContentScale.FillBounds, colorFilter = saring, modifier = Modifier.fillMaxSize()) }
         ubin?.let { u ->
             Image(
                 u.gambar,
@@ -516,13 +690,14 @@ private fun pembacaLayarAktif(): Boolean {
 
 private val CELAH_HALAMAN = 12.dp
 private val WARNA_CARI_AKTIF = Color(0xFFFF8A00).copy(alpha = 0.55f)
-private val WARNA_PILIHAN = Color(0xFF3D7BFF).copy(alpha = 0.32f)
+val WARNA_PILIHAN = Color(0xFF3D7BFF).copy(alpha = 0.32f)
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarKotak(k: Kotak, warna: Color) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarKotak(k: Kotak, warna: Color, campur: BlendMode = BlendMode.SrcOver) {
     drawRect(
         warna,
         topLeft = Offset(k.x0 * size.width, k.y0 * size.height),
         size = Size((k.x1 - k.x0) * size.width, (k.y1 - k.y0) * size.height),
+        blendMode = campur,
     )
 }
 
