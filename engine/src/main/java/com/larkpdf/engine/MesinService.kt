@@ -198,6 +198,26 @@ abstract class MesinService : Service() {
             }
         }
 
+        override fun isian(dok: Long, halaman: Int): Array<String> = synchronized(kunci) {
+            val p = pegangan(dok) ?: return emptyArray()
+            NativeMesin.isian(p, halaman)
+        }
+
+        override fun isiTeks(dok: Long, halaman: Int, indeks: Int, teks: String?): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            NativeMesin.isiTeks(p, halaman, indeks, teks.orEmpty())
+        }
+
+        override fun ketukIsian(dok: Long, halaman: Int, indeks: Int): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            NativeMesin.ketukIsian(p, halaman, indeks)
+        }
+
+        override fun pilihOpsi(dok: Long, halaman: Int, indeks: Int, opsi: IntArray?): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            NativeMesin.pilihOpsi(p, halaman, indeks, opsi ?: IntArray(0))
+        }
+
         override fun periksaSandi(masuk: ParcelFileDescriptor, sandi: ByteArray?): Int = synchronized(kunciQpdf) {
             try {
                 NativeMesin.periksaSandi(masuk.fd, sandi)

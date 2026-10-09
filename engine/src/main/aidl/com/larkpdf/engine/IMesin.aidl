@@ -68,6 +68,18 @@ interface IMesin {
     // Tulis dokumen beserta perubahannya ke keluar. inkremental = berkas asli + perubahan di ujung.
     boolean simpan(long dok, in ParcelFileDescriptor keluar, boolean inkremental);
 
+    // Isian formulir di halaman (lihat Isian.kt).
+    String[] isian(long dok, int halaman);
+
+    // Ganti isi kolom teks ke-indeks.
+    boolean isiTeks(long dok, int halaman, int indeks, String teks);
+
+    // Ketuk centang/radio ke-indeks.
+    boolean ketukIsian(long dok, int halaman, int indeks);
+
+    // Pilihan menu/daftar ke-indeks = opsi.
+    boolean pilihOpsi(long dok, int halaman, int indeks, in int[] opsi);
+
     // qpdf, langsung pada berkas. 0 = tanpa enkripsi, 1 = terenkripsi, negatif = galat.
     int periksaSandi(in ParcelFileDescriptor masuk, in byte[] sandi);
 

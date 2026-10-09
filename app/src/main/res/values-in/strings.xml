@@ -202,4 +202,7 @@
     <string name="nama_terkunci">%1$s (terkunci)</string>
     <string name="nama_tanpa_sandi">%1$s (tanpa password)</string>
     <string name="tak_berpassword">PDF ini tidak berpassword</string>
+    <string name="isian_sebelumnya">Kolom sebelumnya</string>
+    <string name="isian_berikutnya">Kolom berikutnya</string>
+    <string name="selesai">Selesai</string>
 </resources>

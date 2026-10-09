@@ -25,6 +25,7 @@
 #include "fpdf_annot.h"
 #include "fpdf_doc.h"
 #include "fpdf_edit.h"
+#include "fpdf_formfill.h"
 #include "fpdf_ppo.h"
 #include "fpdf_save.h"
 #include "fpdf_text.h"
@@ -46,6 +47,11 @@ struct Dokumen {
     FPDF_FILEACCESS akses{};
     FPDF_DOCUMENT doc = nullptr;
 
+    // Formulir (AcroForm): diisi lewat lingkungan formulir PDFium. Isian hanya
+    // tergambar lewat FPDF_FFLDraw, bukan FPDF_RenderPageBitmap.
+    FPDF_FORMFILLINFO infoForm{};
+    FPDF_FORMHANDLE form = nullptr;
+
     // Halaman teks terakhir di-cache: seret pilihan teks memanggil berkali-kali di halaman yang sama.
     int halamanTeks = -1;
     FPDF_PAGE halamanTeksPage = nullptr;
@@ -61,6 +67,7 @@ struct Dokumen {
 
     ~Dokumen() {
         lepasTeks();
+        if (form != nullptr) FPDFDOC_ExitFormFillEnvironment(form);
         if (doc != nullptr) FPDF_CloseDocument(doc);
         if (fd >= 0) close(fd);
     }
@@ -259,6 +266,23 @@ struct Halaman {
     Halaman& operator=(const Halaman&) = delete;
 };
 
+// Halaman yang dimuat dengan kait formulir: lingkungan formulir butuh tahu
+// halaman mana yang terbuka (untuk menggambar & mengubah isian).
+struct HalamanForm {
+    FPDF_PAGE page = nullptr;
+    FPDF_FORMHANDLE form = nullptr;
+    HalamanForm(Dokumen* d, int indeks) : page(FPDF_LoadPage(d->doc, indeks)), form(d->form) {
+        if (page != nullptr && form != nullptr) FORM_OnAfterLoadPage(page, form);
+    }
+    ~HalamanForm() {
+        if (page == nullptr) return;
+        if (form != nullptr) FORM_OnBeforeClosePage(page, form);
+        FPDF_ClosePage(page);
+    }
+    HalamanForm(const HalamanForm&) = delete;
+    HalamanForm& operator=(const HalamanForm&) = delete;
+};
+
 // Pegangan anotasi yang ditutup otomatis.
 struct Anot {
     FPDF_ANNOTATION a = nullptr;
@@ -406,6 +430,31 @@ void buatTampilan(FPDF_PAGE page) {
     FPDFBitmap_Destroy(b);
 }
 
+// Teks UTF-16 dari getter PDFium berpola (buffer, panjang bita) → UTF-8 lewat JNI.
+template <typename F>
+std::string teksPdfium(JNIEnv* env, F ambil) {
+    unsigned long n = ambil(nullptr, 0);
+    if (n < 2 || n > 64 * 1024) return "";
+    std::vector<unsigned short> buf(n / 2 + 1, 0);
+    ambil(buf.data(), n);
+    jstring j = utf16(env, buf, n);
+    std::string hasil = keUtf8(env, j);
+    env->DeleteLocalRef(j);
+    return hasil;
+}
+
+// Isian ke-[indeks] yang bisa diubah: widget formulir yang tak hanya-baca. Null bila bukan.
+FPDF_ANNOTATION isianBisaDiubah(Dokumen* d, FPDF_PAGE page, int indeks) {
+    if (d->form == nullptr || page == nullptr) return nullptr;
+    FPDF_ANNOTATION a = FPDFPage_GetAnnot(page, indeks);
+    if (a == nullptr) return nullptr;
+    if (FPDFAnnot_GetSubtype(a) != FPDF_ANNOT_WIDGET || (FPDFAnnot_GetFormFieldFlags(d->form, a) & FPDF_FORMFLAG_READONLY) != 0) {
+        FPDFPage_CloseAnnot(a);
+        return nullptr;
+    }
+    return a;
+}
+
 }  // namespace
 
 extern "C" {
@@ -460,6 +509,16 @@ Java_com_larkpdf_engine_NativeMesin_buka(JNIEnv* env, jclass, jint fd, jbyteArra
         const unsigned long kode = FPDF_GetLastError();
         return tulisGalat(static_cast<jint>(kode != FPDF_ERR_SUCCESS ? kode : FPDF_ERR_UNKNOWN));
     }
+    if (FPDF_GetFormType(d->doc) != FORMTYPE_NONE) {
+        // Versi 1 tanpa panggilan balik: PDFium memeriksa tiap callback sebelum dipakai.
+        d->infoForm.version = 1;
+        d->form = FPDFDOC_InitFormFillEnvironment(d->doc, &d->infoForm);
+        if (d->form != nullptr) {
+            // Kolom yang bisa diisi ditandai biru muda, seperti penampil PDF lain.
+            FPDF_SetFormFieldHighlightColor(d->form, FPDF_FORMFIELD_UNKNOWN, 0x3D7BFF);
+            FPDF_SetFormFieldHighlightAlpha(d->form, 36);
+        }
+    }
     return reinterpret_cast<jlong>(d.release());
 }
 
@@ -495,20 +554,20 @@ Java_com_larkpdf_engine_NativeMesin_render(JNIEnv* env, jclass, jlong pegangan, 
     const int64_t perlu = static_cast<int64_t>(lebar) * tinggi * 4;
     if (piksel == nullptr || kapasitas < perlu) return -GALAT_KANVAS;
 
-    FPDF_PAGE page = FPDF_LoadPage(dari(pegangan)->doc, halaman);
-    if (page == nullptr) return -GALAT_HALAMAN;
+    HalamanForm h(dari(pegangan), halaman);
+    if (h.page == nullptr) return -GALAT_HALAMAN;
 
     FPDF_BITMAP bitmap = FPDFBitmap_CreateEx(lebar, tinggi, FPDFBitmap_BGRA, piksel, lebar * 4);
-    if (bitmap == nullptr) {
-        FPDF_ClosePage(page);
-        return -GALAT_KANVAS;
-    }
+    if (bitmap == nullptr) return -GALAT_KANVAS;
     FPDFBitmap_FillRect(bitmap, 0, 0, lebar, tinggi, 0xFFFFFFFF);
     // REVERSE_BYTE_ORDER: keluaran RGBA, sama dengan tata letak Bitmap.Config.ARGB_8888.
-    FPDF_RenderPageBitmap(bitmap, page, -x, -y, lebarHalaman, tinggiHalaman, 0,
+    FPDF_RenderPageBitmap(bitmap, h.page, -x, -y, lebarHalaman, tinggiHalaman, 0,
                           flags | FPDF_REVERSE_BYTE_ORDER);
+    // Isian formulir (teks, centang, pilihan) digambar terpisah di atas halaman.
+    if (h.form != nullptr) {
+        FPDF_FFLDraw(h.form, bitmap, h.page, -x, -y, lebarHalaman, tinggiHalaman, 0, flags | FPDF_REVERSE_BYTE_ORDER);
+    }
     FPDFBitmap_Destroy(bitmap);
-    FPDF_ClosePage(page);
     return 0;
 }
 
@@ -973,11 +1032,124 @@ Java_com_larkpdf_engine_NativeMesin_ubahCatatan(JNIEnv* env, jclass, jlong pegan
     return FPDFAnnot_SetStringValue(a.a, "Contents", lebar(env, teks).data()) ? JNI_TRUE : JNI_FALSE;
 }
 
+// --- Formulir ---------------------------------------------------------------
+
+// Isian formulir di halaman, satu teks per isian, kolom dipisah \x1F:
+// indeks, jenis (FPDF_FORMFIELD_*), bendera, x0, y0, x1, y1, label, nilai,
+// dicentang (0/1), opsi (dipisah \x1E), indeks opsi terpilih (dipisah koma).
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_isian(JNIEnv* env, jclass, jlong pegangan, jint halaman) {
+    std::vector<std::string> baris;
+    Dokumen* d = dari(pegangan);
+    if (d->form == nullptr) return keArray(env, baris);
+    HalamanForm h(d, halaman);
+    if (h.page == nullptr) return keArray(env, baris);
+    const std::string P(1, '\x1F');
+    const int jumlah = std::min(FPDFPage_GetAnnotCount(h.page), 5000);
+    for (int i = 0; i < jumlah; ++i) {
+        Anot a(FPDFPage_GetAnnot(h.page, i));
+        if (a.a == nullptr || FPDFAnnot_GetSubtype(a.a) != FPDF_ANNOT_WIDGET) continue;
+        if ((FPDFAnnot_GetFlags(a.a) & (FPDF_ANNOT_FLAG_HIDDEN | FPDF_ANNOT_FLAG_INVISIBLE | FPDF_ANNOT_FLAG_NOVIEW)) != 0) continue;
+        const int jenis = FPDFAnnot_GetFormFieldType(d->form, a.a);
+        if (jenis < FPDF_FORMFIELD_CHECKBOX || jenis > FPDF_FORMFIELD_TEXTFIELD) continue;
+        FS_RECTF r{};
+        if (!FPDFAnnot_GetRect(a.a, &r)) continue;
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        FPDF_PageToDevice(h.page, 0, 0, SKALA, SKALA, 0, r.left, r.top, &x0, &y0);
+        FPDF_PageToDevice(h.page, 0, 0, SKALA, SKALA, 0, r.right, r.bottom, &x1, &y1);
+        std::string label = teksPdfium(env, [&](unsigned short* b, unsigned long n) { return FPDFAnnot_GetFormFieldAlternateName(d->form, a.a, b, n); });
+        if (label.empty()) label = teksPdfium(env, [&](unsigned short* b, unsigned long n) { return FPDFAnnot_GetFormFieldName(d->form, a.a, b, n); });
+        const std::string nilai = teksPdfium(env, [&](unsigned short* b, unsigned long n) { return FPDFAnnot_GetFormFieldValue(d->form, a.a, b, n); });
+        const bool centang = (jenis == FPDF_FORMFIELD_CHECKBOX || jenis == FPDF_FORMFIELD_RADIOBUTTON) && FPDFAnnot_IsChecked(d->form, a.a);
+        std::string opsi, terpilih;
+        if (jenis == FPDF_FORMFIELD_COMBOBOX || jenis == FPDF_FORMFIELD_LISTBOX) {
+            const int n = std::min(FPDFAnnot_GetOptionCount(d->form, a.a), 1000);
+            for (int k = 0; k < n; ++k) {
+                if (k > 0) opsi += '\x1E';
+                opsi += teksPdfium(env, [&](unsigned short* b, unsigned long len) { return FPDFAnnot_GetOptionLabel(d->form, a.a, k, b, len); });
+                if (FPDFAnnot_IsOptionSelected(d->form, a.a, k)) {
+                    if (!terpilih.empty()) terpilih += ',';
+                    terpilih += std::to_string(k);
+                }
+            }
+        }
+        baris.push_back(std::to_string(i) + P + std::to_string(jenis) + P + std::to_string(FPDFAnnot_GetFormFieldFlags(d->form, a.a)) + P +
+                        rupa(static_cast<float>(std::min(x0, x1)) / SKALA) + P + rupa(static_cast<float>(std::min(y0, y1)) / SKALA) + P +
+                        rupa(static_cast<float>(std::max(x0, x1)) / SKALA) + P + rupa(static_cast<float>(std::max(y0, y1)) / SKALA) + P +
+                        label + P + nilai + P + (centang ? "1" : "0") + P + opsi + P + terpilih);
+    }
+    return keArray(env, baris);
+}
+
+// Ganti isi kolom teks (atau pilihan yang bisa diketik) ke-[indeks].
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_isiTeks(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint indeks, jstring teks) {
+    Dokumen* d = dari(pegangan);
+    HalamanForm h(d, halaman);
+    Anot a(isianBisaDiubah(d, h.page, indeks));
+    if (a.a == nullptr) return JNI_FALSE;
+    const int jenis = FPDFAnnot_GetFormFieldType(d->form, a.a);
+    const bool bisaKetik = jenis == FPDF_FORMFIELD_TEXTFIELD ||
+                           (jenis == FPDF_FORMFIELD_COMBOBOX && (FPDFAnnot_GetFormFieldFlags(d->form, a.a) & FPDF_FORMFLAG_CHOICE_EDIT) != 0);
+    if (!bisaKetik || !FORM_SetFocusedAnnot(d->form, a.a)) return JNI_FALSE;
+    FORM_SelectAllText(d->form, h.page);
+    FORM_ReplaceSelection(d->form, h.page, lebar(env, teks).data());
+    // Lepas fokus = nilai disimpan ke kolom dan tampilannya dibuat ulang.
+    return FORM_ForceToKillFocus(d->form) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Centang/radio ke-[indeks]: diketuk seperti jari di tengah kotaknya.
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_ketukIsian(JNIEnv*, jclass, jlong pegangan, jint halaman, jint indeks) {
+    Dokumen* d = dari(pegangan);
+    HalamanForm h(d, halaman);
+    Anot a(isianBisaDiubah(d, h.page, indeks));
+    if (a.a == nullptr) return JNI_FALSE;
+    const int jenis = FPDFAnnot_GetFormFieldType(d->form, a.a);
+    FS_RECTF r{};
+    if ((jenis != FPDF_FORMFIELD_CHECKBOX && jenis != FPDF_FORMFIELD_RADIOBUTTON) || !FPDFAnnot_GetRect(a.a, &r)) return JNI_FALSE;
+    const double x = (r.left + r.right) / 2;
+    const double y = (r.top + r.bottom) / 2;
+    FORM_OnLButtonDown(d->form, h.page, 0, x, y);
+    FORM_OnLButtonUp(d->form, h.page, 0, x, y);
+    FORM_ForceToKillFocus(d->form);
+    return JNI_TRUE;
+}
+
+// Pilihan daftar/menu ke-[indeks]: opsi terpilih = [opsi] (menu: satu saja).
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_pilihOpsi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint indeks, jintArray opsi) {
+    Dokumen* d = dari(pegangan);
+    HalamanForm h(d, halaman);
+    Anot a(isianBisaDiubah(d, h.page, indeks));
+    if (a.a == nullptr || opsi == nullptr) return JNI_FALSE;
+    const int jenis = FPDFAnnot_GetFormFieldType(d->form, a.a);
+    if (jenis != FPDF_FORMFIELD_COMBOBOX && jenis != FPDF_FORMFIELD_LISTBOX) return JNI_FALSE;
+    const jsize n = env->GetArrayLength(opsi);
+    std::vector<jint> dipilih(static_cast<size_t>(n));
+    env->GetIntArrayRegion(opsi, 0, n, dipilih.data());
+    if (!FORM_SetFocusedAnnot(d->form, a.a)) return JNI_FALSE;
+    bool ok = true;
+    if (jenis == FPDF_FORMFIELD_COMBOBOX) {
+        ok = !dipilih.empty() && FORM_SetIndexSelected(d->form, h.page, dipilih[0], true);
+    } else {
+        const int jumlah = FPDFAnnot_GetOptionCount(d->form, a.a);
+        for (int k = 0; k < jumlah; ++k) {
+            const bool pilih = std::find(dipilih.begin(), dipilih.end(), k) != dipilih.end();
+            if (pilih != static_cast<bool>(FORM_IsIndexSelected(d->form, h.page, k))) FORM_SetIndexSelected(d->form, h.page, k, pilih);
+        }
+    }
+    FORM_ForceToKillFocus(d->form);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
 // Tulis dokumen (beserta perubahannya) ke fd. inkremental: berkas asli + bagian
 // perubahan di ujungnya (cepat, tanda tangan digital lama tetap sah).
 JNIEXPORT jboolean JNICALL
 Java_com_larkpdf_engine_NativeMesin_simpan(JNIEnv*, jclass, jlong pegangan, jint fd, jboolean inkremental) {
-    return simpanKe(dari(pegangan)->doc, fd, inkremental ? FPDF_INCREMENTAL : FPDF_NO_INCREMENTAL) ? JNI_TRUE : JNI_FALSE;
+    Dokumen* d = dari(pegangan);
+    if (d->form != nullptr) FORM_ForceToKillFocus(d->form);
+    return simpanKe(d->doc, fd, inkremental ? FPDF_INCREMENTAL : FPDF_NO_INCREMENTAL) ? JNI_TRUE : JNI_FALSE;
 }
 
 }  // extern "C"

@@ -24,6 +24,8 @@ import com.larkpdf.engine.Dokumen
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.InfoDokumen
+import com.larkpdf.engine.Isian
+import com.larkpdf.engine.JenisIsian
 import com.larkpdf.engine.Kotak
 import com.larkpdf.engine.Tautan
 import kotlinx.coroutines.CoroutineScope
@@ -93,6 +95,7 @@ class PembacaState(
     private val cacheTeks = LruCache<Int, String>(16)
     private val cacheTautan = LruCache<Int, List<Tautan>>(32)
     private val cacheCatatan = LruCache<Int, List<Catatan>>(32)
+    private val cacheIsian = LruCache<Int, List<Isian>>(32)
 
     /** Ada anotasi yang belum ditulis ke berkas. */
     var berubah by mutableStateOf(false)
@@ -131,6 +134,7 @@ class PembacaState(
                     // Dibuka ulang (mesin sempat mati): anotasi yang belum disimpan ikut hilang.
                     cache.evictAll()
                     cacheCatatan.evictAll()
+                    cacheIsian.evictAll()
                     versi.keys.toList().forEach { versi[it] = (versi[it] ?: 0) + 1 }
                 }
                 berubah = false
@@ -242,6 +246,7 @@ class PembacaState(
     private fun berubahDi(halaman: Int) {
         cache.snapshot().keys.filter { (it ushr 32).toInt() == halaman }.forEach { cache.remove(it) }
         cacheCatatan.remove(halaman)
+        cacheIsian.remove(halaman)
         versi[halaman] = (versi[halaman] ?: 0) + 1
         berubah = true
     }
@@ -310,6 +315,57 @@ class PembacaState(
         val ok = runCatching { d.ubahCatatan(halaman, indeks, teks) }.getOrDefault(false)
         if (ok) berubahDi(halaman)
         return ok
+    }
+
+    // --- Formulir ---
+
+    /** Isian formulir di [halaman], di-cache: diperiksa setiap kali halaman diketuk. */
+    suspend fun isian(halaman: Int): List<Isian> {
+        cacheIsian.get(halaman)?.let { return it }
+        val d = dokumen ?: return emptyList()
+        return runCatching { d.isian(halaman) }.getOrNull()?.also { cacheIsian.put(halaman, it) } ?: emptyList()
+    }
+
+    /** Isian teratas di titik [t]; kotaknya diperlebar [kelonggaran]. */
+    suspend fun isianDi(t: TitikHalaman, kelonggaran: Float): Isian? = isian(t.halaman).lastOrNull { i ->
+        t.fx >= i.kotak.x0 - kelonggaran && t.fx <= i.kotak.x1 + kelonggaran &&
+            t.fy >= i.kotak.y0 - kelonggaran && t.fy <= i.kotak.y1 + kelonggaran
+    }
+
+    private suspend fun ubahIsian(halaman: Int, aksi: suspend (Dokumen) -> Boolean): Boolean {
+        val d = dokumen ?: return false
+        val ok = runCatching { aksi(d) }.getOrDefault(false)
+        if (ok) berubahDi(halaman)
+        return ok
+    }
+
+    suspend fun isiTeks(halaman: Int, isian: Isian, teks: String): Boolean =
+        teks == isian.nilai || ubahIsian(halaman) { it.isiTeks(halaman, isian.indeks, teks) }
+
+    suspend fun ketukIsian(halaman: Int, isian: Isian): Boolean = ubahIsian(halaman) { it.ketukIsian(halaman, isian.indeks) }
+
+    suspend fun pilihOpsi(halaman: Int, isian: Isian, opsi: Set<Int>): Boolean =
+        opsi == isian.terpilih || ubahIsian(halaman) { it.pilihOpsi(halaman, isian.indeks, opsi) }
+
+    /**
+     * Kolom teks berikutnya/sebelumnya dari kolom ke-[indeks] di [halaman], urut
+     * baca (atas ke bawah, kiri ke kanan), boleh pindah halaman. Null bila habis.
+     */
+    suspend fun isianTeksLain(halaman: Int, indeks: Int, maju: Boolean): IsianAktif? {
+        val jumlah = (keadaan as? Keadaan.Siap)?.jumlah ?: return null
+        fun urut(daftar: List<Isian>) = daftar
+            .filter { it.jenis == JenisIsian.TEKS && !it.bacaSaja }
+            .sortedWith(compareBy({ (it.kotak.y0 * 200).toInt() }, { it.kotak.x0 }))
+        val kini = urut(isian(halaman))
+        val pos = kini.indexOfFirst { it.indeks == indeks }
+        kini.getOrNull(if (maju) pos + 1 else pos - 1)?.takeIf { pos >= 0 }?.let { return IsianAktif(halaman, it) }
+        var h = if (maju) halaman + 1 else halaman - 1
+        while (h in 0 until jumlah) {
+            val lain = urut(isian(h))
+            if (lain.isNotEmpty()) return IsianAktif(h, if (maju) lain.first() else lain.last())
+            h += if (maju) 1 else -1
+        }
+        return null
     }
 
     /**

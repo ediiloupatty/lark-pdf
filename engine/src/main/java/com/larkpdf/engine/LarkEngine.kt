@@ -281,6 +281,19 @@ class Dokumen internal constructor(
     suspend fun ubahCatatan(halaman: Int, indeks: Int, teks: String): Boolean =
         engine.pakai { it.ubahCatatan(id, halaman, indeks, teks) }
 
+    /** Isian formulir di [halaman]; kosong bila dokumen tak berformulir. */
+    suspend fun isian(halaman: Int): List<Isian> =
+        engine.pakai { it.isian(id, halaman) }.orEmpty().mapNotNull { it?.let(Isian::urai) }
+
+    suspend fun isiTeks(halaman: Int, indeks: Int, teks: String): Boolean = engine.pakai { it.isiTeks(id, halaman, indeks, teks) }
+
+    /** Centang/radio: diketuk seperti jari (centang berganti, radio terpilih). */
+    suspend fun ketukIsian(halaman: Int, indeks: Int): Boolean = engine.pakai { it.ketukIsian(id, halaman, indeks) }
+
+    /** Menu: satu opsi; daftar: semua opsi di [opsi] terpilih, sisanya tidak. */
+    suspend fun pilihOpsi(halaman: Int, indeks: Int, opsi: Collection<Int>): Boolean =
+        engine.pakai { it.pilihOpsi(id, halaman, indeks, opsi.toIntArray()) }
+
     /**
      * Tulis dokumen beserta anotasinya ke [keluar]. [inkremental] = isi asli
      * utuh + perubahan di ujung. Melempar [GalatMesin] bila gagal.

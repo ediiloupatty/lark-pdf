@@ -313,6 +313,8 @@ fun DaftarHalaman(
     onStabiloSelesai: () -> Unit = {},
     onStabiloBatal: () -> Unit = {},
     onTergambar: (halaman: Int, versi: Int) -> Unit = { _, _ -> },
+    /** Kolom formulir yang sedang diisi: dibingkai amber. */
+    fokus: Pair<Int, Kotak>? = null,
 ) {
     val kepadatan = LocalDensity.current
     val lingkup = rememberCoroutineScope()
@@ -524,6 +526,7 @@ fun DaftarHalaman(
                                     warnaPilih = warnaPilih,
                                     tertunda = tertunda.filter { it.halaman == i },
                                     goresAktif = goresAktif?.takeIf { it.halaman == i },
+                                    kotakFokus = fokus?.takeIf { it.first == i }?.second,
                                     ubin = ubin[i]?.takeIf { it.zoom == kamera.zoom && it.versi == v },
                                     onTergambar = onTergambar,
                                 )
@@ -620,6 +623,7 @@ private fun SatuHalaman(
     warnaPilih: Color,
     tertunda: List<Tertunda>,
     goresAktif: Goresan?,
+    kotakFokus: Kotak?,
     ubin: Ubin?,
     onTergambar: (Int, Int) -> Unit,
 ) {
@@ -657,6 +661,15 @@ private fun SatuHalaman(
                     }
                 }
                 goresAktif?.let { lukisGoresan(it.titik, it.warna, it.tebalPt * skala) }
+                kotakFokus?.let { k ->
+                    val tebal = 2.dp.toPx()
+                    drawRect(
+                        WARNA_FOKUS,
+                        topLeft = Offset(k.x0 * size.width - tebal, k.y0 * size.height - tebal),
+                        size = Size((k.x1 - k.x0) * size.width + tebal * 2, (k.y1 - k.y0) * size.height + tebal * 2),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = tebal),
+                    )
+                }
             },
     ) {
         gambar?.let { (g, _) -> Image(g, contentDescription = null, contentScale = ContentScale.FillBounds, colorFilter = saring, modifier = Modifier.fillMaxSize()) }
@@ -691,6 +704,7 @@ private fun pembacaLayarAktif(): Boolean {
 private val CELAH_HALAMAN = 12.dp
 private val WARNA_CARI_AKTIF = Color(0xFFFF8A00).copy(alpha = 0.55f)
 val WARNA_PILIHAN = Color(0xFF3D7BFF).copy(alpha = 0.32f)
+private val WARNA_FOKUS = Color(0xFFFFB020)
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarKotak(k: Kotak, warna: Color, campur: BlendMode = BlendMode.SrcOver) {
     drawRect(

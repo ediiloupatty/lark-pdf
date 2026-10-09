@@ -212,4 +212,7 @@
     <string name="nama_terkunci">%1$s (locked)</string>
     <string name="nama_tanpa_sandi">%1$s (unlocked)</string>
     <string name="tak_berpassword">This PDF has no password</string>
+    <string name="isian_sebelumnya">Previous field</string>
+    <string name="isian_berikutnya">Next field</string>
+    <string name="selesai">Done</string>
 </resources>

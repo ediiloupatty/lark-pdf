@@ -86,6 +86,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -102,9 +103,12 @@ import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Galat
+import com.larkpdf.engine.Isian
+import com.larkpdf.engine.JenisIsian
 import com.larkpdf.engine.Kotak
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -181,6 +185,12 @@ fun Pembaca(
     var dialogKeluar by remember { mutableStateOf<(() -> Unit)?>(null) }
     var menyimpan by remember { mutableStateOf(false) }
     val sibukHapus = remember { AtomicBoolean(false) }
+
+    // Formulir
+    var isianAktif by remember { mutableStateOf<IsianAktif?>(null) }
+    var teksIsian by remember { mutableStateOf(TextFieldValue("")) }
+    var lembarOpsi by remember { mutableStateOf<IsianAktif?>(null) }
+    var aksiTunjukkan by remember { mutableStateOf<(suspend (Int, Kotak) -> Unit)?>(null) }
     val mode = when {
         alat == Alat.STABILO && !menghapus -> ModeSentuh.STABILO
         alat == Alat.PENA && !menghapus -> ModeSentuh.PENA
@@ -191,25 +201,71 @@ fun Pembaca(
     val keadaan = st.keadaan
     val siap = keadaan as? Keadaan.Siap
 
-    // Meninggalkan dokumen dengan anotasi belum disimpan: tanya dulu.
-    fun keluar(aksi: () -> Unit) {
-        if (st.berubah) dialogKeluar = aksi else aksi()
+    /**
+     * Ganti kolom teks yang sedang diisi ([baru] null = tutup panel). Isi kolom lama
+     * ditulis ke dokumen di belakang; Job-nya ditunggu sebelum menyimpan berkas.
+     */
+    fun gantiIsian(baru: IsianAktif?): Job? {
+        val lama = isianAktif
+        val teks = teksIsian.text
+        isianAktif = baru
+        if (baru != null) {
+            teksIsian = teksAwal(baru.isian)
+            lingkup.launch { aksiTunjukkan?.invoke(baru.halaman, baru.isian.kotak) }
+        }
+        return lama?.let { lingkup.launch { st.isiTeks(it.halaman, it.isian, teks) } }
     }
 
-    fun simpan(lalu: (() -> Unit)?) {
+    fun pindahIsian(maju: Boolean) {
+        val a = isianAktif ?: return
+        lingkup.launch {
+            val lain = st.isianTeksLain(a.halaman, a.isian.indeks, maju)
+            // Kolom pertama + ▲ = tetap; kolom terakhir + ▼ = selesai.
+            if (lain != null || maju) gantiIsian(lain)
+        }
+    }
+
+    /** Ketuk kolom formulir: teks = panel isian, centang/radio = langsung, menu/daftar = lembar opsi. */
+    fun pakaiIsian(halaman: Int, isian: Isian) {
+        when (isian.jenis) {
+            JenisIsian.TEKS -> gantiIsian(IsianAktif(halaman, isian))
+            JenisIsian.CENTANG, JenisIsian.RADIO -> {
+                gantiIsian(null)
+                lingkup.launch { st.ketukIsian(halaman, isian) }
+            }
+            JenisIsian.MENU, JenisIsian.DAFTAR -> {
+                gantiIsian(null)
+                lembarOpsi = IsianAktif(halaman, isian)
+            }
+        }
+    }
+
+    // Meninggalkan dokumen dengan anotasi belum disimpan: tanya dulu.
+    fun keluar(aksi: () -> Unit) {
+        val tulis = gantiIsian(null)
+        lingkup.launch {
+            tulis?.join()
+            if (st.berubah) dialogKeluar = aksi else aksi()
+        }
+    }
+
+    /** Simpan ke berkas; [lalu] menerima URI berkas yang memuat perubahan (asli atau salinan). */
+    fun simpan(lalu: ((String) -> Unit)?) {
         if (menyimpan) return
+        val tulis = gantiIsian(null)
         val namaSalinan = sumberDaya.getString(R.string.nama_beranotasi, st.nama.removeSuffix(".pdf").removeSuffix(".PDF"))
         lingkup.launch {
             menyimpan = true
             try {
+                tulis?.join()
                 when (val hasil = st.simpan(namaSalinan)) {
                     HasilSimpan.DiTempat -> {
                         Toast.makeText(context, R.string.tersimpan, Toast.LENGTH_SHORT).show()
-                        lalu?.invoke()
+                        lalu?.invoke(st.uri)
                     }
                     is HasilSimpan.Salinan -> {
                         Toast.makeText(context, R.string.disimpan_salinan, Toast.LENGTH_LONG).show()
-                        if (lalu != null) lalu() else onBukaSalinan(hasil.uri, st.halamanKini)
+                        if (lalu != null) lalu(hasil.uri.toString()) else onBukaSalinan(hasil.uri, st.halamanKini)
                     }
                 }
             } catch (e: CancellationException) {
@@ -242,6 +298,7 @@ fun Pembaca(
 
     BackHandler {
         when {
+            isianAktif != null -> gantiIsian(null)
             pilihan != null -> pilihan = null
             alat != null -> {
                 alat = null
@@ -262,7 +319,7 @@ fun Pembaca(
         onDispose { view.keepScreenOn = false }
     }
     // Kepala disembunyikan = layar penuh; bilah sistem muncul sementara dengan usap tepi.
-    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null && alat == null
+    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null && alat == null && isianAktif == null
     DisposableEffect(layarPenuh) {
         val kendali = context.cariActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
         if (kendali != null) {
@@ -312,6 +369,7 @@ fun Pembaca(
                     kembaliKe = kamera.posisi(daftar)
                     kamera.lompat(daftar, h, fy)
                 }
+                aksiTunjukkan = { h, k -> kamera.tunjukkan(daftar, h, k) }
             }
             // Tautan halaman teratas disiapkan lebih dulu supaya ketukan langsung terjawab.
             LaunchedEffect(daftar, tata) {
@@ -469,6 +527,7 @@ fun Pembaca(
                     targetPilih = null
                 },
                 onTergambar = { h, v -> tertunda.removeAll { it.halaman == h && it.versi <= v } },
+                fokus = isianAktif?.let { it.halaman to it.isian.kotak },
                 onKetuk = { titik ->
                     // Kelonggaran ±8 dp di sekitar kotak tautan/catatan, dalam pecahan lebar halaman.
                     val longgar = titik?.let { 8f * kepadatan / kamera.lebarHalamanPx(it.halaman).coerceAtLeast(1f) } ?: 0f
@@ -494,8 +553,18 @@ fun Pembaca(
                             }
                         }
                         alat != null -> Unit
-                        titik == null -> chrome = !chrome
+                        titik == null -> if (isianAktif != null) gantiIsian(null) else chrome = !chrome
                         else -> lingkup.launch {
+                            // Formulir lebih dulu: kolom yang bisa diisi menang atas tautan/catatan di bawahnya.
+                            val f = st.isianDi(titik, longgar / 2)
+                            if (f != null && f.bisaDiubah) {
+                                pakaiIsian(titik.halaman, f)
+                                return@launch
+                            }
+                            if (isianAktif != null) {
+                                gantiIsian(null)
+                                return@launch
+                            }
                             val c = st.catatanDi(titik, longgar)
                             if (c != null) {
                                 ubahCatatan = UbahCatatan(titik.halaman, 0f, 0f, c.indeks, c.teks)
@@ -528,7 +597,7 @@ fun Pembaca(
                 },
                 onPilihSeret = { targetPilih = it },
             )
-            AnimatedVisibility(chrome && siap.jumlah > 3 && pilihan == null && mode == ModeSentuh.BACA, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
+            AnimatedVisibility(chrome && siap.jumlah > 3 && pilihan == null && mode == ModeSentuh.BACA && isianAktif == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
                 Penggeser(daftar, tata)
             }
             AnimatedVisibility(chrome || cariAktif, enter = fadeIn(), exit = fadeOut()) {
@@ -568,7 +637,7 @@ fun Pembaca(
                 }
             }
             AnimatedVisibility(
-                (chrome || alat != null) && !cariAktif && (pilihan == null || alat != null),
+                (chrome || alat != null) && !cariAktif && (pilihan == null || alat != null) && isianAktif == null,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -615,6 +684,17 @@ fun Pembaca(
                     }
                     KapsulAlat(alat, onAlat = ::pilihAlat, onMenu = { menu = true })
                 }
+            }
+            isianAktif?.let { a ->
+                PanelIsian(
+                    isian = a.isian,
+                    teks = teksIsian,
+                    onTeks = { teksIsian = it },
+                    onSebelumnya = { pindahIsian(false) },
+                    onBerikutnya = { pindahIsian(true) },
+                    onSelesai = { gantiIsian(null) },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
             kembaliKe?.let { (h, fy) ->
                 AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
@@ -695,6 +775,18 @@ fun Pembaca(
                 if (bertanda) st.hapusPenanda(kini) else dialogPenanda = kini
             },
             onKunciRotasi = { kunciRotasi = !kunciRotasi },
+            onBagikan = {
+                menu = false
+                if (st.berubah) {
+                    simpan { u -> lingkup.launch { AksiDokumen.bagikan(context, u, st.nama) } }
+                } else {
+                    lingkup.launch { AksiDokumen.bagikan(context, st.uri, st.nama) }
+                }
+            },
+            onCetak = {
+                menu = false
+                if (st.berubah) simpan { u -> AksiDokumen.cetak(context, u, st.nama, siap.jumlah) } else AksiDokumen.cetak(context, st.uri, st.nama, siap.jumlah)
+            },
             onInfo = {
                 menu = false
                 lembarInfo = true
@@ -733,6 +825,16 @@ fun Pembaca(
         }
         if (lembarInfo) LembarInfo(st, siap.jumlah, siap.ukuran.firstOrNull(), onTutup = { lembarInfo = false })
     }
+    lembarOpsi?.let { a ->
+        LembarOpsi(
+            a.isian,
+            onPilih = { opsi ->
+                lembarOpsi = null
+                lingkup.launch { st.pilihOpsi(a.halaman, a.isian, opsi) }
+            },
+            onTutup = { lembarOpsi = null },
+        )
+    }
     ubahCatatan?.let { u ->
         DialogCatatan(
             teksAwal = u.teks,
@@ -768,7 +870,7 @@ fun Pembaca(
         DialogSimpanPerubahan(
             onSimpan = {
                 dialogKeluar = null
-                simpan(aksi)
+                simpan { aksi() }
             },
             onBuang = {
                 dialogKeluar = null
@@ -1012,6 +1114,8 @@ private fun LembarDokumen(
     onLompat: () -> Unit,
     onPenanda: (bertanda: Boolean) -> Unit,
     onKunciRotasi: () -> Unit,
+    onBagikan: () -> Unit,
+    onCetak: () -> Unit,
     onInfo: () -> Unit,
     onTutup: () -> Unit,
 ) {
@@ -1060,14 +1164,8 @@ private fun LembarDokumen(
                     )
                 }
                 if (onAturHalaman != null) BarisIkon(Ikon.aturHalaman, stringResource(R.string.alat_atur_halaman), onClick = onAturHalaman)
-                BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = {
-                    lingkup.launch { AksiDokumen.bagikan(context, st.uri, st.nama) }
-                    onTutup()
-                })
-                BarisIkon(Ikon.cetak, stringResource(R.string.cetak), onClick = {
-                    AksiDokumen.cetak(context, st.uri, st.nama, jumlah)
-                    onTutup()
-                })
+                BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = onBagikan)
+                BarisIkon(Ikon.cetak, stringResource(R.string.cetak), onClick = onCetak)
                 BarisIkon(Ikon.info, stringResource(R.string.info_dokumen), onClick = onInfo)
                 if (st.sandiDiingat) {
                     BarisIkon(Ikon.gembok, stringResource(R.string.lupakan_sandi), onClick = {

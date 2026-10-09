@@ -85,6 +85,15 @@ internal object NativeMesin {
 
     @JvmStatic external fun simpan(pegangan: Long, fd: Int, inkremental: Boolean): Boolean
 
+    /** Isian formulir di halaman; format baris lihat [Isian.urai]. */
+    @JvmStatic external fun isian(pegangan: Long, halaman: Int): Array<String>
+
+    @JvmStatic external fun isiTeks(pegangan: Long, halaman: Int, indeks: Int, teks: String): Boolean
+
+    @JvmStatic external fun ketukIsian(pegangan: Long, halaman: Int, indeks: Int): Boolean
+
+    @JvmStatic external fun pilihOpsi(pegangan: Long, halaman: Int, indeks: Int, opsi: IntArray): Boolean
+
     // --- qpdf: langsung pada berkas (fd), tak memakai dokumen PDFium yang terbuka ---
 
     /** 0 = tanpa enkripsi, 1 = terenkripsi, negatif = galat (-4 = perlu atau salah password). */
