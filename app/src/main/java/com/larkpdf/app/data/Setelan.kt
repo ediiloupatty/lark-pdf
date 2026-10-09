@@ -1,6 +1,7 @@
 package com.larkpdf.app.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,6 +18,7 @@ enum class WarnaHalaman { ASLI, MALAM, SEPIA }
 class Setelan(private val context: Context) {
     private val kunciTema = stringPreferencesKey("tema")
     private val kunciWarna = stringPreferencesKey("warna_halaman")
+    private val kunciMenyala = booleanPreferencesKey("layar_menyala")
 
     val tema: Flow<Tema> = context.penyimpanan.data.map { p ->
         p[kunciTema]?.let { nama -> Tema.entries.firstOrNull { it.name == nama } } ?: Tema.GELAP
@@ -24,6 +26,13 @@ class Setelan(private val context: Context) {
 
     val warnaHalaman: Flow<WarnaHalaman> = context.penyimpanan.data.map { p ->
         p[kunciWarna]?.let { nama -> WarnaHalaman.entries.firstOrNull { it.name == nama } } ?: WarnaHalaman.ASLI
+    }
+
+    /** Layar tetap menyala selama membaca. Bawaan aktif. */
+    val layarMenyala: Flow<Boolean> = context.penyimpanan.data.map { it[kunciMenyala] ?: true }
+
+    suspend fun aturLayarMenyala(aktif: Boolean) {
+        context.penyimpanan.edit { it[kunciMenyala] = aktif }
     }
 
     suspend fun aturTema(tema: Tema) {

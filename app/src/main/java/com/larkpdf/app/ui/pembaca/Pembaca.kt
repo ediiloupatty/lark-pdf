@@ -1,7 +1,14 @@
 package com.larkpdf.app.ui.pembaca
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.text.format.Formatter
@@ -19,14 +26,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +69,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -65,6 +78,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.larkpdf.app.BuildConfig
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
@@ -86,12 +102,26 @@ import kotlin.math.max
 fun Pembaca(wadah: Wadah, uri: String, sumberPaksa: String?, onTutup: () -> Unit) {
     val context = LocalContext.current
     val lingkup = rememberCoroutineScope()
+    val kepadatan = LocalDensity.current.density
     val st = remember(uri) { PembacaState(wadah, context.applicationContext, uri, sumberPaksa, lingkup).also { it.buka(null) } }
     DisposableEffect(st) { onDispose { st.tutup() } }
 
     val warnaHalaman by wadah.setelan.warnaHalaman.collectAsState(WarnaHalaman.ASLI)
+    val layarMenyala by wadah.setelan.layarMenyala.collectAsState(true)
+    val semuaEntri by wadah.terbaru.daftar.collectAsState()
+    val penanda = semuaEntri.firstOrNull { it.uri == uri }?.penanda.orEmpty()
     var chrome by remember { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
+
+    // Navigasi
+    var lembarNavigasi by remember { mutableStateOf(false) }
+    var lembarInfo by remember { mutableStateOf(false) }
+    var dialogLompat by remember { mutableStateOf(false) }
+    var dialogPenanda by remember { mutableStateOf<Int?>(null) }
+    var tautanLuar by remember { mutableStateOf<String?>(null) }
+    var kembaliKe by remember { mutableStateOf<Pair<Int, Float>?>(null) }
+    var kunciRotasi by remember { mutableStateOf(false) }
+    var aksiLompat by remember { mutableStateOf<(suspend (Int, Float) -> Unit)?>(null) }
 
     // Cari di dokumen
     var cariAktif by remember { mutableStateOf(false) }
@@ -120,14 +150,54 @@ fun Pembaca(wadah: Wadah, uri: String, sumberPaksa: String?, onTutup: () -> Unit
         }
     }
 
+    val view = LocalView.current
+    DisposableEffect(layarMenyala) {
+        view.keepScreenOn = layarMenyala
+        onDispose { view.keepScreenOn = false }
+    }
+    // Kepala disembunyikan = layar penuh; bilah sistem muncul sementara dengan usap tepi.
+    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null
+    DisposableEffect(layarPenuh) {
+        val kendali = context.cariActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
+        if (kendali != null) {
+            kendali.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (layarPenuh) kendali.hide(WindowInsetsCompat.Type.systemBars()) else kendali.show(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { kendali?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+    DisposableEffect(kunciRotasi) {
+        val activity = context.cariActivity()
+        activity?.requestedOrientation = if (kunciRotasi) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
+
     Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
         if (siap != null) {
             val daftar = remember(st) { LazyListState(firstVisibleItemIndex = st.halamanAwal.coerceIn(0, maxOf(0, siap.jumlah - 1))) }
-            val kamera = remember(st, siap) { Kamera(siap.ukuran) }
+            val kamera = remember(st, siap) { Kamera(siap.ukuran, st.zoomAwal) }
+            LaunchedEffect(daftar, kamera) {
+                // Pulihkan posisi di dalam halaman setelah tata letak pertama terukur.
+                withFrameNanos { }
+                if (st.fyAwal > 0.001f) kamera.lompat(daftar, st.halamanAwal, st.fyAwal)
+                snapshotFlow { Triple(daftar.firstVisibleItemIndex, daftar.firstVisibleItemScrollOffset, kamera.zoom) }
+                    .distinctUntilChanged()
+                    .collectLatest {
+                        delay(600)
+                        val (h, fy) = kamera.posisi(daftar)
+                        st.simpanPosisi(h, fy, kamera.zoom)
+                    }
+            }
+            LaunchedEffect(kamera) {
+                aksiLompat = { h, fy ->
+                    kembaliKe = kamera.posisi(daftar)
+                    kamera.lompat(daftar, h, fy)
+                }
+            }
+            // Tautan halaman teratas disiapkan lebih dulu supaya ketukan langsung terjawab.
             LaunchedEffect(daftar) {
                 snapshotFlow { daftar.firstVisibleItemIndex }.distinctUntilChanged().collectLatest {
-                    delay(600)
-                    st.simpanPosisi(it)
+                    st.halamanKini = it
+                    st.tautan(it)
                 }
             }
 
@@ -186,10 +256,20 @@ fun Pembaca(wadah: Wadah, uri: String, sumberPaksa: String?, onTutup: () -> Unit
 
             DaftarHalaman(
                 st, siap, daftar, kamera, warnaHalaman, sorotan, pilihan,
-                onKetuk = {
+                onKetuk = { titik ->
                     when {
                         pilihan != null -> if (SystemClock.uptimeMillis() - waktuPilih > 600) pilihan = null
-                        else -> chrome = !chrome
+                        titik == null -> chrome = !chrome
+                        else -> lingkup.launch {
+                            // Kelonggaran ±8 dp di sekitar kotak tautan, dalam pecahan lebar halaman.
+                            val longgar = 8f * kepadatan / kamera.lebarHalamanPx().coerceAtLeast(1f)
+                            val t = st.tautanDi(titik, longgar)
+                            when {
+                                t == null -> chrome = !chrome
+                                t.alamat != null -> tautanLuar = t.alamat
+                                else -> aksiLompat?.invoke(t.halaman, t.fy)
+                            }
+                        }
                     }
                 },
                 onPilihMulai = { t ->
@@ -231,7 +311,19 @@ fun Pembaca(wadah: Wadah, uri: String, sumberPaksa: String?, onTutup: () -> Unit
                     )
                 } else {
                     val kini by remember { derivedStateOf { daftar.firstVisibleItemIndex + 1 } }
-                    Kepala(st.nama, "$kini / ${siap.jumlah}", onTutup, onMenu = { menu = true })
+                    Kepala(st.nama, "$kini / ${siap.jumlah}", onTutup, onMenu = { menu = true }, onPosisi = { dialogLompat = true })
+                }
+            }
+            kembaliKe?.let { (h, fy) ->
+                AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
+                    ChipKembali(
+                        halaman = h,
+                        onClick = {
+                            kembaliKe = null
+                            lingkup.launch { kamera.lompat(daftar, h, fy) }
+                        },
+                        onTutup = { kembaliKe = null },
+                    )
                 }
             }
             pilihan?.let { p ->
@@ -264,21 +356,114 @@ fun Pembaca(wadah: Wadah, uri: String, sumberPaksa: String?, onTutup: () -> Unit
     }
 
     if (menu && siap != null) {
+        val kini = st.halamanKini
         LembarDokumen(
             wadah, st, siap.jumlah, warnaHalaman,
+            bertanda = penanda.any { it.halaman == kini },
+            kunciRotasi = kunciRotasi,
             onCari = {
                 menu = false
                 pilihan = null
                 cariAktif = true
                 chrome = true
             },
+            onNavigasi = {
+                menu = false
+                lembarNavigasi = true
+            },
+            onLompat = {
+                menu = false
+                dialogLompat = true
+            },
+            onPenanda = { bertanda ->
+                menu = false
+                if (bertanda) st.hapusPenanda(kini) else dialogPenanda = kini
+            },
+            onKunciRotasi = { kunciRotasi = !kunciRotasi },
+            onInfo = {
+                menu = false
+                lembarInfo = true
+            },
             onTutup = { menu = false },
         )
+    }
+    if (siap != null) {
+        if (lembarNavigasi) {
+            LembarNavigasi(
+                isi = st.isi.orEmpty(),
+                penanda = penanda,
+                halamanKini = st.halamanKini,
+                onPilih = { h, fy ->
+                    lembarNavigasi = false
+                    lingkup.launch { aksiLompat?.invoke(h, fy) }
+                },
+                onHapusPenanda = st::hapusPenanda,
+                onTutup = { lembarNavigasi = false },
+            )
+        }
+        if (dialogLompat) {
+            DialogLompat(siap.jumlah, onLompat = { h ->
+                dialogLompat = false
+                lingkup.launch { aksiLompat?.invoke(h, -1f) }
+            }, onBatal = { dialogLompat = false })
+        }
+        dialogPenanda?.let { h ->
+            val bawaan = penanda.firstOrNull { it.halaman == h }?.nama
+                ?: st.isi.orEmpty().firstOrNull { it.halaman == h }?.judul?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.penanda_bawaan, h + 1)
+            DialogPenanda(bawaan, onSimpan = { nama ->
+                st.aturPenanda(h, nama)
+                dialogPenanda = null
+            }, onBatal = { dialogPenanda = null })
+        }
+        if (lembarInfo) LembarInfo(st, siap.jumlah, siap.ukuran.firstOrNull(), onTutup = { lembarInfo = false })
+    }
+    tautanLuar?.let { alamat ->
+        DialogTautan(alamat, onBuka = {
+            tautanLuar = null
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(alamat)).addCategory(Intent.CATEGORY_BROWSABLE))
+            } catch (_: ActivityNotFoundException) {
+            }
+        }, onBatal = { tautanLuar = null })
+    }
+}
+
+private tailrec fun Context.cariActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.cariActivity()
+    else -> null
+}
+
+/** Setelah lompat lewat tautan atau daftar isi: satu ketukan kembali ke tempat semula. */
+@Composable
+private fun ChipKembali(halaman: Int, onClick: () -> Unit, onTutup: () -> Unit) {
+    Row(
+        Modifier
+            .navigationBarsPadding()
+            .padding(bottom = 20.dp)
+            .shadow(12.dp, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp))
+            .background(Lark.warna.kapsul)
+            .padding(start = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Ikon.kembali, contentDescription = null, tint = Lark.warna.aksenTeks, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.kembali_ke_halaman, halaman + 1), style = Huruf.tombol, color = Lark.warna.teks)
+        }
+        IconButton(onClick = onTutup) {
+            Icon(Ikon.tutup, contentDescription = stringResource(R.string.batal), tint = Lark.warna.teks2, modifier = Modifier.size(16.dp))
+        }
     }
 }
 
 @Composable
-private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onMenu: (() -> Unit)?) {
+private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onMenu: (() -> Unit)?, onPosisi: (() -> Unit)? = null) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -292,7 +477,17 @@ private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onMenu:
             Icon(Ikon.kembali, contentDescription = stringResource(R.string.kembali), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
         }
         Text(nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (posisi != null) Text(posisi, style = Huruf.kecil, color = Lark.warna.teks2, modifier = Modifier.padding(horizontal = 8.dp))
+        if (posisi != null) {
+            Text(
+                posisi,
+                style = Huruf.kecil,
+                color = Lark.warna.teks2,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = onPosisi != null) { onPosisi?.invoke() }
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        }
         if (onMenu != null) {
             IconButton(onClick = onMenu) {
                 Icon(Ikon.lainnya, contentDescription = stringResource(R.string.menu_dokumen), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
@@ -416,7 +611,21 @@ private fun Gagal(galat: Galat, onCobaLagi: () -> Unit, modifier: Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LembarDokumen(wadah: Wadah, st: PembacaState, jumlah: Int, warna: WarnaHalaman, onCari: () -> Unit, onTutup: () -> Unit) {
+private fun LembarDokumen(
+    wadah: Wadah,
+    st: PembacaState,
+    jumlah: Int,
+    warna: WarnaHalaman,
+    bertanda: Boolean,
+    kunciRotasi: Boolean,
+    onCari: () -> Unit,
+    onNavigasi: () -> Unit,
+    onLompat: () -> Unit,
+    onPenanda: (bertanda: Boolean) -> Unit,
+    onKunciRotasi: () -> Unit,
+    onInfo: () -> Unit,
+    onTutup: () -> Unit,
+) {
     val context = LocalContext.current
     val lingkup = rememberCoroutineScope()
     val daftar by wadah.terbaru.daftar.collectAsState()
@@ -424,12 +633,20 @@ private fun LembarDokumen(wadah: Wadah, st: PembacaState, jumlah: Int, warna: Wa
     var pilihWarna by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onTutup, containerColor = Lark.warna.permukaan, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp).verticalScroll(rememberScrollState())) {
             if (!pilihWarna) {
                 Text(st.nama, style = Huruf.judulLembar, color = Lark.warna.teks, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val ukuran = st.ukuranBita?.let { " · " + Formatter.formatShortFileSize(context, it) } ?: ""
                 Text(pluralStringResource(R.plurals.jumlah_halaman, jumlah, jumlah) + ukuran, style = Huruf.kecil, color = Lark.warna.teks2, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
                 BarisIkon(Ikon.cari, stringResource(R.string.cari_di_dokumen), onClick = onCari)
+                BarisIkon(Ikon.daftarIsi, stringResource(R.string.daftar_isi), onClick = onNavigasi)
+                BarisIkon(Ikon.keHalaman, stringResource(R.string.ke_halaman), onClick = onLompat)
+                BarisIkon(
+                    if (bertanda) Ikon.penandaIsi else Ikon.penanda,
+                    stringResource(if (bertanda) R.string.hapus_penanda else R.string.tandai_halaman),
+                    onClick = { onPenanda(bertanda) },
+                    warnaIkon = if (bertanda) Lark.warna.aksen else Lark.warna.teks2,
+                )
                 BarisIkon(
                     if (favorit) Ikon.bintangIsi else Ikon.bintang,
                     stringResource(if (favorit) R.string.hapus_favorit else R.string.tambah_favorit),
@@ -437,6 +654,13 @@ private fun LembarDokumen(wadah: Wadah, st: PembacaState, jumlah: Int, warna: Wa
                     warnaIkon = if (favorit) Lark.warna.kemajuan else Lark.warna.teks2,
                 )
                 BarisIkon(Ikon.warnaHalaman, stringResource(R.string.warna_halaman), onClick = { pilihWarna = true }, nilai = stringResource(namaWarna(warna)))
+                BarisIkon(
+                    Ikon.kunciRotasi,
+                    stringResource(R.string.kunci_rotasi),
+                    onClick = onKunciRotasi,
+                    nilai = stringResource(if (kunciRotasi) R.string.aktif else R.string.mati),
+                    warnaIkon = if (kunciRotasi) Lark.warna.aksen else Lark.warna.teks2,
+                )
                 BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = {
                     lingkup.launch { AksiDokumen.bagikan(context, st.uri, st.nama) }
                     onTutup()
@@ -445,6 +669,7 @@ private fun LembarDokumen(wadah: Wadah, st: PembacaState, jumlah: Int, warna: Wa
                     AksiDokumen.cetak(context, st.uri, st.nama, jumlah)
                     onTutup()
                 })
+                BarisIkon(Ikon.info, stringResource(R.string.info_dokumen), onClick = onInfo)
             } else {
                 Text(stringResource(R.string.warna_halaman), style = Huruf.judulLembar, color = Lark.warna.teks, modifier = Modifier.padding(bottom = 12.dp))
                 WarnaHalaman.entries.forEach { pilihan ->

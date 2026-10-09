@@ -48,6 +48,19 @@ object Ikon {
     val perisai = garis("perisai", "M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6z", "M9 12l2 2 4-4")
     val word = garis("word", KERTAS, "M8.5 11l1.3 5 1.7-4 1.7 4 1.3-5")
     val ocr = garis("ocr", SUDUT, "M9 15.5L12 8l3 7.5M10.2 13h3.6")
+    val daftarIsi = garis("daftar_isi", "M9 6.5h11M9 12h11M9 17.5h11", "M4.5 6.5h.1M4.5 12h.1M4.5 17.5h.1", tebal = 2f)
+    private const val PITA = "M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5V21L12 17l-5.5 4z"
+    val penanda = garis("penanda", PITA)
+    val penandaIsi = isi("penanda_isi", PITA)
+    val keHalaman = garis("ke_halaman", KERTAS, "M14 3v5h5", "M8.5 15h6.5M12.5 12.5L15 15l-2.5 2.5")
+    val info = garis("info", bulat(12f, 12f, 8.5f), "M12 11v5.5", "M12 7.8v.1", tebal = 2f)
+    val kunciRotasi = garis(
+        "kunci_rotasi",
+        "M20 12a8 8 0 0 1-13.7 5.6M6.3 21v-3.4h3.4",
+        "M4 12a8 8 0 0 1 13.7-5.6M17.7 3v3.4h-3.4",
+        kotak(9.5f, 11f, 5f, 4.5f, 1f),
+        "M10.6 11V9.9a1.4 1.4 0 0 1 2.8 0V11",
+    )
     val bandingkan = garis("bandingkan", kotak(3f, 4f, 8f, 16f, 1.5f), kotak(13f, 4f, 8f, 16f, 1.5f), "M5.5 9h3M15.5 9h3M15.5 13h3")
 }
 

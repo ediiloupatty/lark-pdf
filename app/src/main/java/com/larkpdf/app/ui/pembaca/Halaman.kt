@@ -17,17 +17,18 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -100,8 +101,8 @@ private class Ubin(val gambar: ImageBitmap, val zoom: Float, val x: Int, val y: 
  * diterapkan ke tata letak saat jari diangkat, dengan titik di bawah jari tetap.
  */
 @Stable
-class Kamera(private val ukuran: List<Pair<Float, Float>>) {
-    var zoom by mutableFloatStateOf(1f)
+class Kamera(private val ukuran: List<Pair<Float, Float>>, zoomAwal: Float = 1f) {
+    var zoom by mutableFloatStateOf(zoomAwal.coerceIn(1f, ZOOM_MAKS))
         private set
     var cubit by mutableFloatStateOf(1f)
     var pusat by mutableStateOf(Offset.Zero)
@@ -163,6 +164,19 @@ class Kamera(private val ukuran: List<Pair<Float, Float>>) {
         }
     }
 
+    /** Lompat ke [halaman]; [fy] = posisi vertikal tujuan (pecahan), -1 = awal halaman. */
+    suspend fun lompat(daftar: LazyListState, halaman: Int, fy: Float = -1f) {
+        val i = halaman.coerceIn(0, maxOf(0, ukuran.size - 1))
+        gulirKe(daftar, i, if (fy <= 0f) 0 else (fy * tinggiHalamanPx(i)).roundToInt())
+    }
+
+    /** Posisi baca sekarang: halaman teratas + pecahan tingginya yang sudah lewat. */
+    fun posisi(daftar: LazyListState): Pair<Int, Float> {
+        val i = daftar.firstVisibleItemIndex
+        val tinggi = daftar.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }?.size ?: return i to 0f
+        return i to (daftar.firstVisibleItemScrollOffset.toFloat() / tinggi.coerceAtLeast(1)).coerceIn(0f, 1f)
+    }
+
     /** Titik layar → halaman + pecahan; null bila di luar halaman. */
     fun titik(daftar: LazyListState, posisi: Offset): TitikHalaman? {
         val item = daftar.layoutInfo.visibleItemsInfo
@@ -183,6 +197,7 @@ class Kamera(private val ukuran: List<Pair<Float, Float>>) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DaftarHalaman(
     st: PembacaState,
@@ -192,7 +207,7 @@ fun DaftarHalaman(
     warna: WarnaHalaman,
     sorotanCari: Map<Int, List<Pair<Kotak, Boolean>>>,
     pilihan: Pilihan?,
-    onKetuk: () -> Unit,
+    onKetuk: (TitikHalaman?) -> Unit,
     onPilihMulai: (TitikHalaman) -> Unit,
     onPilihSeret: (TitikHalaman) -> Unit,
 ) {
@@ -201,8 +216,8 @@ fun DaftarHalaman(
     val ketuk by rememberUpdatedState(onKetuk)
     val pilihMulai by rememberUpdatedState(onPilihMulai)
     val pilihSeret by rememberUpdatedState(onPilihSeret)
-    val atas = with(kepadatan) { WindowInsets.statusBars.getTop(this).toDp() } + 64.dp
-    val bawah = with(kepadatan) { WindowInsets.navigationBars.getBottom(this).toDp() } + 32.dp
+    val atas = with(kepadatan) { WindowInsets.statusBarsIgnoringVisibility.getTop(this).toDp() } + 64.dp
+    val bawah = with(kepadatan) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() } + 32.dp
     val kertas = when (warna) {
         WarnaHalaman.ASLI -> Color.White
         WarnaHalaman.MALAM -> Color(0xFF1F1E1D)
@@ -241,7 +256,7 @@ fun DaftarHalaman(
             }
             .pointerInput(kamera) {
                 detectTapGestures(
-                    onTap = { ketuk() },
+                    onTap = { posisi -> ketuk(kamera.titik(daftar, posisi)) },
                     onDoubleTap = { posisi -> lingkup.launch { kamera.ketukGanda(daftar, posisi) } },
                 )
             }
@@ -389,14 +404,15 @@ fun saringWarna(warna: WarnaHalaman): ColorFilter? = when (warna) {
 }
 
 /** Penggeser halaman di tepi kanan; saat diseret, nomor halaman tampil di sebelahnya. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Penggeser(daftar: LazyListState, jumlah: Int) {
     val lingkup = rememberCoroutineScope()
     var seret by remember { mutableStateOf<Float?>(null) }
     val indeks by remember { derivedStateOf { daftar.firstVisibleItemIndex } }
     val kepadatan = LocalDensity.current
-    val atas = with(kepadatan) { WindowInsets.statusBars.getTop(this).toDp() } + 96.dp
-    val bawah = with(kepadatan) { WindowInsets.navigationBars.getBottom(this).toDp() } + 64.dp
+    val atas = with(kepadatan) { WindowInsets.statusBarsIgnoringVisibility.getTop(this).toDp() } + 96.dp
+    val bawah = with(kepadatan) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() } + 64.dp
     BoxWithConstraints(Modifier.fillMaxHeight().width(120.dp).padding(top = atas, bottom = bawah)) {
         val tinggiJalur = with(kepadatan) { (maxHeight - 36.dp).toPx() }
         val pecahan = seret ?: (indeks.toFloat() / maxOf(1, jumlah - 1))

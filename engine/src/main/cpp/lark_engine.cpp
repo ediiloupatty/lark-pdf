@@ -10,14 +10,17 @@
 #include <algorithm>
 #include <cerrno>
 #include <climits>
+#include <cstdio>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "fpdf_doc.h"
 #include "fpdf_text.h"
 #include "fpdfview.h"
 
@@ -121,6 +124,61 @@ int bacaBlok(void* param, unsigned long posisi, unsigned char* buf, unsigned lon
 
 Dokumen* dari(jlong pegangan) {
     return reinterpret_cast<Dokumen*>(pegangan);
+}
+
+// UTF-16LE dari PDFium (panjang dalam bita, termasuk NUL) → jstring.
+jstring utf16(JNIEnv* env, const std::vector<unsigned short>& buf, unsigned long bita) {
+    const jsize panjang = bita >= 2 ? static_cast<jsize>(bita / 2 - 1) : 0;
+    return env->NewString(reinterpret_cast<const jchar*>(buf.data()), panjang);
+}
+
+std::string keUtf8(JNIEnv* env, jstring s) {
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    std::string hasil = c != nullptr ? c : "";
+    if (c != nullptr) env->ReleaseStringUTFChars(s, c);
+    return hasil;
+}
+
+jobjectArray keArray(JNIEnv* env, const std::vector<std::string>& baris) {
+    jobjectArray hasil = env->NewObjectArray(static_cast<jsize>(baris.size()), env->FindClass("java/lang/String"), nullptr);
+    for (size_t i = 0; i < baris.size() && hasil != nullptr; ++i) {
+        jstring j = env->NewStringUTF(baris[i].c_str());
+        env->SetObjectArrayElement(hasil, static_cast<jsize>(i), j);
+        env->DeleteLocalRef(j);
+    }
+    return hasil;
+}
+
+std::string rupa(float v) {
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%.5f", static_cast<double>(v));
+    return buf;
+}
+
+// Halaman tujuan + posisi vertikalnya (pecahan dari atas, -1 = tak ditentukan).
+bool tujuan(FPDF_DOCUMENT doc, FPDF_DEST dest, int* halaman, float* fy) {
+    if (dest == nullptr) return false;
+    *halaman = FPDFDest_GetDestPageIndex(doc, dest);
+    *fy = -1;
+    if (*halaman < 0) return false;
+    FPDF_BOOL adaX = 0, adaY = 0, adaZoom = 0;
+    FS_FLOAT x = 0, y = 0, zoom = 0;
+    FS_SIZEF ukuran{};
+    if (FPDFDest_GetLocationInPage(dest, &adaX, &adaY, &adaZoom, &x, &y, &zoom) && adaY &&
+        FPDF_GetPageSizeByIndexF(doc, *halaman, &ukuran) && ukuran.height > 0) {
+        *fy = std::clamp(1.0f - y / ukuran.height, 0.0f, 1.0f);
+    }
+    return true;
+}
+
+// Alamat tautan luar apa adanya (ASCII 7-bit); skemanya disaring di sisi app.
+std::string alamat(FPDF_DOCUMENT doc, FPDF_ACTION aksi) {
+    const unsigned long n = FPDFAction_GetURIPath(doc, aksi, nullptr, 0);
+    if (n <= 1 || n > 8192) return "";
+    std::string uri(n, '\0');
+    FPDFAction_GetURIPath(doc, aksi, uri.data(), n);
+    uri.resize(n - 1);
+    return uri;
 }
 
 }  // namespace
@@ -289,6 +347,137 @@ Java_com_larkpdf_engine_NativeMesin_teks(JNIEnv* env, jclass, jlong pegangan, ji
     const int tertulis = FPDFText_GetText(d->teks, awal, n, buf.data());
     const jsize panjang = tertulis > 0 ? tertulis - 1 : 0;  // tanpa nol penutup
     return env->NewString(reinterpret_cast<const jchar*>(buf.data()), panjang);
+}
+
+// Daftar isi (outline) yang diratakan: "tingkat|halaman|fy|judul". Dibatasi
+// kedalaman dan jumlahnya, dan dijaga dari rujukan melingkar (PDF rusak/jahat).
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_daftarIsi(JNIEnv* env, jclass, jlong pegangan) {
+    FPDF_DOCUMENT doc = dari(pegangan)->doc;
+    std::vector<std::string> baris;
+    std::unordered_set<FPDF_BOOKMARK> dilihat;
+    std::vector<unsigned short> buf;
+    struct Simpul {
+        FPDF_BOOKMARK b;
+        int tingkat;
+    };
+    std::vector<Simpul> tumpukan;
+    // Anak dimasukkan terbalik supaya urutan keluaran sama dengan urutan dokumen.
+    auto masukkanAnak = [&](FPDF_BOOKMARK induk, int tingkat) {
+        std::vector<FPDF_BOOKMARK> anak;
+        for (FPDF_BOOKMARK b = FPDFBookmark_GetFirstChild(doc, induk); b != nullptr && anak.size() < 5000;
+             b = FPDFBookmark_GetNextSibling(doc, b)) {
+            if (!dilihat.insert(b).second) break;
+            anak.push_back(b);
+        }
+        for (auto it = anak.rbegin(); it != anak.rend(); ++it) tumpukan.push_back({*it, tingkat});
+    };
+    masukkanAnak(nullptr, 0);
+    while (!tumpukan.empty() && baris.size() < 5000) {
+        const Simpul s = tumpukan.back();
+        tumpukan.pop_back();
+        // Judul kepanjangan (PDF rusak/jahat) dikosongkan, bukan dipotong: PDFium tak mengisi buffer yang kurang.
+        unsigned long n = FPDFBookmark_GetTitle(s.b, nullptr, 0);
+        if (n > 4096) n = 0;
+        buf.assign(n / 2 + 1, 0);
+        if (n > 0) FPDFBookmark_GetTitle(s.b, buf.data(), n);
+        jstring j = utf16(env, buf, n);
+        const std::string judul = keUtf8(env, j);
+        env->DeleteLocalRef(j);
+        int halaman = -1;
+        float fy = -1;
+        FPDF_DEST dest = FPDFBookmark_GetDest(doc, s.b);
+        if (dest == nullptr) {
+            FPDF_ACTION aksi = FPDFBookmark_GetAction(s.b);
+            if (aksi != nullptr && FPDFAction_GetType(aksi) == PDFACTION_GOTO) dest = FPDFAction_GetDest(doc, aksi);
+        }
+        tujuan(doc, dest, &halaman, &fy);
+        baris.push_back(std::to_string(s.tingkat) + "|" + std::to_string(halaman) + "|" + rupa(fy) + "|" + judul);
+        if (s.tingkat < 16) masukkanAnak(s.b, s.tingkat + 1);
+    }
+    return keArray(env, baris);
+}
+
+// Tautan di satu halaman: "x0|y0|x1|y1|halaman|fy|uri" (pecahan halaman).
+// Tautan dalam: halaman >= 0, uri kosong. Tautan luar: halaman -1. Alamat yang
+// hanya berupa teks (tanpa anotasi) ikut dideteksi lewat FPDFLink_LoadWebLinks.
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_tautan(JNIEnv* env, jclass, jlong pegangan, jint halaman) {
+    Dokumen* d = dari(pegangan);
+    std::vector<std::string> baris;
+    if (ambilTeks(d, halaman) == nullptr) return keArray(env, baris);
+    auto kotak = [&](double kiri, double atas, double kanan, double bawah) {
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        FPDF_PageToDevice(d->halamanTeksPage, 0, 0, SKALA, SKALA, 0, kiri, atas, &x0, &y0);
+        FPDF_PageToDevice(d->halamanTeksPage, 0, 0, SKALA, SKALA, 0, kanan, bawah, &x1, &y1);
+        return rupa(static_cast<float>(std::min(x0, x1)) / SKALA) + "|" + rupa(static_cast<float>(std::min(y0, y1)) / SKALA) + "|" +
+               rupa(static_cast<float>(std::max(x0, x1)) / SKALA) + "|" + rupa(static_cast<float>(std::max(y0, y1)) / SKALA);
+    };
+    int posisi = 0;
+    FPDF_LINK link = nullptr;
+    while (baris.size() < 1000 && FPDFLink_Enumerate(d->halamanTeksPage, &posisi, &link)) {
+        FS_RECTF r{};
+        if (!FPDFLink_GetAnnotRect(link, &r)) continue;
+        int ke = -1;
+        float fy = -1;
+        std::string uri;
+        FPDF_DEST dest = FPDFLink_GetDest(d->doc, link);
+        FPDF_ACTION aksi = dest == nullptr ? FPDFLink_GetAction(link) : nullptr;
+        if (aksi != nullptr) {
+            const unsigned long jenis = FPDFAction_GetType(aksi);
+            if (jenis == PDFACTION_GOTO) dest = FPDFAction_GetDest(d->doc, aksi);
+            else if (jenis == PDFACTION_URI) uri = alamat(d->doc, aksi);
+        }
+        if (dest != nullptr && !tujuan(d->doc, dest, &ke, &fy)) continue;
+        if (dest == nullptr && uri.empty()) continue;
+        baris.push_back(kotak(r.left, r.top, r.right, r.bottom) + "|" + std::to_string(ke) + "|" + rupa(fy) + "|" + uri);
+    }
+    FPDF_PAGELINK web = FPDFLink_LoadWebLinks(d->teks);
+    if (web != nullptr) {
+        const int n = std::min(FPDFLink_CountWebLinks(web), 500);
+        std::vector<unsigned short> buf;
+        for (int i = 0; i < n; ++i) {
+            const int panjang = FPDFLink_GetURL(web, i, nullptr, 0);
+            if (panjang <= 1 || panjang > 4096) continue;
+            buf.assign(static_cast<size_t>(panjang), 0);
+            FPDFLink_GetURL(web, i, buf.data(), panjang);
+            jstring j = env->NewString(reinterpret_cast<const jchar*>(buf.data()), panjang - 1);
+            const std::string uri = keUtf8(env, j);
+            env->DeleteLocalRef(j);
+            const int nKotak = std::min(FPDFLink_CountRects(web, i), 16);
+            for (int k = 0; k < nKotak; ++k) {
+                double kiri = 0, atas = 0, kanan = 0, bawah = 0;
+                if (FPDFLink_GetRect(web, i, k, &kiri, &atas, &kanan, &bawah)) {
+                    baris.push_back(kotak(kiri, atas, kanan, bawah) + "|-1|-1|" + uri);
+                }
+            }
+        }
+        FPDFLink_CloseWebLinks(web);
+    }
+    return keArray(env, baris);
+}
+
+// Metadata dokumen, urutan tetap: Title, Author, Subject, Keywords, Creator,
+// Producer, CreationDate, ModDate, lalu versi PDF (mis. "17" untuk 1.7).
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_info(JNIEnv* env, jclass, jlong pegangan) {
+    FPDF_DOCUMENT doc = dari(pegangan)->doc;
+    static const char* const KUNCI[] = {"Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate"};
+    std::vector<std::string> baris;
+    std::vector<unsigned short> buf;
+    for (const char* kunci : KUNCI) {
+        unsigned long n = FPDF_GetMetaText(doc, kunci, nullptr, 0);
+        if (n > 8192) n = 0;
+        buf.assign(n / 2 + 1, 0);
+        if (n > 0) FPDF_GetMetaText(doc, kunci, buf.data(), n);
+        jstring j = utf16(env, buf, n);
+        baris.push_back(keUtf8(env, j));
+        env->DeleteLocalRef(j);
+    }
+    int versi = 0;
+    FPDF_GetFileVersion(doc, &versi);
+    baris.push_back(std::to_string(versi));
+    return keArray(env, baris);
 }
 
 }  // extern "C"

@@ -105,4 +105,32 @@
     <string name="tentang">About</string>
     <string name="lisensi">Open-source licenses</string>
     <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+
+    <string name="daftar_isi">Contents</string>
+    <string name="penanda">Bookmarks</string>
+    <string name="tandai_halaman">Bookmark this page</string>
+    <string name="hapus_penanda">Remove bookmark</string>
+    <string name="nama_penanda">Bookmark name</string>
+    <string name="penanda_bawaan">Page %1$d</string>
+    <string name="simpan">Save</string>
+    <string name="tanpa_daftar_isi">No table of contents</string>
+    <string name="tanpa_penanda">No bookmarks yet</string>
+    <string name="ke_halaman">Go to page</string>
+    <string name="nomor_halaman">Page (1–%1$d)</string>
+    <string name="kembali_ke_halaman">Back to page %1$d</string>
+    <string name="buka_tautan">Open link?</string>
+    <string name="kunci_rotasi">Lock rotation</string>
+    <string name="layar_menyala">Keep screen on</string>
+    <string name="info_dokumen">Document info</string>
+    <string name="info_judul">Title</string>
+    <string name="info_penulis">Author</string>
+    <string name="info_subjek">Subject</string>
+    <string name="info_kata_kunci">Keywords</string>
+    <string name="info_pembuat">Created with</string>
+    <string name="info_produser">PDF producer</string>
+    <string name="info_dibuat">Created</string>
+    <string name="info_diubah">Modified</string>
+    <string name="info_versi">PDF version</string>
+    <string name="info_ukuran">File size</string>
+    <string name="info_ukuran_halaman">Page size</string>
 </resources>

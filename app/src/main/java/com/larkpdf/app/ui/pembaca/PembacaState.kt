@@ -6,16 +6,21 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.LruCache
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.AksesSemuaFile
 import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.InfoBerkas
+import com.larkpdf.app.data.Penanda
+import com.larkpdf.engine.ButirIsi
 import com.larkpdf.engine.Dokumen
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.GalatMesin
+import com.larkpdf.engine.InfoDokumen
 import com.larkpdf.engine.Kotak
+import com.larkpdf.engine.Tautan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,12 +46,21 @@ class PembacaState(
 ) {
     private val lama = wadah.terbaru.cari(uri)
     val halamanAwal = lama?.halaman ?: 0
+    val fyAwal = lama?.fy ?: 0f
+    val zoomAwal = lama?.zoom ?: 1f
 
     var nama by mutableStateOf(lama?.nama ?: "")
         private set
     var ukuranBita by mutableStateOf<Long?>(null)
         private set
     var keadaan by mutableStateOf<Keadaan>(Keadaan.Memuat)
+        private set
+
+    /** Halaman teratas di layar; diisi layar Pembaca. */
+    var halamanKini by mutableIntStateOf(halamanAwal)
+
+    /** Daftar isi dokumen; null selagi dimuat. */
+    var isi by mutableStateOf<List<ButirIsi>?>(null)
         private set
 
     private var dokumen: Dokumen? = null
@@ -57,6 +71,7 @@ class PembacaState(
         override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
     }
     private val cacheTeks = LruCache<Int, String>(16)
+    private val cacheTautan = LruCache<Int, List<Tautan>>(32)
 
     fun buka(sandi: String?) {
         keadaan = Keadaan.Memuat
@@ -70,6 +85,7 @@ class PembacaState(
                 dokumen = d
                 sandiAktif = sandi
                 keadaan = Keadaan.Siap(d.jumlahHalaman, ukuran)
+                if (isi == null) isi = runCatching { d.daftarIsi() }.getOrDefault(emptyList())
                 wadah.terbaru.catat(
                     Entri(
                         uri = uri,
@@ -136,8 +152,31 @@ class PembacaState(
     suspend fun teks(i: Int, awal: Int, jumlah: Int): String =
         dokumen?.let { d -> runCatching { d.teks(i, awal, jumlah) }.getOrNull() } ?: ""
 
-    fun simpanPosisi(halaman: Int) {
-        wadah.lingkup.launch { wadah.terbaru.simpanPosisi(uri, halaman) }
+    /** Tautan di halaman [i], di-cache: diperiksa setiap kali halaman diketuk. */
+    suspend fun tautan(i: Int): List<Tautan> {
+        cacheTautan.get(i)?.let { return it }
+        val d = dokumen ?: return emptyList()
+        return runCatching { d.tautan(i) }.getOrNull()?.also { cacheTautan.put(i, it) } ?: emptyList()
+    }
+
+    /** Tautan di titik [t]; kotaknya diperlebar sedikit supaya mudah kena jari. */
+    suspend fun tautanDi(t: TitikHalaman, kelonggaran: Float): Tautan? = tautan(t.halaman).firstOrNull { l ->
+        t.fx >= l.kotak.x0 - kelonggaran && t.fx <= l.kotak.x1 + kelonggaran &&
+            t.fy >= l.kotak.y0 - kelonggaran && t.fy <= l.kotak.y1 + kelonggaran
+    }
+
+    suspend fun info(): InfoDokumen? = dokumen?.let { d -> runCatching { d.info() }.getOrNull() }
+
+    fun simpanPosisi(halaman: Int, fy: Float, zoom: Float) {
+        wadah.lingkup.launch { wadah.terbaru.simpanPosisi(uri, halaman, fy, zoom) }
+    }
+
+    fun aturPenanda(halaman: Int, nama: String) {
+        wadah.lingkup.launch { wadah.terbaru.aturPenanda(uri, Penanda(halaman, nama)) }
+    }
+
+    fun hapusPenanda(halaman: Int) {
+        wadah.lingkup.launch { wadah.terbaru.hapusPenanda(uri, halaman) }
     }
 
     fun tutup() {
@@ -146,6 +185,7 @@ class PembacaState(
         sandiAktif = null
         cache.evictAll()
         cacheTeks.evictAll()
+        cacheTautan.evictAll()
         if (d != null) wadah.lingkup.launch { d.tutup() }
     }
 

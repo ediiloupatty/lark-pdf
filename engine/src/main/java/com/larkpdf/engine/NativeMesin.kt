@@ -47,4 +47,12 @@ internal object NativeMesin {
     @JvmStatic external fun kotakTeks(pegangan: Long, halaman: Int, awal: Int, jumlah: Int): FloatArray
 
     @JvmStatic external fun teks(pegangan: Long, halaman: Int, awal: Int, jumlah: Int): String
+
+    /** "tingkat|halaman|fy|judul" per butir, urut dokumen. */
+    @JvmStatic external fun daftarIsi(pegangan: Long): Array<String>
+
+    /** "x0|y0|x1|y1|halaman|fy|uri" per kotak tautan. */
+    @JvmStatic external fun tautan(pegangan: Long, halaman: Int): Array<String>
+
+    @JvmStatic external fun info(pegangan: Long): Array<String>
 }

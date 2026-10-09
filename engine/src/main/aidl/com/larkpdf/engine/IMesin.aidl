@@ -33,4 +33,13 @@ interface IMesin {
 
     // Teks rentang; jumlah < 0 = sampai akhir halaman.
     String teks(long dok, int halaman, int awal, int jumlah);
+
+    // Daftar isi yang diratakan: "tingkat|halaman|fy|judul" (fy -1 = tak ditentukan).
+    String[] daftarIsi(long dok);
+
+    // Tautan di halaman: "x0|y0|x1|y1|halaman|fy|uri"; tautan luar = halaman -1.
+    String[] tautan(long dok, int halaman);
+
+    // Metadata: Title, Author, Subject, Keywords, Creator, Producer, CreationDate, ModDate, versi.
+    String[] info(long dok);
 }

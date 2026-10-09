@@ -177,6 +177,16 @@ class Dokumen internal constructor(
     suspend fun teks(halaman: Int, awal: Int = 0, jumlah: Int = -1): String =
         engine.pakai { it.teks(id, halaman, awal, jumlah) } ?: ""
 
+    /** Daftar isi (outline) dokumen; kosong bila tak ada. */
+    suspend fun daftarIsi(): List<ButirIsi> =
+        engine.pakai { it.daftarIsi(id) }.orEmpty().mapNotNull { it?.let(ButirIsi::urai) }
+
+    /** Tautan di [halaman]: tautan dalam (lompat halaman) dan tautan luar (alamat web). */
+    suspend fun tautan(halaman: Int): List<Tautan> =
+        engine.pakai { it.tautan(id, halaman) }.orEmpty().mapNotNull { it?.let(Tautan::urai) }
+
+    suspend fun info(): InfoDokumen? = InfoDokumen.urai(engine.pakai { it.info(id) }.orEmpty())
+
     private suspend fun renderArea(halaman: Int, lebar: Int, tinggi: Int, x: Int, y: Int, lebarHalaman: Int, tinggiHalaman: Int): Bitmap {
         return withContext(Dispatchers.IO) {
             val kanvas = SharedMemory.create("lark-halaman", lebar * tinggi * 4)

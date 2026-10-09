@@ -76,6 +76,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
     val lingkup = rememberCoroutineScope()
     val tema by wadah.setelan.tema.collectAsState(Tema.GELAP)
     val warna by wadah.setelan.warnaHalaman.collectAsState(WarnaHalaman.ASLI)
+    val menyala by wadah.setelan.layarMenyala.collectAsState(true)
     var lembar by remember { mutableStateOf<Lembar?>(null) }
     var tanyaHapus by remember { mutableStateOf(false) }
     var semuaAktif by remember { mutableStateOf(AksesSemuaFile.diizinkan(context)) }
@@ -116,6 +117,12 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
 
                 LabelBagian(stringResource(R.string.baca), Modifier.padding(top = 18.dp))
                 BarisNilai(stringResource(R.string.warna_halaman), { lembar = Lembar.WARNA }, stringResource(namaWarna(warna)))
+                BarisNilai(
+                    stringResource(R.string.layar_menyala),
+                    { lingkup.launch { wadah.setelan.aturLayarMenyala(!menyala) } },
+                    stringResource(if (menyala) R.string.aktif else R.string.mati),
+                    panah = false,
+                )
 
                 LabelBagian(stringResource(R.string.dokumen), Modifier.padding(top = 18.dp))
                 BarisNilai(stringResource(R.string.semua_pdf), {

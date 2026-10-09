@@ -118,6 +118,21 @@ abstract class MesinService : Service() {
             NativeMesin.teks(p, halaman, awal, jumlah)
         }
 
+        override fun daftarIsi(dok: Long): Array<String> = synchronized(kunci) {
+            val p = pegangan(dok) ?: return emptyArray()
+            NativeMesin.daftarIsi(p)
+        }
+
+        override fun tautan(dok: Long, halaman: Int): Array<String> = synchronized(kunci) {
+            val p = pegangan(dok) ?: return emptyArray()
+            NativeMesin.tautan(p, halaman)
+        }
+
+        override fun info(dok: Long): Array<String> = synchronized(kunci) {
+            val p = pegangan(dok) ?: return emptyArray()
+            NativeMesin.info(p)
+        }
+
         override fun tutup(dok: Long) = synchronized(kunci) {
             dokumen.remove(dok)?.let(NativeMesin::tutup)
             Unit
