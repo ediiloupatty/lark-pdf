@@ -1143,6 +1143,68 @@ Java_com_larkpdf_engine_NativeMesin_pilihOpsi(JNIEnv* env, jclass, jlong peganga
     return ok ? JNI_TRUE : JNI_FALSE;
 }
 
+// --- OCR ---------------------------------------------------------------------
+
+// Lapisan teks tak terlihat hasil OCR: kotak [x0, y0, x1, y1] (pecahan halaman,
+// kiri-atas) per kata + teksnya. Teks bisa dicari, dipilih, dan disalin, tetapi
+// gambar halaman tak berubah. Mengembalikan jumlah kata yang ditambahkan.
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_tambahTeksTersembunyi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jfloatArray kotak, jobjectArray kata) {
+    Dokumen* d = dari(pegangan);
+    if (kotak == nullptr || kata == nullptr) return 0;
+    const jsize n = env->GetArrayLength(kata);
+    if (n <= 0 || n > 50000 || env->GetArrayLength(kotak) != n * 4) return 0;
+    std::vector<float> k(static_cast<size_t>(n) * 4);
+    env->GetFloatArrayRegion(kotak, 0, n * 4, k.data());
+    // Teks halaman ini berubah: cache halaman teks tak berlaku lagi.
+    d->lepasTeks();
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return 0;
+    // Helvetica 1 pt: tinggi glif ~0,93 em (naik 0,718 + turun 0,207).
+    constexpr float TINGGI_EM = 0.93f;
+    constexpr float TURUN_EM = 0.207f;
+    jint ditambah = 0;
+    for (jsize i = 0; i < n; ++i) {
+        auto* j = static_cast<jstring>(env->GetObjectArrayElement(kata, i));
+        const std::vector<FPDF_WCHAR> teks = lebar(env, j);
+        if (j != nullptr) env->DeleteLocalRef(j);
+        if (teks.size() <= 1) continue;
+        const float x0 = k[static_cast<size_t>(i) * 4], y0 = k[static_cast<size_t>(i) * 4 + 1];
+        const float x1 = k[static_cast<size_t>(i) * 4 + 2], y1 = k[static_cast<size_t>(i) * 4 + 3];
+        if (x1 <= x0 || y1 <= y0) continue;
+        FPDF_PAGEOBJECT obj = FPDFPageObj_NewTextObj(d->doc, "Helvetica", 1.0f);
+        if (obj == nullptr) continue;
+        float l = 0, b = 0, r = 0, a = 0;
+        if (!FPDFText_SetText(obj, teks.data()) || !FPDFTextObj_SetTextRenderMode(obj, FPDF_TEXTRENDERMODE_INVISIBLE) ||
+            !FPDFPageObj_GetBounds(obj, &l, &b, &r, &a) || r - l <= 0.0001f) {
+            FPDFPageObj_Destroy(obj);
+            continue;
+        }
+        // Arah kata di layar dipetakan ke ruang halaman: halaman yang diputar tetap benar.
+        const FS_POINTF kiriBawah = keHalaman(h.page, x0, y1);
+        const FS_POINTF kananBawah = keHalaman(h.page, x1, y1);
+        const FS_POINTF kiriAtas = keHalaman(h.page, x0, y0);
+        const float vx = kananBawah.x - kiriBawah.x, vy = kananBawah.y - kiriBawah.y;
+        const float wx = kiriAtas.x - kiriBawah.x, wy = kiriAtas.y - kiriBawah.y;
+        const float panjang = std::hypot(vx, vy), tinggi = std::hypot(wx, wy);
+        if (panjang < 0.01f || tinggi < 0.01f) {
+            FPDFPageObj_Destroy(obj);
+            continue;
+        }
+        const float sx = panjang / (r - l), sy = tinggi / TINGGI_EM;
+        const float ux = vx / panjang, uy = vy / panjang, tx = wx / tinggi, ty = wy / tinggi;
+        // Garis dasar sedikit di atas sisi bawah kotak (ruang huruf berekor seperti g, p, y).
+        const FS_MATRIX m{ux * sx, uy * sx, tx * sy, ty * sy,
+                          kiriBawah.x + tx * TURUN_EM * sy - ux * l * sx, kiriBawah.y + ty * TURUN_EM * sy - uy * l * sx};
+        FPDFPageObj_TransformF(obj, &m);
+        FPDFPage_InsertObject(h.page, obj);
+        ++ditambah;
+    }
+    // Hanya aliran isi baru yang ditulis; isi halaman lama tak disentuh.
+    if (ditambah > 0 && !FPDFPage_GenerateContent(h.page)) return 0;
+    return ditambah;
+}
+
 // Tulis dokumen (beserta perubahannya) ke fd. inkremental: berkas asli + bagian
 // perubahan di ujungnya (cepat, tanda tangan digital lama tetap sah).
 JNIEXPORT jboolean JNICALL

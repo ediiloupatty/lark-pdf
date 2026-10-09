@@ -68,6 +68,9 @@ interface IMesin {
     // Tulis dokumen beserta perubahannya ke keluar. inkremental = berkas asli + perubahan di ujung.
     boolean simpan(long dok, in ParcelFileDescriptor keluar, boolean inkremental);
 
+    // Lapisan teks OCR tak terlihat: kotak [x0, y0, x1, y1] per kata. Jumlah kata yang ditambahkan.
+    int tambahTeksTersembunyi(long dok, int halaman, in float[] kotak, in String[] kata);
+
     // Isian formulir di halaman (lihat Isian.kt).
     String[] isian(long dok, int halaman);
 

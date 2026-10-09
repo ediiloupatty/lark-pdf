@@ -198,6 +198,11 @@ abstract class MesinService : Service() {
             }
         }
 
+        override fun tambahTeksTersembunyi(dok: Long, halaman: Int, kotak: FloatArray?, kata: Array<String>?): Int = synchronized(kunci) {
+            val p = pegangan(dok) ?: return 0
+            if (kotak == null || kata == null) 0 else NativeMesin.tambahTeksTersembunyi(p, halaman, kotak, kata)
+        }
+
         override fun isian(dok: Long, halaman: Int): Array<String> = synchronized(kunci) {
             val p = pegangan(dok) ?: return emptyArray()
             NativeMesin.isian(p, halaman)

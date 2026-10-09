@@ -130,3 +130,20 @@ fun ringkasNomor(nomor: List<Int>): String {
     }
     return bagian.joinToString(", ")
 }
+
+/** Satu PDF hasil yang bisa diketuk untuk dibuka. */
+@Composable
+fun BarisHasil(nama: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(Ikon.berkas, contentDescription = null, tint = Lark.warna.teks2, modifier = Modifier.size(20.dp))
+        Text(nama, style = Huruf.baris, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Icon(Ikon.lanjut, contentDescription = null, tint = Lark.warna.teks3, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Nama berkas tanpa akhiran .pdf (untuk nama hasil alat). */
+fun tanpaPdf(nama: String) = nama.removeSuffix(".pdf").removeSuffix(".PDF")

@@ -215,4 +215,14 @@
     <string name="isian_sebelumnya">Previous field</string>
     <string name="isian_berikutnya">Next field</string>
     <string name="selesai">Done</string>
+    <string name="kenali_teks">Recognize text</string>
+    <string name="ocr_menyiapkan">Preparing text recognition…</string>
+    <string name="ocr_halaman">Page %1$d of %2$d</string>
+    <string name="ocr_sudah_berteks">This PDF already has text</string>
+    <string name="ocr_tak_tersedia">Text recognition isn’t available on this phone</string>
+    <string name="nama_ocr">%1$s (OCR)</string>
+    <plurals name="ocr_dikenali">
+        <item quantity="one">%d page recognized</item>
+        <item quantity="other">%d pages recognized</item>
+    </plurals>
 </resources>

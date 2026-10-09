@@ -124,6 +124,7 @@ fun Pembaca(
     kueriAwal: String? = null,
     halamanAwal: Int? = null,
     onAturHalaman: (() -> Unit)? = null,
+    onKenaliTeks: (() -> Unit)? = null,
     /** Anotasi tersimpan sebagai salinan (berkas asli tak bisa ditulis): buka salinannya di halaman ini. */
     onBukaSalinan: (Uri, Int) -> Unit = { _, _ -> },
 ) {
@@ -755,6 +756,12 @@ fun Pembaca(
                     keluar(aksi)
                 }
             },
+            onKenaliTeks = onKenaliTeks?.let { aksi ->
+                {
+                    menu = false
+                    keluar(aksi)
+                }
+            },
             onDuaHalaman = { duaHalaman = !duaHalaman },
             onCari = {
                 menu = false
@@ -1109,6 +1116,7 @@ private fun LembarDokumen(
     duaHalaman: Boolean?,
     onDuaHalaman: () -> Unit,
     onAturHalaman: (() -> Unit)?,
+    onKenaliTeks: (() -> Unit)?,
     onCari: () -> Unit,
     onNavigasi: () -> Unit,
     onLompat: () -> Unit,
@@ -1164,6 +1172,7 @@ private fun LembarDokumen(
                     )
                 }
                 if (onAturHalaman != null) BarisIkon(Ikon.aturHalaman, stringResource(R.string.alat_atur_halaman), onClick = onAturHalaman)
+                if (onKenaliTeks != null) BarisIkon(Ikon.ocr, stringResource(R.string.alat_ocr), onClick = onKenaliTeks)
                 BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = onBagikan)
                 BarisIkon(Ikon.cetak, stringResource(R.string.cetak), onClick = onCetak)
                 BarisIkon(Ikon.info, stringResource(R.string.info_dokumen), onClick = onInfo)

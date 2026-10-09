@@ -88,6 +88,9 @@ internal object NativeMesin {
     /** Isian formulir di halaman; format baris lihat [Isian.urai]. */
     @JvmStatic external fun isian(pegangan: Long, halaman: Int): Array<String>
 
+    /** Teks OCR tak terlihat; [kotak] = [x0, y0, x1, y1] pecahan per kata. Jumlah kata yang ditambahkan. */
+    @JvmStatic external fun tambahTeksTersembunyi(pegangan: Long, halaman: Int, kotak: FloatArray, kata: Array<String>): Int
+
     @JvmStatic external fun isiTeks(pegangan: Long, halaman: Int, indeks: Int, teks: String): Boolean
 
     @JvmStatic external fun ketukIsian(pegangan: Long, halaman: Int, indeks: Int): Boolean

@@ -281,6 +281,16 @@ class Dokumen internal constructor(
     suspend fun ubahCatatan(halaman: Int, indeks: Int, teks: String): Boolean =
         engine.pakai { it.ubahCatatan(id, halaman, indeks, teks) }
 
+    /**
+     * Lapisan teks tak terlihat hasil OCR di [halaman]: satu [Kotak] (pecahan halaman)
+     * per kata. Mengembalikan jumlah kata yang ditambahkan.
+     */
+    suspend fun tambahTeksTersembunyi(halaman: Int, kata: List<Pair<Kotak, String>>): Int {
+        if (kata.isEmpty()) return 0
+        val kotak = Anotasi.rataKotak(kata.map { it.first })
+        return engine.pakai { it.tambahTeksTersembunyi(id, halaman, kotak, kata.map { k -> k.second }.toTypedArray()) }
+    }
+
     /** Isian formulir di [halaman]; kosong bila dokumen tak berformulir. */
     suspend fun isian(halaman: Int): List<Isian> =
         engine.pakai { it.isian(id, halaman) }.orEmpty().mapNotNull { it?.let(Isian::urai) }

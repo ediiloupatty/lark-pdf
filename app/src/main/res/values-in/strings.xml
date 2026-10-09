@@ -205,4 +205,13 @@
     <string name="isian_sebelumnya">Kolom sebelumnya</string>
     <string name="isian_berikutnya">Kolom berikutnya</string>
     <string name="selesai">Selesai</string>
+    <string name="kenali_teks">Kenali teks</string>
+    <string name="ocr_menyiapkan">Menyiapkan pengenal teks…</string>
+    <string name="ocr_halaman">Halaman %1$d dari %2$d</string>
+    <string name="ocr_sudah_berteks">PDF ini sudah berisi teks</string>
+    <string name="ocr_tak_tersedia">Pengenal teks tidak tersedia di HP ini</string>
+    <string name="nama_ocr">%1$s (OCR)</string>
+    <plurals name="ocr_dikenali">
+        <item quantity="other">%d halaman dikenali</item>
+    </plurals>
 </resources>
