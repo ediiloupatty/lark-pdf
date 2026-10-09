@@ -72,9 +72,9 @@ class PembacaState(
     private var dokumen: Dokumen? = null
     private var sandiAktif: String? = null
     private var sudahDipulihkan = false
-    private var lebarCache = 0
-    private val cache = object : LruCache<Int, Bitmap>(64 * 1024 * 1024) {
-        override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+    // Kunci = halaman + lebar: dua halaman berdampingan dirender lebih kecil daripada satu halaman.
+    private val cache = object : LruCache<Long, Bitmap>(64 * 1024 * 1024) {
+        override fun sizeOf(key: Long, value: Bitmap) = value.byteCount
     }
     private val cacheTeks = LruCache<Int, String>(16)
     private val cacheTautan = LruCache<Int, List<Tautan>>(32)
@@ -129,15 +129,12 @@ class PembacaState(
 
     /** Gambar halaman [i] selebar [lebar] piksel; null bila dokumen belum siap atau gagal. */
     suspend fun render(i: Int, lebar: Int): Bitmap? {
-        if (lebar != lebarCache) {
-            cache.evictAll()
-            lebarCache = lebar
-        }
-        cache.get(i)?.let { return it }
+        val kunci = (i.toLong() shl 32) or lebar.toLong()
+        cache.get(kunci)?.let { return it }
         val d = dokumen ?: return null
         val ukuran = (keadaan as? Keadaan.Siap)?.ukuran?.getOrNull(i)
         return try {
-            d.render(i, lebar, ukuran).also { cache.put(i, it) }
+            d.render(i, lebar, ukuran).also { cache.put(kunci, it) }
         } catch (e: GalatMesin) {
             // Proses mesin mati (mis. halaman jahat): buka ulang sekali, halaman lain tetap terbaca.
             if (e.galat == Galat.MESIN_MATI && !sudahDipulihkan) {

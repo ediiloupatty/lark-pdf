@@ -103,13 +103,55 @@ data class Pilihan(val awal: PosTeks, val akhir: PosTeks, val jangkarAwal: PosTe
 private class Ubin(val gambar: ImageBitmap, val zoom: Float, val x: Int, val y: Int, val w: Int, val h: Int)
 
 /**
- * Zoom = lebar halaman di tata letak (bukan sekadar gambar diperbesar): halaman
+ * Susunan halaman ke baris daftar: satu halaman per baris, atau [ganda] = dua
+ * berdampingan (tablet/HP lipat terbuka) dengan sampul sendiri, lalu 2–3, 4–5, …
+ * seperti buku. Halaman sebaris disamakan tingginya.
+ */
+@Stable
+class Tata(private val ukuran: List<Pair<Float, Float>>, val ganda: Boolean) {
+    val jumlah = ukuran.size
+    val jumlahBaris = if (!ganda || jumlah == 0) jumlah else 1 + jumlah / 2
+
+    fun baris(halaman: Int): Int = if (ganda) (halaman + 1) / 2 else halaman
+
+    fun halaman(baris: Int): IntRange = when {
+        !ganda -> baris..baris
+        baris == 0 -> 0..0
+        else -> (2 * baris - 1)..min(2 * baris, jumlah - 1)
+    }
+
+    /** Lebar/tinggi halaman (pecahan); halaman rusak dianggap A4 Letter. */
+    fun rasio(h: Int): Float = ukuran.getOrElse(h) { 612f to 792f }.let { (l, t) -> (l / t).coerceIn(0.1f, 10f) }
+
+    /** Tinggi baris untuk lebar baris [lebar] px dan [celah] px antarhalaman. */
+    fun tinggiBaris(baris: Int, lebar: Float, celah: Float): Float {
+        val r = halaman(baris)
+        if (!ganda) return lebar / rasio(r.first)
+        val jumlahRasio = r.sumOf { rasio(it).toDouble() }.toFloat()
+        // Sampul/halaman terakhir yang sendirian tetap selebar separuh baris, di tengah.
+        return if (r.first == r.last) (lebar - celah) / (2 * jumlahRasio) else (lebar - celah) / jumlahRasio
+    }
+
+    /** Kiri halaman [h] di dalam barisnya, px. */
+    fun kiriDiBaris(h: Int, lebar: Float, celah: Float): Float {
+        val b = baris(h)
+        val tinggi = tinggiBaris(b, lebar, celah)
+        val r = halaman(b)
+        val lebarIsi = r.sumOf { (tinggi * rasio(it)).toDouble() }.toFloat() + celah * (r.count() - 1)
+        var x = (lebar - lebarIsi) / 2
+        for (k in r.first until h) x += tinggi * rasio(k) + celah
+        return x
+    }
+}
+
+/**
+ * Zoom = lebar baris di tata letak (bukan sekadar gambar diperbesar): halaman
  * benar-benar diukur ulang, digulir dua arah, dan bagian yang terlihat dirender
  * ulang tajam. Selama jari mencubit, gambar diskalakan sementara ([cubit]) lalu
  * diterapkan ke tata letak saat jari diangkat, dengan titik di bawah jari tetap.
  */
 @Stable
-class Kamera(private val ukuran: List<Pair<Float, Float>>, zoomAwal: Float = 1f) {
+class Kamera(val tata: Tata, zoomAwal: Float = 1f) {
     var zoom by mutableFloatStateOf(zoomAwal.coerceIn(1f, ZOOM_MAKS))
         private set
     var cubit by mutableFloatStateOf(1f)
@@ -121,14 +163,17 @@ class Kamera(private val ukuran: List<Pair<Float, Float>>, zoomAwal: Float = 1f)
     var tinggiViewport = 0
     var atasPx = 0
     var kiriPx = 0
+    var celahPx = 0f
     var lebarDasarPx = 0f
 
-    fun lebarHalamanPx() = lebarDasarPx * zoom
+    /** Lebar baris (satu atau dua halaman) pada zoom sekarang. */
+    fun lebarBarisPx() = lebarDasarPx * zoom
 
-    fun tinggiHalamanPx(i: Int): Float {
-        val (l, t) = ukuran.getOrElse(i) { 612f to 792f }
-        return lebarHalamanPx() * t / l
-    }
+    fun tinggiBarisPx(baris: Int): Float = tata.tinggiBaris(baris, lebarBarisPx(), celahPx * zoom)
+
+    fun lebarHalamanPx(h: Int): Float = tinggiBarisPx(tata.baris(h)) * tata.rasio(h)
+
+    fun kiriHalamanPx(h: Int): Float = tata.kiriDiBaris(h, lebarBarisPx(), celahPx * zoom)
 
     /** Terapkan [cubit] ke tata letak; titik [pusat] tetap di bawah jari. */
     suspend fun terapkan(daftar: LazyListState) {
@@ -146,7 +191,7 @@ class Kamera(private val ukuran: List<Pair<Float, Float>>, zoomAwal: Float = 1f)
         cubit = 1f
         if (item != null) {
             val phi = ((c.y - (item.offset + atasPx)) / item.size.coerceAtLeast(1)).coerceIn(0f, 1f)
-            val atasLayar = c.y - phi * tinggiHalamanPx(item.index)
+            val atasLayar = c.y - phi * tinggiBarisPx(item.index)
             gulirKe(daftar, item.index, (atasPx - atasLayar).roundToInt())
         }
         withFrameNanos { } // tunggu lebar konten baru terukur
@@ -164,9 +209,10 @@ class Kamera(private val ukuran: List<Pair<Float, Float>>, zoomAwal: Float = 1f)
     /** Gulir agar [kotak] di [halaman] tampil di sepertiga atas layar. */
     suspend fun tunjukkan(daftar: LazyListState, halaman: Int, kotak: Kotak) {
         val sasaran = tinggiViewport * 0.3f
-        gulirKe(daftar, halaman, (atasPx + kotak.y0 * tinggiHalamanPx(halaman) - sasaran).roundToInt())
+        val b = tata.baris(halaman)
+        gulirKe(daftar, b, (atasPx + kotak.y0 * tinggiBarisPx(b) - sasaran).roundToInt())
         if (zoom > 1.01f) {
-            val x = (kiriPx + kotak.x0 * lebarHalamanPx() - lebarViewport * 0.15f).roundToInt()
+            val x = (kiriPx + kiriHalamanPx(halaman) + kotak.x0 * lebarHalamanPx(halaman) - lebarViewport * 0.15f).roundToInt()
             withFrameNanos { }
             geserX.scrollTo(x.coerceIn(0, geserX.maxValue))
         }
@@ -174,25 +220,32 @@ class Kamera(private val ukuran: List<Pair<Float, Float>>, zoomAwal: Float = 1f)
 
     /** Lompat ke [halaman]; [fy] = posisi vertikal tujuan (pecahan), -1 = awal halaman. */
     suspend fun lompat(daftar: LazyListState, halaman: Int, fy: Float = -1f) {
-        val i = halaman.coerceIn(0, maxOf(0, ukuran.size - 1))
-        gulirKe(daftar, i, if (fy <= 0f) 0 else (fy * tinggiHalamanPx(i)).roundToInt())
+        val b = tata.baris(halaman.coerceIn(0, maxOf(0, tata.jumlah - 1)))
+        gulirKe(daftar, b, if (fy <= 0f) 0 else (fy * tinggiBarisPx(b)).roundToInt())
     }
+
+    /** Halaman pertama di baris teratas layar. */
+    fun halamanAtas(daftar: LazyListState): Int = tata.halaman(daftar.firstVisibleItemIndex).first
 
     /** Posisi baca sekarang: halaman teratas + pecahan tingginya yang sudah lewat. */
     fun posisi(daftar: LazyListState): Pair<Int, Float> {
-        val i = daftar.firstVisibleItemIndex
-        val tinggi = daftar.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }?.size ?: return i to 0f
-        return i to (daftar.firstVisibleItemScrollOffset.toFloat() / tinggi.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val b = daftar.firstVisibleItemIndex
+        val h = tata.halaman(b).first
+        val tinggi = daftar.layoutInfo.visibleItemsInfo.firstOrNull { it.index == b }?.size ?: return h to 0f
+        return h to (daftar.firstVisibleItemScrollOffset.toFloat() / tinggi.coerceAtLeast(1)).coerceIn(0f, 1f)
     }
 
     /** Titik layar → halaman + pecahan; null bila di luar halaman. */
     fun titik(daftar: LazyListState, posisi: Offset): TitikHalaman? {
         val item = daftar.layoutInfo.visibleItemsInfo
             .firstOrNull { posisi.y >= it.offset + atasPx && posisi.y < it.offset + atasPx + it.size } ?: return null
-        val kiri = kiriPx - geserX.value
-        val fx = (posisi.x - kiri) / lebarHalamanPx()
-        if (fx < 0f || fx > 1f) return null
-        return TitikHalaman(item.index, fx, ((posisi.y - item.offset - atasPx) / item.size).coerceIn(0f, 1f))
+        val xBaris = posisi.x - (kiriPx - geserX.value)
+        val fy = ((posisi.y - item.offset - atasPx) / item.size).coerceIn(0f, 1f)
+        for (h in tata.halaman(item.index)) {
+            val fx = (xBaris - kiriHalamanPx(h)) / lebarHalamanPx(h)
+            if (fx in 0f..1f) return TitikHalaman(h, fx, fy)
+        }
+        return null
     }
 
     private suspend fun gulirKe(daftar: LazyListState, indeks: Int, geser: Int) {
@@ -233,9 +286,6 @@ fun DaftarHalaman(
     }
     val saring = remember(warna) { saringWarna(warna) }
     val ubin = remember { mutableStateMapOf<Int, Ubin>() }
-    val warnaCari = Lark.warna.aksen.copy(alpha = 0.35f)
-    val warnaCariAktif = Color(0xFFFF8A00).copy(alpha = 0.55f)
-    val warnaPilihan = Color(0xFF3D7BFF).copy(alpha = 0.32f)
 
     BoxWithConstraints(
         Modifier
@@ -307,14 +357,15 @@ fun DaftarHalaman(
                 )
             },
     ) {
+        val tata = kamera.tata
         val lebarDasarPx = with(kepadatan) { (maxWidth - 24.dp).toPx() }
         kamera.lebarViewport = constraints.maxWidth
         kamera.tinggiViewport = constraints.maxHeight
         kamera.atasPx = with(kepadatan) { atas.roundToPx() }
         kamera.kiriPx = with(kepadatan) { 12.dp.roundToPx() }
+        kamera.celahPx = with(kepadatan) { CELAH_HALAMAN.toPx() }
         kamera.lebarDasarPx = lebarDasarPx
-        val lebarRender = lebarDasarPx.roundToInt()
-        val lebarHalaman = with(kepadatan) { (lebarDasarPx * kamera.zoom).toDp() }
+        val lebarBaris = with(kepadatan) { (lebarDasarPx * kamera.zoom).toDp() }
 
         // Ubin tajam untuk halaman yang terlihat, setelah zoom/gulir diam sebentar.
         LaunchedEffect(kamera, siap) {
@@ -326,21 +377,24 @@ fun DaftarHalaman(
                     return@collectLatest
                 }
                 delay(140)
-                val lebarHal = (kamera.lebarDasarPx * zoom).roundToInt()
-                val kiri = kamera.kiriPx - geser
-                for ((i, offset, tinggiHal) in terlihat) {
-                    val atasHal = offset + kamera.atasPx
-                    val x0 = max(0, -kiri)
-                    val x1 = min(lebarHal, kamera.lebarViewport - kiri)
-                    val y0 = max(0, -atasHal)
-                    val y1 = min(tinggiHal, kamera.tinggiViewport - atasHal)
-                    if (x1 <= x0 || y1 <= y0) continue
-                    val lama = ubin[i]
-                    if (lama != null && lama.zoom == zoom && lama.x <= x0 && lama.y <= y0 && lama.x + lama.w >= x1 && lama.y + lama.h >= y1) continue
-                    val gambar = st.renderUbin(i, lebarHal, tinggiHal, x0, y0, x1 - x0, y1 - y0) ?: continue
-                    ubin[i] = Ubin(gambar.asImageBitmap(), zoom, x0, y0, x1 - x0, y1 - y0)
+                val indeksTerlihat = HashSet<Int>()
+                for ((b, offset, tinggiBaris) in terlihat) {
+                    for (i in tata.halaman(b)) {
+                        indeksTerlihat += i
+                        val lebarHal = kamera.lebarHalamanPx(i).roundToInt()
+                        val kiri = (kamera.kiriPx - geser + kamera.kiriHalamanPx(i)).roundToInt()
+                        val atasHal = offset + kamera.atasPx
+                        val x0 = max(0, -kiri)
+                        val x1 = min(lebarHal, kamera.lebarViewport - kiri)
+                        val y0 = max(0, -atasHal)
+                        val y1 = min(tinggiBaris, kamera.tinggiViewport - atasHal)
+                        if (x1 <= x0 || y1 <= y0) continue
+                        val lama = ubin[i]
+                        if (lama != null && lama.zoom == zoom && lama.x <= x0 && lama.y <= y0 && lama.x + lama.w >= x1 && lama.y + lama.h >= y1) continue
+                        val gambar = st.renderUbin(i, lebarHal, tinggiBaris, x0, y0, x1 - x0, y1 - y0) ?: continue
+                        ubin[i] = Ubin(gambar.asImageBitmap(), zoom, x0, y0, x1 - x0, y1 - y0)
+                    }
                 }
-                val indeksTerlihat = terlihat.map { it.first }.toSet()
                 ubin.keys.filter { it !in indeksTerlihat }.forEach { ubin.remove(it) }
             }
         }
@@ -366,38 +420,16 @@ fun DaftarHalaman(
                 modifier = Modifier
                     .fillMaxHeight()
                     .horizontalScroll(kamera.geserX, enabled = pilihan == null)
-                    .width(lebarHalaman + 24.dp),
+                    .width(lebarBaris + 24.dp),
             ) {
-                items(siap.jumlah, key = { it }) { i ->
-                    val (l, t) = siap.ukuran.getOrElse(i) { 612f to 792f }
-                    val gambar by produceState<ImageBitmap?>(null, i, lebarRender) {
-                        value = st.render(i, lebarRender)?.asImageBitmap()
-                    }
-                    val sorotan = sorotanCari[i]
-                    val pilih = pilihan?.kotak?.get(i)
-                    Box(
-                        Modifier
-                            .width(lebarHalaman)
-                            .aspectRatio((l / t).coerceIn(0.1f, 10f))
-                            .shadow(10.dp, RoundedCornerShape(2.dp))
-                            .background(kertas)
-                            .drawWithContent {
-                                drawContent()
-                                sorotan?.forEach { (k, aktif) -> gambarKotak(k, if (aktif) warnaCariAktif else warnaCari) }
-                                pilih?.forEach { gambarKotak(it, warnaPilihan) }
-                            },
-                    ) {
-                        gambar?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, colorFilter = saring, modifier = Modifier.fillMaxSize()) }
-                        ubin[i]?.takeIf { it.zoom == kamera.zoom }?.let { u ->
-                            Image(
-                                u.gambar,
-                                contentDescription = null,
-                                contentScale = ContentScale.FillBounds,
-                                colorFilter = saring,
-                                modifier = Modifier
-                                    .offset { IntOffset(u.x, u.y) }
-                                    .size(with(kepadatan) { u.w.toDp() }, with(kepadatan) { u.h.toDp() }),
-                            )
+                items(tata.jumlahBaris, key = { it }) { b ->
+                    val tinggiBaris = with(kepadatan) { kamera.tinggiBarisPx(b).toDp() }
+                    Box(Modifier.width(lebarBaris).height(tinggiBaris)) {
+                        for (i in tata.halaman(b)) {
+                            val kiri = with(kepadatan) { kamera.kiriHalamanPx(i).toDp() }
+                            Box(Modifier.offset(x = kiri).width(with(kepadatan) { kamera.lebarHalamanPx(i).toDp() }).fillMaxHeight()) {
+                                SatuHalaman(st, i, (lebarDasarPx * kamera.lebarHalamanPx(i) / kamera.lebarBarisPx()).roundToInt(), kertas, saring, sorotanCari[i], pilihan?.kotak?.get(i), ubin[i]?.takeIf { it.zoom == kamera.zoom })
+                            }
                         }
                     }
                 }
@@ -405,6 +437,52 @@ fun DaftarHalaman(
         }
     }
 }
+
+@Composable
+private fun SatuHalaman(
+    st: PembacaState,
+    i: Int,
+    lebarRender: Int,
+    kertas: Color,
+    saring: ColorFilter?,
+    sorotan: List<Pair<Kotak, Boolean>>?,
+    pilih: List<Kotak>?,
+    ubin: Ubin?,
+) {
+    val kepadatan = LocalDensity.current
+    val warnaCari = Lark.warna.aksen.copy(alpha = 0.35f)
+    val gambar by produceState<ImageBitmap?>(null, i, lebarRender) {
+        value = st.render(i, lebarRender)?.asImageBitmap()
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .shadow(10.dp, RoundedCornerShape(2.dp))
+            .background(kertas)
+            .drawWithContent {
+                drawContent()
+                sorotan?.forEach { (k, aktif) -> gambarKotak(k, if (aktif) WARNA_CARI_AKTIF else warnaCari) }
+                pilih?.forEach { gambarKotak(it, WARNA_PILIHAN) }
+            },
+    ) {
+        gambar?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, colorFilter = saring, modifier = Modifier.fillMaxSize()) }
+        ubin?.let { u ->
+            Image(
+                u.gambar,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = saring,
+                modifier = Modifier
+                    .offset { IntOffset(u.x, u.y) }
+                    .size(with(kepadatan) { u.w.toDp() }, with(kepadatan) { u.h.toDp() }),
+            )
+        }
+    }
+}
+
+private val CELAH_HALAMAN = 12.dp
+private val WARNA_CARI_AKTIF = Color(0xFFFF8A00).copy(alpha = 0.55f)
+private val WARNA_PILIHAN = Color(0xFF3D7BFF).copy(alpha = 0.32f)
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarKotak(k: Kotak, warna: Color) {
     drawRect(
@@ -442,7 +520,8 @@ fun saringWarna(warna: WarnaHalaman): ColorFilter? = when (warna) {
 /** Penggeser halaman di tepi kanan; saat diseret, nomor halaman tampil di sebelahnya. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Penggeser(daftar: LazyListState, jumlah: Int) {
+fun Penggeser(daftar: LazyListState, tata: Tata) {
+    val jumlah = tata.jumlahBaris
     val lingkup = rememberCoroutineScope()
     var seret by remember { mutableStateOf<Float?>(null) }
     val indeks by remember { derivedStateOf { daftar.firstVisibleItemIndex } }
@@ -492,7 +571,7 @@ fun Penggeser(daftar: LazyListState, jumlah: Int) {
                     .background(Lark.warna.kapsul)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
-                Text("${indeks + 1}", style = Huruf.tombol, color = Lark.warna.teks)
+                Text("${tata.halaman(indeks).first + 1}", style = Huruf.tombol, color = Lark.warna.teks)
             }
         }
     }

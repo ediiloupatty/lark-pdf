@@ -132,6 +132,7 @@
     <string name="kembali_ke_halaman">Back to page %1$d</string>
     <string name="buka_tautan">Open link?</string>
     <string name="kunci_rotasi">Lock rotation</string>
+    <string name="dua_halaman">Two pages</string>
     <string name="layar_menyala">Keep screen on</string>
     <string name="info_dokumen">Document info</string>
     <string name="info_judul">Title</string>

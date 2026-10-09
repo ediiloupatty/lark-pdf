@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -132,6 +133,10 @@ fun Pembaca(
     var tautanLuar by remember { mutableStateOf<String?>(null) }
     var kembaliKe by remember { mutableStateOf<Pair<Int, Float>?>(null) }
     var kunciRotasi by remember { mutableStateOf(false) }
+    var duaHalaman by remember { mutableStateOf(true) }
+    // Dua halaman berdampingan di layar lebar (tablet, HP lipat terbuka), bukan HP biasa yang dimiringkan.
+    val konfigurasi = LocalConfiguration.current
+    val layarLebar = konfigurasi.smallestScreenWidthDp >= 600 && konfigurasi.screenWidthDp >= konfigurasi.screenHeightDp * 0.8f
     var aksiLompat by remember { mutableStateOf<(suspend (Int, Float) -> Unit)?>(null) }
 
     // Cari di dokumen
@@ -185,12 +190,26 @@ fun Pembaca(
 
     Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
         if (siap != null) {
-            val daftar = remember(st) { LazyListState(firstVisibleItemIndex = st.halamanAwal.coerceIn(0, maxOf(0, siap.jumlah - 1))) }
-            val kamera = remember(st, siap) { Kamera(siap.ukuran, st.zoomAwal) }
+            val ganda = layarLebar && duaHalaman
+            val tata = remember(siap, ganda) { Tata(siap.ukuran, ganda) }
+            val daftar = remember(st) { LazyListState(firstVisibleItemIndex = tata.baris(st.halamanAwal.coerceIn(0, maxOf(0, siap.jumlah - 1)))) }
+            val kamera = remember(st, tata) { Kamera(tata, st.zoomAwal) }
+            var tataTerpasang by remember(st) { mutableStateOf(tata) }
+            var dipulihkan by remember(st) { mutableStateOf(false) }
+            LaunchedEffect(tata) {
+                // Susunan berganti (layar diputar/dibuka): halaman yang sedang dibaca tetap di atas.
+                if (tataTerpasang !== tata) {
+                    daftar.scrollToItem(tata.baris(st.halamanKini))
+                    tataTerpasang = tata
+                }
+            }
             LaunchedEffect(daftar, kamera) {
                 // Pulihkan posisi di dalam halaman setelah tata letak pertama terukur.
                 withFrameNanos { }
-                if (st.fyAwal > 0.001f) kamera.lompat(daftar, st.halamanAwal, st.fyAwal)
+                if (!dipulihkan) {
+                    dipulihkan = true
+                    if (st.fyAwal > 0.001f) kamera.lompat(daftar, st.halamanAwal, st.fyAwal)
+                }
                 snapshotFlow { Triple(daftar.firstVisibleItemIndex, daftar.firstVisibleItemScrollOffset, kamera.zoom) }
                     .distinctUntilChanged()
                     .collectLatest {
@@ -206,10 +225,11 @@ fun Pembaca(
                 }
             }
             // Tautan halaman teratas disiapkan lebih dulu supaya ketukan langsung terjawab.
-            LaunchedEffect(daftar) {
-                snapshotFlow { daftar.firstVisibleItemIndex }.distinctUntilChanged().collectLatest {
-                    st.halamanKini = it
-                    st.tautan(it)
+            LaunchedEffect(daftar, tata) {
+                snapshotFlow { daftar.firstVisibleItemIndex }.distinctUntilChanged().collectLatest { b ->
+                    val r = tata.halaman(b)
+                    st.halamanKini = r.first
+                    r.forEach { st.tautan(it) }
                 }
             }
 
@@ -227,7 +247,7 @@ fun Pembaca(
                 hasilAktif = -1
                 if (kueriJalan.isEmpty()) return@LaunchedEffect
                 mencari = true
-                val mulai = daftar.firstVisibleItemIndex
+                val mulai = kamera.halamanAtas(daftar)
                 for (i in 0 until siap.jumlah) {
                     st.cari(i, kueriJalan).forEach { hasilCari.add(HasilCari(i, it)) }
                     if (hasilAktif < 0) {
@@ -275,7 +295,7 @@ fun Pembaca(
                         titik == null -> chrome = !chrome
                         else -> lingkup.launch {
                             // Kelonggaran ±8 dp di sekitar kotak tautan, dalam pecahan lebar halaman.
-                            val longgar = 8f * kepadatan / kamera.lebarHalamanPx().coerceAtLeast(1f)
+                            val longgar = 8f * kepadatan / kamera.lebarHalamanPx(titik.halaman).coerceAtLeast(1f)
                             val t = st.tautanDi(titik, longgar)
                             when {
                                 t == null -> chrome = !chrome
@@ -303,7 +323,7 @@ fun Pembaca(
                 onPilihSeret = { targetPilih = it },
             )
             AnimatedVisibility(chrome && siap.jumlah > 3 && pilihan == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
-                Penggeser(daftar, siap.jumlah)
+                Penggeser(daftar, tata)
             }
             AnimatedVisibility(chrome || cariAktif, enter = fadeIn(), exit = fadeOut()) {
                 if (cariAktif) {
@@ -325,7 +345,7 @@ fun Pembaca(
                         },
                     )
                 } else {
-                    val kini by remember { derivedStateOf { daftar.firstVisibleItemIndex + 1 } }
+                    val kini by remember(tata) { derivedStateOf { tata.halaman(daftar.firstVisibleItemIndex).first + 1 } }
                     Kepala(st.nama, "$kini / ${siap.jumlah}", onTutup, onMenu = { menu = true }, onPosisi = { dialogLompat = true })
                 }
             }
@@ -376,6 +396,8 @@ fun Pembaca(
             wadah, st, siap.jumlah, warnaHalaman,
             bertanda = penanda.any { it.halaman == kini },
             kunciRotasi = kunciRotasi,
+            duaHalaman = duaHalaman.takeIf { layarLebar },
+            onDuaHalaman = { duaHalaman = !duaHalaman },
             onCari = {
                 menu = false
                 pilihan = null
@@ -653,6 +675,8 @@ private fun LembarDokumen(
     warna: WarnaHalaman,
     bertanda: Boolean,
     kunciRotasi: Boolean,
+    duaHalaman: Boolean?,
+    onDuaHalaman: () -> Unit,
     onCari: () -> Unit,
     onNavigasi: () -> Unit,
     onLompat: () -> Unit,
@@ -696,6 +720,15 @@ private fun LembarDokumen(
                     nilai = stringResource(if (kunciRotasi) R.string.aktif else R.string.mati),
                     warnaIkon = if (kunciRotasi) Lark.warna.aksen else Lark.warna.teks2,
                 )
+                if (duaHalaman != null) {
+                    BarisIkon(
+                        Ikon.duaHalaman,
+                        stringResource(R.string.dua_halaman),
+                        onClick = onDuaHalaman,
+                        nilai = stringResource(if (duaHalaman) R.string.aktif else R.string.mati),
+                        warnaIkon = if (duaHalaman) Lark.warna.aksen else Lark.warna.teks2,
+                    )
+                }
                 BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = {
                     lingkup.launch { AksiDokumen.bagikan(context, st.uri, st.nama) }
                     onTutup()

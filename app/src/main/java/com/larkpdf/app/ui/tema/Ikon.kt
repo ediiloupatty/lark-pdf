@@ -54,6 +54,11 @@ object Ikon {
     val penandaIsi = isi("penanda_isi", PITA)
     val keHalaman = garis("ke_halaman", KERTAS, "M14 3v5h5", "M8.5 15h6.5M12.5 12.5L15 15l-2.5 2.5")
     val info = garis("info", bulat(12f, 12f, 8.5f), "M12 11v5.5", "M12 7.8v.1", tebal = 2f)
+    val duaHalaman = garis(
+        "dua_halaman",
+        "M3 5.5A1.5 1.5 0 0 1 4.5 4H11v16H4.5A1.5 1.5 0 0 1 3 18.5z",
+        "M13 4h6.5A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z",
+    )
     val kunciRotasi = garis(
         "kunci_rotasi",
         "M20 12a8 8 0 0 1-13.7 5.6M6.3 21v-3.4h3.4",
