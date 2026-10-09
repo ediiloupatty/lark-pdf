@@ -96,7 +96,6 @@ import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.Kotak
-import kotlin.math.max
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -254,16 +253,17 @@ fun Pembaca(
                 }
             }
 
-            // Seret setelah tekan lama memperluas pilihan, satu halaman.
+            // Seret setelah tekan lama memperluas pilihan, boleh sampai halaman lain.
             LaunchedEffect(st) {
                 snapshotFlow { targetPilih }.filterNotNull().collectLatest { t ->
                     val p = pilihan ?: return@collectLatest
-                    if (t.halaman != p.halaman) return@collectLatest
                     val idx = st.karakterDi(t.halaman, t.fx, t.fy)
                     if (idx < 0) return@collectLatest
-                    val (awal, akhir) = if (idx >= p.kataAwal) p.kataAwal to max(idx, p.kataAkhir) else idx to p.kataAkhir
+                    val pos = PosTeks(t.halaman, idx)
+                    val (awal, akhir) = if (pos >= p.jangkarAwal) p.jangkarAwal to maxOf(pos, p.jangkarAkhir) else pos to p.jangkarAkhir
                     if (awal == p.awal && akhir == p.akhir) return@collectLatest
-                    pilihan = p.copy(awal = awal, akhir = akhir, kotak = st.kotakTeks(t.halaman, awal, akhir - awal + 1))
+                    if (akhir.halaman - awal.halaman >= MAKS_HALAMAN_PILIH) return@collectLatest
+                    pilihan = p.copy(awal = awal, akhir = akhir, kotak = st.kotakPilihan(awal, akhir))
                 }
             }
 
@@ -295,7 +295,9 @@ fun Pembaca(
                         while (a > 0 && teks.getOrNull(a - 1)?.isLetterOrDigit() == true) a--
                         while (b < teks.length - 1 && teks.getOrNull(b + 1)?.isLetterOrDigit() == true) b++
                         waktuPilih = SystemClock.uptimeMillis()
-                        pilihan = Pilihan(t.halaman, a, b, a, b, st.kotakTeks(t.halaman, a, b - a + 1))
+                        val awal = PosTeks(t.halaman, a)
+                        val akhir = PosTeks(t.halaman, b)
+                        pilihan = Pilihan(awal, akhir, awal, akhir, mapOf(t.halaman to st.kotakTeks(t.halaman, a, b - a + 1)))
                     }
                 },
                 onPilihSeret = { targetPilih = it },
@@ -344,7 +346,7 @@ fun Pembaca(
                     modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 68.dp),
                     onSalin = {
                         lingkup.launch {
-                            val teks = st.teks(p.halaman, p.awal, p.akhir - p.awal + 1)
+                            val teks = st.teksPilihan(p.awal, p.akhir)
                             context.getSystemService(ClipboardManager::class.java)
                                 ?.setPrimaryClip(ClipData.newPlainText(st.nama, teks))
                             // Android 13+ menampilkan konfirmasinya sendiri.
@@ -733,3 +735,6 @@ fun namaWarna(warna: WarnaHalaman) = when (warna) {
     WarnaHalaman.MALAM -> R.string.warna_malam
     WarnaHalaman.SEPIA -> R.string.warna_sepia
 }
+
+/** Pilihan lintas halaman dibatasi supaya salin tetap cepat. */
+private const val MAKS_HALAMAN_PILIH = 30

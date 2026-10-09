@@ -175,6 +175,20 @@ class PembacaState(
     suspend fun teks(i: Int, awal: Int, jumlah: Int): String =
         dokumen?.let { d -> runCatching { d.teks(i, awal, jumlah) }.getOrNull() } ?: ""
 
+    /** Sorotan pilihan [awal]..[akhir] per halaman. */
+    suspend fun kotakPilihan(awal: PosTeks, akhir: PosTeks): Map<Int, List<Kotak>> =
+        (awal.halaman..akhir.halaman).associateWith { h ->
+            val mulai = if (h == awal.halaman) awal.indeks else 0
+            kotakTeks(h, mulai, if (h == akhir.halaman) akhir.indeks - mulai + 1 else -1)
+        }
+
+    /** Teks pilihan; antarhalaman dipisah baris baru. */
+    suspend fun teksPilihan(awal: PosTeks, akhir: PosTeks): String =
+        (awal.halaman..akhir.halaman).map { h ->
+            val mulai = if (h == awal.halaman) awal.indeks else 0
+            teks(h, mulai, if (h == akhir.halaman) akhir.indeks - mulai + 1 else -1).trimEnd()
+        }.joinToString("\n")
+
     /** Tautan di halaman [i], di-cache: diperiksa setiap kali halaman diketuk. */
     suspend fun tautan(i: Int): List<Tautan> {
         cacheTautan.get(i)?.let { return it }

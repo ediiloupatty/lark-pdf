@@ -331,7 +331,11 @@ JNIEXPORT jfloatArray JNICALL
 Java_com_larkpdf_engine_NativeMesin_kotakTeks(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint awal, jint jumlah) {
     std::vector<float> keluar;
     Dokumen* d = dari(pegangan);
-    if (ambilTeks(d, halaman) != nullptr && awal >= 0 && jumlah > 0) kotakRentang(d, awal, jumlah, keluar, 0, false);
+    // jumlah < 0 = sampai akhir halaman (pilihan lintas halaman).
+    if (ambilTeks(d, halaman) != nullptr && awal >= 0 && jumlah != 0) {
+        const int total = FPDFText_CountChars(d->teks);
+        if (awal < total) kotakRentang(d, awal, jumlah < 0 ? total - awal : std::min(jumlah, total - awal), keluar, 0, false);
+    }
     return keJava(env, keluar);
 }
 

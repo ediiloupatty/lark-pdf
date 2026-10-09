@@ -174,6 +174,7 @@ class Dokumen internal constructor(
     /** Indeks karakter di titik ([fx], [fy]) pecahan halaman, atau -1. */
     suspend fun karakterDi(halaman: Int, fx: Float, fy: Float): Int = engine.pakai { it.karakterDi(id, halaman, fx, fy) }
 
+    /** Kotak teks rentang; [jumlah] < 0 = sampai akhir halaman. */
     suspend fun kotakTeks(halaman: Int, awal: Int, jumlah: Int): List<Kotak> =
         Kotak.dariRata(engine.pakai { it.kotakTeks(id, halaman, awal, jumlah) } ?: FloatArray(0))
 

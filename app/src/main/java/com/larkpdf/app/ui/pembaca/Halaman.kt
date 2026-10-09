@@ -74,6 +74,7 @@ import com.larkpdf.app.data.WarnaHalaman
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Kotak
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -88,8 +89,16 @@ data class TitikHalaman(val halaman: Int, val fx: Float, val fy: Float)
 
 data class HasilCari(val halaman: Int, val kotak: List<Kotak>)
 
-/** Teks terpilih di satu halaman. [kataAwal]..[kataAkhir] = kata pertama yang ditekan lama (jangkar). */
-data class Pilihan(val halaman: Int, val awal: Int, val akhir: Int, val kataAwal: Int, val kataAkhir: Int, val kotak: List<Kotak>)
+/** Satu karakter di dokumen, urut halaman lalu indeks. */
+data class PosTeks(val halaman: Int, val indeks: Int) : Comparable<PosTeks> {
+    override fun compareTo(other: PosTeks) = compareValuesBy(this, other, { it.halaman }, { it.indeks })
+}
+
+/**
+ * Teks terpilih [awal]..[akhir] (inklusif), boleh lintas halaman. [jangkarAwal]..[jangkarAkhir] =
+ * kata pertama yang ditekan lama; [kotak] = sorotan per halaman.
+ */
+data class Pilihan(val awal: PosTeks, val akhir: PosTeks, val jangkarAwal: PosTeks, val jangkarAkhir: PosTeks, val kotak: Map<Int, List<Kotak>>)
 
 private class Ubin(val gambar: ImageBitmap, val zoom: Float, val x: Int, val y: Int, val w: Int, val h: Int)
 
@@ -259,12 +268,42 @@ fun DaftarHalaman(
                 )
             }
             .pointerInput(kamera) {
+                // Jari di dekat tepi atas/bawah saat memilih = daftar bergulir sendiri, jadi pilihan bisa lintas halaman.
+                var jari: Offset? = null
+                var gulir: Job? = null
+                val tepi = 88.dp.toPx()
+                val lajuMaks = 22.dp.toPx()
+                fun selesai() {
+                    jari = null
+                    gulir?.cancel()
+                }
                 detectDragGesturesAfterLongPress(
-                    onDragStart = { posisi -> kamera.titik(daftar, posisi)?.let(pilihMulai) },
+                    onDragStart = { posisi ->
+                        kamera.titik(daftar, posisi)?.let(pilihMulai)
+                        jari = posisi
+                        gulir?.cancel()
+                        gulir = lingkup.launch {
+                            while (true) {
+                                withFrameNanos { }
+                                val j = jari ?: break
+                                val atasZona = kamera.atasPx.toFloat()
+                                val bawahZona = kamera.tinggiViewport - tepi
+                                val laju = when {
+                                    j.y < atasZona -> -lajuMaks * ((atasZona - j.y) / atasZona).coerceIn(0.2f, 1f)
+                                    j.y > bawahZona -> lajuMaks * ((j.y - bawahZona) / tepi).coerceIn(0.2f, 1f)
+                                    else -> 0f
+                                }
+                                if (laju != 0f && daftar.scrollBy(laju) != 0f) kamera.titik(daftar, j)?.let(pilihSeret)
+                            }
+                        }
+                    },
                     onDrag = { perubahan, _ ->
                         perubahan.consume()
+                        jari = perubahan.position
                         kamera.titik(daftar, perubahan.position)?.let(pilihSeret)
                     },
+                    onDragEnd = { selesai() },
+                    onDragCancel = { selesai() },
                 )
             },
     ) {
@@ -335,7 +374,7 @@ fun DaftarHalaman(
                         value = st.render(i, lebarRender)?.asImageBitmap()
                     }
                     val sorotan = sorotanCari[i]
-                    val pilih = pilihan?.takeIf { it.halaman == i }?.kotak
+                    val pilih = pilihan?.kotak?.get(i)
                     Box(
                         Modifier
                             .width(lebarHalaman)
