@@ -21,6 +21,9 @@
 #include <unistd.h>
 
 #include "fpdf_doc.h"
+#include "fpdf_edit.h"
+#include "fpdf_ppo.h"
+#include "fpdf_save.h"
 #include "fpdf_text.h"
 #include "fpdfview.h"
 
@@ -32,6 +35,8 @@ namespace {
 constexpr jint GALAT_TAK_BISA_DICARI = 100;  // deskriptor bukan berkas biasa (mis. pipa)
 constexpr jint GALAT_KANVAS = 102;           // ukuran kanvas tak masuk akal
 constexpr jint GALAT_HALAMAN = FPDF_ERR_PAGE;
+constexpr jint GALAT_SIMPAN = 104;           // PDF baru gagal dibuat/ditulis
+constexpr jint GALAT_FORMAT_GAMBAR = 105;    // gambar bukan JPEG yang terbaca
 
 struct Dokumen {
     int fd = -1;
@@ -124,6 +129,55 @@ int bacaBlok(void* param, unsigned long posisi, unsigned char* buf, unsigned lon
 
 Dokumen* dari(jlong pegangan) {
     return reinterpret_cast<Dokumen*>(pegangan);
+}
+
+// Penulis PDF keluaran ke fd milik pemanggil (tak ditutup di sini).
+struct Penulis : FPDF_FILEWRITE {
+    int fd = -1;
+    bool gagal = false;
+};
+
+int tulisBlok(FPDF_FILEWRITE* self, const void* data, unsigned long ukuran) {
+    auto* p = static_cast<Penulis*>(self);
+    const auto* b = static_cast<const unsigned char*>(data);
+    unsigned long tertulis = 0;
+    while (tertulis < ukuran) {
+        const ssize_t n = write(p->fd, b + tertulis, ukuran - tertulis);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            LOGW("write gagal: errno %d", errno);
+            p->gagal = true;
+            return 0;
+        }
+        tertulis += static_cast<unsigned long>(n);
+    }
+    return 1;
+}
+
+bool simpanKe(FPDF_DOCUMENT doc, int fd) {
+    Penulis p;
+    p.version = 1;
+    p.WriteBlock = tulisBlok;
+    p.fd = fd;
+    return FPDF_SaveAsCopy(doc, &p, FPDF_NO_INCREMENTAL) && !p.gagal;
+}
+
+// Berkas masukan (mis. JPEG) yang dibaca lewat fd milik pemanggil.
+struct Masukan {
+    int fd = -1;
+    FPDF_FILEACCESS akses{};
+};
+
+int bacaMasukan(void* param, unsigned long posisi, unsigned char* buf, unsigned long ukuran) {
+    auto* m = static_cast<Masukan*>(param);
+    unsigned long terbaca = 0;
+    while (terbaca < ukuran) {
+        const ssize_t n = pread64(m->fd, buf + terbaca, ukuran - terbaca, static_cast<off64_t>(posisi + terbaca));
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return 0;
+        terbaca += static_cast<unsigned long>(n);
+    }
+    return 1;
 }
 
 // UTF-16LE dari PDFium (panjang dalam bita, termasuk NUL) → jstring.
@@ -482,6 +536,110 @@ Java_com_larkpdf_engine_NativeMesin_info(JNIEnv* env, jclass, jlong pegangan) {
     FPDF_GetFileVersion(doc, &versi);
     baris.push_back(std::to_string(versi));
     return keArray(env, baris);
+}
+
+// PDF baru dari halaman dokumen-dokumen terbuka, ditulis ke fdKeluar.
+// daftar = [indeksSumber, halaman, putar (kelipatan 90 derajat searah jarum jam)] berulang.
+// Halaman berurutan dari sumber yang sama diimpor sekaligus supaya sumber daya
+// bersama (huruf, gambar) tak tergandakan. Mengembalikan jumlah halaman, atau galat negatif.
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_susun(JNIEnv* env, jclass, jlongArray sumber, jintArray daftar, jint fdKeluar) {
+    const jsize nSumber = env->GetArrayLength(sumber);
+    const jsize n = env->GetArrayLength(daftar);
+    if (nSumber <= 0 || n <= 0 || n % 3 != 0) return -GALAT_HALAMAN;
+    std::vector<jlong> pegangan(static_cast<size_t>(nSumber));
+    env->GetLongArrayRegion(sumber, 0, nSumber, pegangan.data());
+    std::vector<jint> d(static_cast<size_t>(n));
+    env->GetIntArrayRegion(daftar, 0, n, d.data());
+
+    FPDF_DOCUMENT baru = FPDF_CreateNewDocument();
+    if (baru == nullptr) return -GALAT_SIMPAN;
+    int posisi = 0;
+    jint hasil = 0;
+    for (jsize i = 0; i < n && hasil == 0;) {
+        const jint s = d[i];
+        if (s < 0 || s >= nSumber) {
+            hasil = -GALAT_HALAMAN;
+            break;
+        }
+        FPDF_DOCUMENT asal = dari(pegangan[s])->doc;
+        const int jumlahAsal = FPDF_GetPageCount(asal);
+        std::vector<int> halaman;
+        jsize j = i;
+        while (j < n && d[j] == s) {
+            if (d[j + 1] < 0 || d[j + 1] >= jumlahAsal) {
+                hasil = -GALAT_HALAMAN;
+                break;
+            }
+            halaman.push_back(d[j + 1]);
+            j += 3;
+        }
+        if (hasil != 0) break;
+        if (!FPDF_ImportPagesByIndex(baru, asal, halaman.data(), static_cast<unsigned long>(halaman.size()), posisi)) {
+            hasil = -GALAT_SIMPAN;
+            break;
+        }
+        for (size_t k = 0; k < halaman.size(); ++k) {
+            const int putar = ((d[i + static_cast<jsize>(k) * 3 + 2] % 4) + 4) % 4;
+            if (putar == 0) continue;
+            FPDF_PAGE page = FPDF_LoadPage(baru, posisi + static_cast<int>(k));
+            if (page == nullptr) continue;
+            FPDFPage_SetRotation(page, (FPDFPage_GetRotation(page) + putar) % 4);
+            FPDF_ClosePage(page);
+        }
+        posisi += static_cast<int>(halaman.size());
+        i = j;
+    }
+    if (hasil == 0) {
+        FPDF_CopyViewerPreferences(baru, dari(pegangan[0])->doc);
+        hasil = simpanKe(baru, fdKeluar) ? posisi : -GALAT_SIMPAN;
+    }
+    FPDF_CloseDocument(baru);
+    return hasil;
+}
+
+// PDF baru dari gambar JPEG (satu gambar = satu halaman, memenuhi halaman).
+// ukuran = [lebarPt, tinggiPt] per gambar. JPEG disalin apa adanya (tanpa kompres ulang).
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_dariGambar(JNIEnv* env, jclass, jintArray fdGambar, jfloatArray ukuran, jint fdKeluar) {
+    const jsize n = env->GetArrayLength(fdGambar);
+    if (n <= 0 || env->GetArrayLength(ukuran) != n * 2) return -GALAT_HALAMAN;
+    std::vector<jint> fd(static_cast<size_t>(n));
+    env->GetIntArrayRegion(fdGambar, 0, n, fd.data());
+    std::vector<jfloat> u(static_cast<size_t>(n) * 2);
+    env->GetFloatArrayRegion(ukuran, 0, n * 2, u.data());
+
+    FPDF_DOCUMENT baru = FPDF_CreateNewDocument();
+    if (baru == nullptr) return -GALAT_SIMPAN;
+    jint hasil = 0;
+    for (jsize k = 0; k < n && hasil == 0; ++k) {
+        const double lebar = u[k * 2];
+        const double tinggi = u[k * 2 + 1];
+        struct stat st {};
+        if (lebar < 1 || tinggi < 1 || lebar > 14400 || tinggi > 14400 || fstat(fd[k], &st) != 0 || st.st_size <= 0) {
+            hasil = -GALAT_HALAMAN;
+            break;
+        }
+        Masukan m;
+        m.fd = fd[k];
+        m.akses.m_FileLen = static_cast<unsigned long>(st.st_size);
+        m.akses.m_GetBlock = bacaMasukan;
+        m.akses.m_Param = &m;
+        FPDF_PAGE page = FPDFPage_New(baru, k, lebar, tinggi);
+        FPDF_PAGEOBJECT gambar = page != nullptr ? FPDFPageObj_NewImageObj(baru) : nullptr;
+        if (gambar == nullptr || !FPDFImageObj_LoadJpegFileInline(&page, 1, gambar, &m.akses)) {
+            if (gambar != nullptr) FPDFPageObj_Destroy(gambar);
+            hasil = -GALAT_FORMAT_GAMBAR;
+        } else {
+            FPDFImageObj_SetMatrix(gambar, lebar, 0, 0, tinggi, 0, 0);
+            FPDFPage_InsertObject(page, gambar);
+            if (!FPDFPage_GenerateContent(page)) hasil = -GALAT_SIMPAN;
+        }
+        if (page != nullptr) FPDF_ClosePage(page);
+    }
+    if (hasil == 0) hasil = simpanKe(baru, fdKeluar) ? n : -GALAT_SIMPAN;
+    FPDF_CloseDocument(baru);
+    return hasil;
 }
 
 }  // extern "C"

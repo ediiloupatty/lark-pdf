@@ -59,6 +59,11 @@ object Ikon {
         "M3 5.5A1.5 1.5 0 0 1 4.5 4H11v16H4.5A1.5 1.5 0 0 1 3 18.5z",
         "M13 4h6.5A1.5 1.5 0 0 1 21 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z",
     )
+    val seret = garis("seret", "M5 9h14M5 15h14", tebal = 2f)
+    val putar = garis("putar", "M20 11a8 8 0 1 0-2.3 5.7", "M20 5v6h-6")
+    val hapus = garis("hapus", "M4 7h16", "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12", "M10 11v6M14 11v6")
+    val ekstrak = garis("ekstrak", "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4", "M14 3v5h5v3", "M15 17h6M18 14l3 3-3 3")
+    val tambah = garis("tambah", "M12 5v14M5 12h14", tebal = 2f)
     val kunciRotasi = garis(
         "kunci_rotasi",
         "M20 12a8 8 0 0 1-13.7 5.6M6.3 21v-3.4h3.4",

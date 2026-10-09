@@ -113,6 +113,7 @@ fun Pembaca(
     onTutup: () -> Unit,
     kueriAwal: String? = null,
     halamanAwal: Int? = null,
+    onAturHalaman: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lingkup = rememberCoroutineScope()
@@ -400,6 +401,12 @@ fun Pembaca(
             bertanda = penanda.any { it.halaman == kini },
             kunciRotasi = kunciRotasi,
             duaHalaman = duaHalaman.takeIf { layarLebar },
+            onAturHalaman = onAturHalaman?.let { aksi ->
+                {
+                    menu = false
+                    aksi()
+                }
+            },
             onDuaHalaman = { duaHalaman = !duaHalaman },
             onCari = {
                 menu = false
@@ -681,6 +688,7 @@ private fun LembarDokumen(
     kunciRotasi: Boolean,
     duaHalaman: Boolean?,
     onDuaHalaman: () -> Unit,
+    onAturHalaman: (() -> Unit)?,
     onCari: () -> Unit,
     onNavigasi: () -> Unit,
     onLompat: () -> Unit,
@@ -733,6 +741,7 @@ private fun LembarDokumen(
                         warnaIkon = if (duaHalaman) Lark.warna.aksen else Lark.warna.teks2,
                     )
                 }
+                if (onAturHalaman != null) BarisIkon(Ikon.aturHalaman, stringResource(R.string.alat_atur_halaman), onClick = onAturHalaman)
                 BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = {
                     lingkup.launch { AksiDokumen.bagikan(context, st.uri, st.nama) }
                     onTutup()

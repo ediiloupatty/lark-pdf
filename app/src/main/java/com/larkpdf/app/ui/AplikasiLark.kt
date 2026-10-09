@@ -2,7 +2,9 @@ package com.larkpdf.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -18,12 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +38,12 @@ import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.HasilDokumen
 import com.larkpdf.app.data.Pindaian
 import com.larkpdf.app.ui.alat.Alat
+import com.larkpdf.app.ui.alat.AturHalaman
+import com.larkpdf.app.ui.alat.Gabung
+import com.larkpdf.app.ui.alat.LapisanSibuk
+import com.larkpdf.app.ui.alat.Pisah
+import com.larkpdf.app.ui.alat.capWaktu
+import com.larkpdf.app.ui.alat.pesanGalat
 import com.larkpdf.app.ui.beranda.Beranda
 import com.larkpdf.app.ui.beranda.Favorit
 import com.larkpdf.app.ui.beranda.FolderLayar
@@ -43,11 +53,12 @@ import com.larkpdf.app.ui.pembaca.Pembaca
 import com.larkpdf.app.ui.setelan.Lisensi
 import com.larkpdf.app.ui.setelan.Setelan
 import com.larkpdf.app.ui.tema.Lark
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI }
+private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR }
 
 /** Akar app: layar utama (tab) atau Pembaca. */
 @Composable
@@ -60,6 +71,9 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     var sumberPaksa by rememberSaveable { mutableStateOf<String?>(null) }
     var kueriAwal by rememberSaveable { mutableStateOf<String?>(null) }
     var halamanAwal by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Masukan layar alat (Pisah/Atur halaman: satu PDF; Gabung: beberapa).
+    var alatUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var gabungUri by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
 
     fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null) {
         if (simpanIzin) {
@@ -94,12 +108,30 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         buka(Uri.parse(h.uri), simpanIzin = false, sumber = h.sumber, kueri = kueri.takeIf { halaman != null }, halaman = halaman)
     }
     LaunchedEffect(Unit) { wadah.semuaPdf.muat() }
+    val labelLark = stringResource(R.string.sumber_lark)
+    // PDF baru dari alat: langsung dibuka; kembali dari situ = ke tab Alat.
+    val bukaHasilAlat: (Uri) -> Unit = { u ->
+        sub = null
+        lingkup.launch { wadah.semuaPdf.muat() }
+        buka(u, simpanIzin = false, sumber = labelLark)
+    }
 
     // Tanpa transisi: PDF langsung tampil begitu diketuk (permintaan user 9 Okt).
     Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
         val uri = dibuka
         if (uri != null) {
-            Pembaca(wadah, uri, sumberPaksa, onTutup = { dibuka = null }, kueriAwal = kueriAwal, halamanAwal = halamanAwal)
+            Pembaca(
+                wadah, uri, sumberPaksa,
+                onTutup = { dibuka = null },
+                kueriAwal = kueriAwal,
+                halamanAwal = halamanAwal,
+                onAturHalaman = {
+                    dibuka = null
+                    alatUri = uri
+                    tab = Tab.ALAT
+                    sub = Sub.ATUR
+                },
+            )
         } else {
             LayarUtama(
                 wadah = wadah,
@@ -113,6 +145,14 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 onBuka = bukaEntri,
                 onBukaPdf = bukaBerkasPdf,
                 onBukaHasil = bukaHasil,
+                alatUri = alatUri,
+                gabungUri = gabungUri,
+                onAlat = { s, satu, banyak ->
+                    alatUri = satu
+                    gabungUri = ArrayList(banyak)
+                    sub = s
+                },
+                onHasilAlat = bukaHasilAlat,
                 onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
                 onPindai = pindai,
             )
@@ -130,6 +170,10 @@ private fun LayarUtama(
     onBuka: (Entri) -> Unit,
     onBukaPdf: (BerkasPdf) -> Unit,
     onBukaHasil: (HasilDokumen, String, Int?) -> Unit,
+    alatUri: String?,
+    gabungUri: List<String>,
+    onAlat: (Sub, String?, List<String>) -> Unit,
+    onHasilAlat: (Uri) -> Unit,
     onBukaBerkas: () -> Unit,
     onPindai: () -> Unit,
 ) {
@@ -137,6 +181,32 @@ private fun LayarUtama(
     var folderNama by rememberSaveable { mutableStateOf("") }
     val navBawah = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val ruangBawah = PaddingValues(bottom = navBawah + 22.dp + 64.dp + 16.dp)
+    val context = LocalContext.current
+    val sumberDaya = LocalResources.current
+    val lingkup = rememberCoroutineScope()
+    var membuatGambar by remember { mutableStateOf(false) }
+    val pilihGabung = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { hasil ->
+        if (hasil.isNotEmpty()) onAlat(Sub.GABUNG, null, hasil.map { it.toString() })
+    }
+    var sasaranSatu by rememberSaveable { mutableStateOf(Sub.ATUR) }
+    val pilihSatu = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { hasil ->
+        if (hasil != null) onAlat(sasaranSatu, hasil.toString(), emptyList())
+    }
+    val pilihGambar = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAKS_GAMBAR)) { hasil ->
+        if (hasil.isEmpty()) return@rememberLauncherForActivityResult
+        lingkup.launch {
+            membuatGambar = true
+            try {
+                onHasilAlat(wadah.penyusun.dariGambar(hasil, sumberDaya.getString(R.string.nama_gambar, capWaktu())))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, pesanGalat(e), Toast.LENGTH_LONG).show()
+            } finally {
+                membuatGambar = false
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         Crossfade(targetState = sub to tab, animationSpec = tween(180), label = "tab") { (s, t) ->
             when (s) {
@@ -149,6 +219,9 @@ private fun LayarUtama(
                     onSub(Sub.FOLDER_ISI)
                 }, onKembali = { onSub(null) })
                 Sub.FOLDER_ISI -> SemuaPdfLayar(wadah, ruangBawah, folderNama, folderJalur, onBukaPdf, onKembali = { onSub(Sub.FOLDER) })
+                Sub.GABUNG -> Gabung(wadah, ruangBawah, gabungUri, onHasilAlat, onKembali = { onSub(null) })
+                Sub.PISAH -> alatUri?.let { Pisah(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
+                Sub.ATUR -> alatUri?.let { AturHalaman(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 null -> when (t) {
                     Tab.BERANDA -> Beranda(
                         wadah, ruangBawah, onBuka, onBukaBerkas, onPindai,
@@ -156,7 +229,19 @@ private fun LayarUtama(
                         onSemua = { onSub(Sub.SEMUA) },
                         onFolder = { onSub(Sub.FOLDER) },
                     )
-                    Tab.ALAT -> Alat(ruangBawah, onPindai)
+                    Tab.ALAT -> Alat(
+                        ruangBawah, onPindai,
+                        onGambar = { pilihGambar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        onGabung = { pilihGabung.launch(arrayOf("application/pdf")) },
+                        onPisah = {
+                            sasaranSatu = Sub.PISAH
+                            pilihSatu.launch(arrayOf("application/pdf"))
+                        },
+                        onAturHalaman = {
+                            sasaranSatu = Sub.ATUR
+                            pilihSatu.launch(arrayOf("application/pdf"))
+                        },
+                    )
                     Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })
                 }
@@ -167,5 +252,9 @@ private fun LayarUtama(
             onPilih = onTab,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 22.dp),
         )
+        if (membuatGambar) LapisanSibuk()
     }
 }
+
+/** Batas pemilih foto sistem untuk Gambar ke PDF. */
+private const val MAKS_GAMBAR = 100

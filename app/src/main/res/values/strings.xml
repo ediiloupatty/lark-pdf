@@ -147,4 +147,32 @@
     <string name="info_versi">PDF version</string>
     <string name="info_ukuran">File size</string>
     <string name="info_ukuran_halaman">Page size</string>
+
+    <!-- Alat: gabung, pisah, atur halaman, gambar ke PDF -->
+    <string name="putar">Rotate</string>
+    <string name="hapus_halaman">Delete</string>
+    <string name="ekstrak">Extract</string>
+    <plurals name="n_dipilih">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="tambah_pdf">Add PDF</string>
+    <string name="pisah_tiap">Every page</string>
+    <string name="pisah_rentang">Page ranges</string>
+    <string name="rentang_petunjuk">e.g. 1–3, 5, 8–10</string>
+    <string name="rentang_salah">Check the page numbers</string>
+    <string name="membuat_pdf">Creating PDF…</string>
+    <string name="gagal_buat">Couldn’t create the PDF</string>
+    <string name="bersandi_buka_dulu">Password-protected. Open it once and tick Remember password.</string>
+    <string name="buang_perubahan">Discard changes?</string>
+    <string name="buang">Discard</string>
+    <plurals name="pdf_disimpan">
+        <item quantity="one">%1$d PDF saved to Download/Lark PDF</item>
+        <item quantity="other">%1$d PDFs saved to Download/Lark PDF</item>
+    </plurals>
+    <string name="nama_gabungan">Merged %1$s</string>
+    <string name="nama_diatur">%1$s (edited)</string>
+    <string name="nama_hlm">%1$s (p. %2$s)</string>
+    <string name="nama_gambar">Images %1$s</string>
+    <string name="sumber_lark" translatable="false">Lark PDF</string>
 </resources>

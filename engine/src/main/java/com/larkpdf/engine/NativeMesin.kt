@@ -55,4 +55,10 @@ internal object NativeMesin {
     @JvmStatic external fun tautan(pegangan: Long, halaman: Int): Array<String>
 
     @JvmStatic external fun info(pegangan: Long): Array<String>
+
+    /** Jumlah halaman PDF baru, atau galat negatif. [daftar] = [indeksSumber, halaman, putar] berulang. */
+    @JvmStatic external fun susun(sumber: LongArray, daftar: IntArray, fdKeluar: Int): Int
+
+    /** Jumlah halaman PDF baru dari JPEG, atau galat negatif. [ukuran] = [lebarPt, tinggiPt] per gambar. */
+    @JvmStatic external fun dariGambar(fdGambar: IntArray, ukuran: FloatArray, fdKeluar: Int): Int
 }

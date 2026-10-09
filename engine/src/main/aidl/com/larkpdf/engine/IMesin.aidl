@@ -42,4 +42,11 @@ interface IMesin {
 
     // Metadata: Title, Author, Subject, Keywords, Creator, Producer, CreationDate, ModDate, versi.
     String[] info(long dok);
+
+    // PDF baru dari halaman dokumen terbuka, ditulis ke keluar. daftar = [indeksSumber, halaman, putar] berulang.
+    // Mengembalikan jumlah halaman, atau galat negatif.
+    int susun(in long[] dok, in int[] daftar, in ParcelFileDescriptor keluar);
+
+    // PDF baru dari gambar JPEG; ukuran = [lebarPt, tinggiPt] per gambar.
+    int dariGambar(in ParcelFileDescriptor[] gambar, in float[] ukuran, in ParcelFileDescriptor keluar);
 }

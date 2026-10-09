@@ -119,6 +119,38 @@ class LarkEngine(
         }
     }
 
+    /**
+     * PDF baru dari halaman [dokumen] terbuka, ditulis ke [keluar]. [halaman] menunjuk
+     * indeks di [dokumen]. Mengembalikan jumlah halaman; melempar [GalatMesin].
+     */
+    suspend fun susun(dokumen: List<Dokumen>, halaman: List<HalamanSusun>, keluar: ParcelFileDescriptor): Int =
+        withContext(Dispatchers.IO) {
+            val daftar = IntArray(halaman.size * 3)
+            halaman.forEachIndexed { i, h ->
+                daftar[i * 3] = h.sumber
+                daftar[i * 3 + 1] = h.halaman
+                daftar[i * 3 + 2] = h.putar
+            }
+            val m = sambung()
+            val hasil = panggil { m.susun(LongArray(dokumen.size) { dokumen[it].id }, daftar, keluar) }
+            if (hasil <= 0) throw GalatMesin(Galat.dari(hasil.toLong()))
+            hasil
+        }
+
+    /** PDF baru dari berkas JPEG [gambar] dengan ukuran halaman [ukuranPt] (poin). */
+    suspend fun dariGambar(gambar: List<ParcelFileDescriptor>, ukuranPt: List<Pair<Float, Float>>, keluar: ParcelFileDescriptor): Int =
+        withContext(Dispatchers.IO) {
+            val ukuran = FloatArray(ukuranPt.size * 2)
+            ukuranPt.forEachIndexed { i, (l, t) ->
+                ukuran[i * 2] = l
+                ukuran[i * 2 + 1] = t
+            }
+            val m = sambung()
+            val hasil = panggil { m.dariGambar(gambar.toTypedArray(), ukuran, keluar) }
+            if (hasil <= 0) throw GalatMesin(Galat.dari(hasil.toLong()))
+            hasil
+        }
+
     override fun close() {
         koneksi?.let { app.unbindService(it) }
         koneksi = null
@@ -134,10 +166,13 @@ class LarkEngine(
     }
 }
 
+/** Satu halaman PDF baru: halaman [halaman] dari sumber ke-[sumber], diputar [putar] × 90° searah jarum jam. */
+data class HalamanSusun(val sumber: Int, val halaman: Int, val putar: Int = 0)
+
 /** Dokumen yang sedang terbuka di proses mesin. */
 class Dokumen internal constructor(
     private val engine: LarkEngine,
-    private val id: Long,
+    internal val id: Long,
     val jumlahHalaman: Int,
 ) {
 

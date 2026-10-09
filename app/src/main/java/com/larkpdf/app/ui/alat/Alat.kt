@@ -24,12 +24,24 @@ private class AlatPdf(val ikon: ImageVector, val judul: Int, val aksi: (() -> Un
 
 /** Semua alat. Yang belum dibuat tampil redup (tahap 2–4), tanpa teks "segera". */
 @Composable
-fun Alat(ruangBawah: PaddingValues, onPindai: () -> Unit) {
+fun Alat(
+    ruangBawah: PaddingValues,
+    onPindai: () -> Unit,
+    onGambar: () -> Unit,
+    onGabung: () -> Unit,
+    onPisah: () -> Unit,
+    onAturHalaman: () -> Unit,
+) {
     val kelompok = listOf(
-        Kelompok(R.string.alat_buat, listOf(AlatPdf(Ikon.pindai, R.string.alat_pindai, onPindai), AlatPdf(Ikon.gambar, R.string.alat_gambar))),
+        Kelompok(R.string.alat_buat, listOf(AlatPdf(Ikon.pindai, R.string.alat_pindai, onPindai), AlatPdf(Ikon.gambar, R.string.alat_gambar, onGambar))),
         Kelompok(
             R.string.alat_atur,
-            listOf(AlatPdf(Ikon.gabung, R.string.alat_gabung), AlatPdf(Ikon.pisah, R.string.alat_pisah), AlatPdf(Ikon.aturHalaman, R.string.alat_atur_halaman), AlatPdf(Ikon.kompres, R.string.alat_kompres)),
+            listOf(
+                AlatPdf(Ikon.gabung, R.string.alat_gabung, onGabung),
+                AlatPdf(Ikon.pisah, R.string.alat_pisah, onPisah),
+                AlatPdf(Ikon.aturHalaman, R.string.alat_atur_halaman, onAturHalaman),
+                AlatPdf(Ikon.kompres, R.string.alat_kompres),
+            ),
         ),
         Kelompok(R.string.alat_lindungi, listOf(AlatPdf(Ikon.gembok, R.string.alat_kunci), AlatPdf(Ikon.redaksi, R.string.alat_redaksi), AlatPdf(Ikon.perisai, R.string.alat_ttd_digital))),
         Kelompok(R.string.alat_ubah, listOf(AlatPdf(Ikon.word, R.string.alat_word), AlatPdf(Ikon.ocr, R.string.alat_ocr), AlatPdf(Ikon.bandingkan, R.string.alat_bandingkan))),

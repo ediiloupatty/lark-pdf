@@ -133,6 +133,24 @@ abstract class MesinService : Service() {
             NativeMesin.info(p)
         }
 
+        override fun susun(dok: LongArray, daftar: IntArray, keluar: ParcelFileDescriptor): Int = synchronized(kunci) {
+            try {
+                val p = LongArray(dok.size) { pegangan(dok[it]) ?: return -Galat.DOKUMEN_TAK_ADA.kode }
+                NativeMesin.susun(p, daftar, keluar.fd)
+            } finally {
+                keluar.close()
+            }
+        }
+
+        override fun dariGambar(gambar: Array<ParcelFileDescriptor>, ukuran: FloatArray, keluar: ParcelFileDescriptor): Int = synchronized(kunci) {
+            try {
+                NativeMesin.dariGambar(IntArray(gambar.size) { gambar[it].fd }, ukuran, keluar.fd)
+            } finally {
+                gambar.forEach { runCatching { it.close() } }
+                keluar.close()
+            }
+        }
+
         override fun tutup(dok: Long) = synchronized(kunci) {
             dokumen.remove(dok)?.let(NativeMesin::tutup)
             Unit

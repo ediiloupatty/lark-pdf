@@ -12,6 +12,8 @@ enum class Galat(val kode: Int) {
     DOKUMEN_TAK_ADA(101),
     KANVAS(102),
     MESIN_MATI(103),
+    SIMPAN(104),
+    FORMAT_GAMBAR(105),
     ;
 
     companion object {

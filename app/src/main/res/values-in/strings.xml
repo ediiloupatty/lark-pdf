@@ -140,4 +140,29 @@
     <string name="info_versi">Versi PDF</string>
     <string name="info_ukuran">Ukuran berkas</string>
     <string name="info_ukuran_halaman">Ukuran halaman</string>
+
+    <!-- Alat: gabung, pisah, atur halaman, gambar ke PDF -->
+    <string name="putar">Putar</string>
+    <string name="hapus_halaman">Hapus</string>
+    <string name="ekstrak">Ekstrak</string>
+    <plurals name="n_dipilih">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+    <string name="tambah_pdf">Tambah PDF</string>
+    <string name="pisah_tiap">Tiap halaman</string>
+    <string name="pisah_rentang">Rentang halaman</string>
+    <string name="rentang_petunjuk">mis. 1–3, 5, 8–10</string>
+    <string name="rentang_salah">Periksa nomor halaman</string>
+    <string name="membuat_pdf">Membuat PDF…</string>
+    <string name="gagal_buat">PDF gagal dibuat</string>
+    <string name="bersandi_buka_dulu">Berpassword. Buka sekali dan centang Ingat password.</string>
+    <string name="buang_perubahan">Buang perubahan?</string>
+    <string name="buang">Buang</string>
+    <plurals name="pdf_disimpan">
+        <item quantity="other">%1$d PDF disimpan di Download/Lark PDF</item>
+    </plurals>
+    <string name="nama_gabungan">Gabungan %1$s</string>
+    <string name="nama_diatur">%1$s (diatur)</string>
+    <string name="nama_hlm">%1$s (hlm %2$s)</string>
+    <string name="nama_gambar">Gambar %1$s</string>
 </resources>
