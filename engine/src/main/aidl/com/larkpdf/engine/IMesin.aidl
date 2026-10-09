@@ -1,0 +1,24 @@
+package com.larkpdf.engine;
+
+import android.os.ParcelFileDescriptor;
+import android.os.SharedMemory;
+
+// Antarmuka proses mesin terisolasi. Nilai negatif = kode galat (lihat Galat.kt).
+interface IMesin {
+    // Membuka PDF dari deskriptor baca-saja. Mengembalikan id dokumen (> 0).
+    long buka(in ParcelFileDescriptor berkas, in byte[] sandi);
+
+    int jumlahHalaman(long dok);
+
+    // [lebar, tinggi] dalam poin PDF, atau null bila halaman tak ada.
+    float[] ukuranHalaman(long dok, int halaman);
+
+    // Ukuran semua halaman sekaligus: [l0, t0, l1, t1, ...] dalam poin PDF.
+    float[] ukuranSemua(long dok);
+
+    // Merender satu ubin halaman ke kanvas (RGBA 8888, baris = lebar * 4).
+    int render(long dok, int halaman, in SharedMemory kanvas, int lebar, int tinggi,
+            int x, int y, int lebarHalaman, int tinggiHalaman, int flags);
+
+    void tutup(long dok);
+}

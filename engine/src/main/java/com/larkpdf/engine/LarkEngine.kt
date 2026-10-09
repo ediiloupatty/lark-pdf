@@ -1,0 +1,181 @@
+package com.larkpdf.engine
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.IBinder
+import android.os.ParcelFileDescriptor
+import android.os.RemoteException
+import android.os.SharedMemory
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.Closeable
+import java.io.File
+import java.util.UUID
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * Klien Lark Engine di proses app. Semua kerja PDF terjadi di proses mesin
+ * terisolasi; app hanya mengirim deskriptor baca-saja dan menerima piksel.
+ *
+ * Tahap ini memakai satu proses mesin; kumpulan 2–3 proses menyusul.
+ */
+class LarkEngine(context: Context) : Closeable {
+    private val app = context.applicationContext
+    private val kunci = Mutex()
+
+    @Volatile private var mesin: IMesin? = null
+    private var koneksi: ServiceConnection? = null
+
+    /** Membuka PDF dari [uri]. Melempar [GalatMesin] (mis. [Galat.SANDI]). */
+    suspend fun buka(uri: Uri, sandi: String? = null): Dokumen = withContext(Dispatchers.IO) {
+        val m = sambung()
+        val bitaSandi = sandi?.encodeToByteArray()
+        try {
+            val pfd = app.contentResolver.openFileDescriptor(uri, "r")
+                ?: throw GalatMesin(Galat.BERKAS)
+            var hasil = pfd.use { panggil { m.buka(it, bitaSandi) } }
+            if (hasil <= 0 && Galat.dari(hasil) in GALAT_COBA_SALINAN) {
+                // Penyedia memberi pipa, atau deskriptornya tak terbaca dari proses
+                // terisolasi: salin ke cache privat lalu buka salinannya.
+                Log.w(TAG, "buka langsung gagal (${Galat.dari(hasil)}), coba lewat salinan")
+                hasil = bukaLewatSalinan(m, uri, bitaSandi)
+            }
+            if (hasil <= 0) {
+                Log.w(TAG, "buka gagal: ${Galat.dari(hasil)} (kode $hasil)")
+                throw GalatMesin(Galat.dari(hasil))
+            }
+            val jumlah = panggil { m.jumlahHalaman(hasil) }
+            if (jumlah < 0) throw GalatMesin(Galat.dari(jumlah.toLong()))
+            Dokumen(this@LarkEngine, hasil, jumlah)
+        } finally {
+            bitaSandi?.fill(0)
+        }
+    }
+
+    private fun bukaLewatSalinan(m: IMesin, uri: Uri, sandi: ByteArray?): Long {
+        val folder = File(app.cacheDir, "masuk").apply { mkdirs() }
+        val salinan = File(folder, UUID.randomUUID().toString())
+        try {
+            val masuk = app.contentResolver.openInputStream(uri) ?: throw GalatMesin(Galat.BERKAS)
+            masuk.use { input -> salinan.outputStream().use { input.copyTo(it) } }
+            return ParcelFileDescriptor.open(salinan, ParcelFileDescriptor.MODE_READ_ONLY).use {
+                panggil { m.buka(it, sandi) }
+            }
+        } finally {
+            // Proses mesin sudah memegang deskriptornya sendiri; berkas boleh dihapus.
+            salinan.delete()
+        }
+    }
+
+    internal suspend fun <T> pakai(blok: (IMesin) -> T): T = withContext(Dispatchers.IO) {
+        val m = sambung()
+        panggil { blok(m) }
+    }
+
+    private inline fun <T> panggil(blok: () -> T): T = try {
+        blok()
+    } catch (e: RemoteException) {
+        // Proses mesin mati (mis. PDF jahat). Sambungan baru dibuat di panggilan berikutnya.
+        mesin = null
+        throw GalatMesin(Galat.MESIN_MATI)
+    }
+
+    private suspend fun sambung(): IMesin = kunci.withLock {
+        mesin?.takeIf { it.asBinder().isBinderAlive } ?: hubungkan().also { mesin = it }
+    }
+
+    private suspend fun hubungkan(): IMesin = suspendCancellableCoroutine { lanjut ->
+        koneksi?.let { app.unbindService(it) }
+        val baru = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                if (lanjut.isActive) lanjut.resume(IMesin.Stub.asInterface(service))
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                mesin = null
+            }
+
+            override fun onBindingDied(name: ComponentName) {
+                mesin = null
+            }
+        }
+        koneksi = baru
+        if (!app.bindService(Intent(app, Mesin1Service::class.java), baru, Context.BIND_AUTO_CREATE)) {
+            koneksi = null
+            lanjut.resumeWithException(GalatMesin(Galat.MESIN_MATI))
+        }
+    }
+
+    override fun close() {
+        koneksi?.let { app.unbindService(it) }
+        koneksi = null
+        mesin = null
+    }
+
+    companion object {
+        /** Gambar anotasi (stabilo, catatan) ikut dirender. Sama dengan FPDF_ANNOT. */
+        const val RENDER_ANOTASI = 0x01
+
+        private const val TAG = "LarkEngine"
+        private val GALAT_COBA_SALINAN = setOf(Galat.TAK_BISA_DICARI, Galat.BERKAS, Galat.FORMAT, Galat.TAK_DIKENAL)
+    }
+}
+
+/** Dokumen yang sedang terbuka di proses mesin. */
+class Dokumen internal constructor(
+    private val engine: LarkEngine,
+    private val id: Long,
+    val jumlahHalaman: Int,
+) {
+
+    /** [lebar, tinggi] halaman dalam poin PDF. */
+    suspend fun ukuranHalaman(halaman: Int): Pair<Float, Float> {
+        val u = engine.pakai { it.ukuranHalaman(id, halaman) } ?: throw GalatMesin(Galat.HALAMAN)
+        return u[0] to u[1]
+    }
+
+    /** Ukuran semua halaman (poin PDF), dalam satu panggilan ke proses mesin. */
+    suspend fun ukuranSemua(): List<Pair<Float, Float>> {
+        val u = engine.pakai { it.ukuranSemua(id) } ?: throw GalatMesin(Galat.DOKUMEN_TAK_ADA)
+        return List(u.size / 2) { u[it * 2] to u[it * 2 + 1] }
+    }
+
+    /** Merender satu halaman utuh selebar [lebarPx] piksel. [ukuranPt] menghemat satu panggilan bila sudah diketahui. */
+    suspend fun render(halaman: Int, lebarPx: Int, ukuranPt: Pair<Float, Float>? = null): Bitmap {
+        val (lebarPt, tinggiPt) = ukuranPt ?: ukuranHalaman(halaman)
+        val (lebar, tinggi) = Ukuran.batasi(lebarPx, Ukuran.tinggiUntukLebar(lebarPt, tinggiPt, lebarPx))
+        return withContext(Dispatchers.IO) {
+            val kanvas = SharedMemory.create("lark-halaman", lebar * tinggi * 4)
+            try {
+                val hasil = engine.pakai {
+                    it.render(id, halaman, kanvas, lebar, tinggi, 0, 0, lebar, tinggi, LarkEngine.RENDER_ANOTASI)
+                }
+                if (hasil != 0) throw GalatMesin(Galat.dari(hasil.toLong()))
+                val piksel = kanvas.mapReadOnly()
+                try {
+                    Bitmap.createBitmap(lebar, tinggi, Bitmap.Config.ARGB_8888).apply {
+                        copyPixelsFromBuffer(piksel)
+                    }
+                } finally {
+                    SharedMemory.unmap(piksel)
+                }
+            } finally {
+                kanvas.close()
+            }
+        }
+    }
+
+    /** Melepas dokumen di proses mesin. Aman dipanggil walau mesin sudah mati. */
+    suspend fun tutup() {
+        runCatching { engine.pakai { it.tutup(id) } }
+    }
+}

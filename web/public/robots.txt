@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://larkon-pdf.ediloupatty.workers.dev/sitemap.xml

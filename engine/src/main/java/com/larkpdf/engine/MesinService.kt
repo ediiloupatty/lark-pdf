@@ -1,0 +1,109 @@
+package com.larkpdf.engine
+
+import android.app.Service
+import android.content.Intent
+import android.os.IBinder
+import android.os.ParcelFileDescriptor
+import android.os.SharedMemory
+import android.util.Log
+
+/**
+ * Proses mesin terisolasi (android:isolatedProcess). PDF jahat yang merusak
+ * PDFium hanya mematikan proses ini, bukan app. Tiga subkelas di bawah = tiga
+ * proses terpisah, karena PDFium tak bisa dipakai paralel dalam satu proses.
+ *
+ * App hanya memegang id dokumen; pegangan native tak pernah keluar dari proses ini.
+ */
+abstract class MesinService : Service() {
+    private val kunci = Any()
+    private val dokumen = HashMap<Long, Long>()
+    private var idBerikut = 1L
+
+    override fun onCreate() {
+        super.onCreate()
+        NativeMesin.mulai()
+    }
+
+    override fun onBind(intent: Intent): IBinder = pengikat
+
+    override fun onDestroy() {
+        synchronized(kunci) {
+            dokumen.values.forEach(NativeMesin::tutup)
+            dokumen.clear()
+        }
+        super.onDestroy()
+    }
+
+    private fun pegangan(dok: Long): Long? = dokumen[dok]
+
+    private val pengikat = object : IMesin.Stub() {
+        override fun buka(berkas: ParcelFileDescriptor, sandi: ByteArray?): Long = synchronized(kunci) {
+            val hasil = NativeMesin.buka(berkas.detachFd(), sandi)
+            sandi?.fill(0)
+            if (hasil <= 0) Log.w("LarkMesin", "buka: ${Galat.dari(hasil)} (kode $hasil)")
+            if (hasil <= 0) {
+                hasil
+            } else {
+                val id = idBerikut++
+                dokumen[id] = hasil
+                id
+            }
+        }
+
+        override fun jumlahHalaman(dok: Long): Int = synchronized(kunci) {
+            val p = pegangan(dok) ?: return -Galat.DOKUMEN_TAK_ADA.kode
+            NativeMesin.jumlahHalaman(p)
+        }
+
+        override fun ukuranHalaman(dok: Long, halaman: Int): FloatArray? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            NativeMesin.ukuranHalaman(p, halaman)
+        }
+
+        override fun ukuranSemua(dok: Long): FloatArray? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            val jumlah = NativeMesin.jumlahHalaman(p)
+            val hasil = FloatArray(jumlah * 2)
+            for (i in 0 until jumlah) {
+                val u = NativeMesin.ukuranHalaman(p, i) ?: floatArrayOf(612f, 792f)
+                hasil[i * 2] = u[0]
+                hasil[i * 2 + 1] = u[1]
+            }
+            hasil
+        }
+
+        override fun render(
+            dok: Long,
+            halaman: Int,
+            kanvas: SharedMemory,
+            lebar: Int,
+            tinggi: Int,
+            x: Int,
+            y: Int,
+            lebarHalaman: Int,
+            tinggiHalaman: Int,
+            flags: Int,
+        ): Int = synchronized(kunci) {
+            try {
+                val p = pegangan(dok) ?: return -Galat.DOKUMEN_TAK_ADA.kode
+                val buffer = kanvas.mapReadWrite()
+                try {
+                    NativeMesin.render(p, halaman, buffer, lebar, tinggi, x, y, lebarHalaman, tinggiHalaman, flags)
+                } finally {
+                    SharedMemory.unmap(buffer)
+                }
+            } finally {
+                kanvas.close()
+            }
+        }
+
+        override fun tutup(dok: Long) = synchronized(kunci) {
+            dokumen.remove(dok)?.let(NativeMesin::tutup)
+            Unit
+        }
+    }
+}
+
+class Mesin1Service : MesinService()
+class Mesin2Service : MesinService()
+class Mesin3Service : MesinService()

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Proses mesin: terisolasi (uid sendiri, tanpa izin, tanpa akses berkas,
+             tanpa jaringan). Satu kelas = satu proses, untuk render paralel. -->
+        <service
+            android:name=".Mesin1Service"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":mesin1" />
+        <service
+            android:name=".Mesin2Service"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":mesin2" />
+        <service
+            android:name=".Mesin3Service"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":mesin3" />
+    </application>
+</manifest>

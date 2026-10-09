@@ -1,0 +1,78 @@
+package com.larkpdf.app.ui.tema
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/** Ikon garis dari mockup (kotak 24, garis 1,8). Warna diberi lewat tint. */
+object Ikon {
+    val beranda = garis("beranda", "M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z")
+    val alat = garis("alat", kotak(4f, 4f, 6.5f, 6.5f, 1.5f), kotak(13.5f, 4f, 6.5f, 6.5f, 1.5f), kotak(4f, 13.5f, 6.5f, 6.5f, 1.5f), kotak(13.5f, 13.5f, 6.5f, 6.5f, 1.5f))
+    val cari = garis("cari", bulat(11f, 11f, 6.5f), "M20 20l-4.2-4.2", tebal = 1.9f)
+    val setelan = garis(
+        "setelan", bulat(12f, 12f, 3f),
+        "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+    )
+    private const val SUDUT = "M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"
+    val pindai = garis("pindai", SUDUT, "M4 12h16", tebal = 2f)
+    private const val KERTAS = "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"
+    val berkas = garis("berkas", KERTAS, "M14 3v5h5")
+    val bukaBerkas = garis("buka_berkas", KERTAS, "M14 3v5h5", "M12 11v6M9 14h6")
+    private const val BINTANG = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"
+    val bintang = garis("bintang", BINTANG)
+    val bintangIsi = isi("bintang_isi", BINTANG)
+    val folder = garis("folder", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z")
+    val kembali = garis("kembali", "M15 5l-7 7 7 7", tebal = 2f)
+    val lanjut = garis("lanjut", "M9 6l6 6-6 6", tebal = 2f)
+    val lainnya = isi("lainnya", bulat(5.5f, 12f, 1.7f), bulat(12f, 12f, 1.7f), bulat(18.5f, 12f, 1.7f))
+    val gembok = garis("gembok", kotak(5f, 11f, 14f, 10f, 2f), "M8 11V8a4 4 0 0 1 8 0v3", tebal = 2f)
+    val hati = isi("hati", "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z")
+    val bagikan = garis("bagikan", bulat(18f, 5.5f, 2.5f), bulat(6f, 12f, 2.5f), bulat(18f, 18.5f, 2.5f), "M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1")
+    val cetak = garis("cetak", "M7 9V3.5h10V9", kotak(3.5f, 9f, 17f, 8f, 2f), "M7 14h10v6.5H7z")
+    val warnaHalaman = garis("warna_halaman", "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z")
+    val tutup = garis("tutup", "M6 6l12 12M18 6L6 18", tebal = 2f)
+    val centang = garis("centang", "M5 12.5l4.5 4.5L19 7.5", tebal = 2.2f)
+    val gambar = garis("gambar", kotak(3.5f, 4.5f, 17f, 15f, 2f), bulat(9f, 10f, 1.8f), "M20.5 16l-5-5-8.5 8.5")
+    val gabung = garis("gabung", "M6 4v5a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v5", "M18 4v5a3 3 0 0 1-3 3", "M3.5 6.5L6 4l2.5 2.5", "M15.5 17.5L18 20l2.5-2.5")
+    val pisah = garis("pisah", bulat(6f, 6.5f, 2.5f), bulat(6f, 17.5f, 2.5f), "M8.2 8l11.3 9M8.2 16L19.5 7")
+    val aturHalaman = garis("atur_halaman", kotak(3.5f, 4f, 7f, 9f, 1f), kotak(13.5f, 4f, 7f, 9f, 1f), kotak(3.5f, 15.5f, 7f, 4.5f, 1f), kotak(13.5f, 15.5f, 7f, 4.5f, 1f))
+    val kompres = garis("kompres", "M8 3.5v5H3.5M16 3.5v5h4.5M8 20.5v-5H3.5M16 20.5v-5h4.5")
+    val redaksi = garis("redaksi", "M4 7h16M4 12h5M4 17h16", kotak(11f, 10f, 9f, 4f, 0.5f))
+    val perisai = garis("perisai", "M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6z", "M9 12l2 2 4-4")
+    val word = garis("word", KERTAS, "M8.5 11l1.3 5 1.7-4 1.7 4 1.3-5")
+    val ocr = garis("ocr", SUDUT, "M9 15.5L12 8l3 7.5M10.2 13h3.6")
+    val bandingkan = garis("bandingkan", kotak(3f, 4f, 8f, 16f, 1.5f), kotak(13f, 4f, 8f, 16f, 1.5f), "M5.5 9h3M15.5 9h3M15.5 13h3")
+}
+
+private fun garis(nama: String, vararg jalur: String, tebal: Float = 1.8f): ImageVector =
+    bangun(nama, jalur, isi = false, tebal = tebal)
+
+private fun isi(nama: String, vararg jalur: String): ImageVector = bangun(nama, jalur, isi = true, tebal = 0f)
+
+private fun bangun(nama: String, jalur: Array<out String>, isi: Boolean, tebal: Float): ImageVector =
+    ImageVector.Builder(name = nama, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .apply {
+            jalur.forEach { d ->
+                addPath(
+                    pathData = PathParser().parsePathString(d).toNodes(),
+                    fill = if (isi) SolidColor(Color.Black) else null,
+                    stroke = if (isi) null else SolidColor(Color.Black),
+                    strokeLineWidth = tebal,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }
+        .build()
+
+private fun bulat(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
+
+private fun kotak(x: Float, y: Float, l: Float, t: Float, r: Float): String {
+    val dl = l - 2 * r
+    val dt = t - 2 * r
+    return "M${x + r} ${y}h${dl}a$r $r 0 0 1 $r ${r}v${dt}a$r $r 0 0 1 ${-r} ${r}h${-dl}a$r $r 0 0 1 ${-r} ${-r}v${-dt}a$r $r 0 0 1 $r ${-r}z"
+}

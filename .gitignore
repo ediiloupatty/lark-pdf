@@ -1,0 +1,26 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+.idea/
+*.iml
+local.properties
+
+# Kunci rilis — tidak pernah masuk git
+keystore.properties
+*.jks
+*.keystore
+
+# Node / Cloudflare
+node_modules/
+.wrangler/
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Biner PDFium diunduh oleh engine/third_party/ambil-pdfium.ps1 (SHA-256 dikunci di pdfium.lock)
+engine/third_party/pdfium/

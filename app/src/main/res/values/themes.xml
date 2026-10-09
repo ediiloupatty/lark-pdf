@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Latar jendela gelap: tak ada kilat putih sebelum Compose menggambar. -->
+    <style name="Theme.Lark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/latar</item>
+    </style>
+    <color name="latar">#FF0F0E11</color>
+</resources>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_beranda">Beranda</string>
+    <string name="nav_alat">Alat</string>
+    <string name="nav_cari">Cari</string>
+    <string name="nav_setelan">Setelan</string>
+
+    <string name="pindai">Pindai</string>
+    <string name="lanjutkan">Lanjutkan</string>
+    <string name="halaman_dari">Hlm %1$d / %2$d</string>
+    <string name="buka_berkas">Buka berkas</string>
+    <string name="favorit">Favorit</string>
+    <string name="terbaru">Terbaru</string>
+    <string name="belum_ada_pdf">Belum ada PDF</string>
+    <string name="kemarin">Kemarin</string>
+    <string name="sumber_berkas">Berkas</string>
+    <string name="sumber_pindaian">Pindaian</string>
+    <string name="bersandi">Berpassword</string>
+    <string name="hapus_dari_terbaru">Hapus dari Terbaru</string>
+    <string name="tambah_favorit">Tambah ke Favorit</string>
+    <string name="hapus_favorit">Hapus dari Favorit</string>
+
+    <string name="kembali">Kembali</string>
+    <string name="menu_dokumen">Menu dokumen</string>
+    <plurals name="jumlah_halaman">
+        <item quantity="other">%1$d hlm</item>
+    </plurals>
+    <string name="warna_halaman">Warna halaman</string>
+    <string name="warna_asli">Asli</string>
+    <string name="warna_malam">Malam</string>
+    <string name="warna_sepia">Sepia</string>
+    <string name="bagikan">Bagikan</string>
+    <string name="cetak">Cetak</string>
+    <string name="sandi_judul">Butuh password</string>
+    <string name="sandi_label">Password</string>
+    <string name="sandi_salah">Password salah</string>
+    <string name="buka">Buka</string>
+    <string name="batal">Batal</string>
+    <string name="gagal_buka">PDF tidak bisa dibuka</string>
+    <string name="gagal_rusak">Berkas rusak atau bukan PDF</string>
+    <string name="gagal_izin">Berkas tidak ada atau izinnya habis. Buka lagi dari app asalnya.</string>
+    <string name="gagal_mesin">Mesin berhenti saat membaca PDF ini</string>
+    <string name="coba_lagi">Coba lagi</string>
+
+    <string name="alat_buat">Buat</string>
+    <string name="alat_atur">Atur</string>
+    <string name="alat_lindungi">Lindungi</string>
+    <string name="alat_ubah">Ubah</string>
+    <string name="alat_pindai">Pindai dokumen</string>
+    <string name="alat_gambar">Gambar ke PDF</string>
+    <string name="alat_gabung">Gabung</string>
+    <string name="alat_pisah">Pisah</string>
+    <string name="alat_atur_halaman">Atur halaman</string>
+    <string name="alat_kompres">Kompres</string>
+    <string name="alat_kunci">Kunci dengan password</string>
+    <string name="alat_redaksi">Redaksi</string>
+    <string name="alat_ttd_digital">Tanda tangan digital</string>
+    <string name="alat_word">PDF ke Word</string>
+    <string name="alat_ocr">Kenali teks (OCR)</string>
+    <string name="alat_bandingkan">Bandingkan</string>
+    <string name="pindai_gagal">Pemindai tidak tersedia di perangkat ini</string>
+
+    <string name="cari_petunjuk">Cari PDF</string>
+    <string name="hapus">Hapus</string>
+    <plurals name="jumlah_hasil">
+        <item quantity="other">%1$d hasil</item>
+    </plurals>
+
+    <string name="dukung_judul">Dukung Lark PDF</string>
+    <string name="dukung_sub">Semua fitur tetap gratis.</string>
+    <string name="dukung_jumlah_lain">Jumlah lain</string>
+    <string name="dukung_tombol">Dukung · %1$s</string>
+    <string name="dukung_belum">Donasi aktif setelah app ada di Google Play.</string>
+    <string name="tampilan">Tampilan</string>
+    <string name="tema">Tema</string>
+    <string name="tema_sistem">Sistem</string>
+    <string name="tema_gelap">Gelap</string>
+    <string name="tema_terang">Terang</string>
+    <string name="bahasa">Bahasa</string>
+    <string name="baca">Baca</string>
+    <string name="privasi">Privasi</string>
+    <string name="hapus_jejak">Hapus jejak</string>
+    <string name="hapus_jejak_tanya">Hapus daftar Terbaru, Favorit, dan cache?</string>
+    <string name="lainnya">Lainnya</string>
+    <string name="bantuan">Bantuan</string>
+    <string name="tentang">Tentang</string>
+    <string name="lisensi">Lisensi sumber terbuka</string>
+    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/bantuan/</string>
+</resources>

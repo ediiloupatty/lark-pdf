@@ -1,0 +1,438 @@
+{
+  "origin": "https://larkon-pdf.ediloupatty.workers.dev",
+  "playUrl": "",
+  "saweriaUrl": "",
+  "email": "ediloupatty@gmail.com",
+  "appName": "Lark PDF Reader",
+  "appTagline": "Simple & Fast",
+  "packageId": "com.larkpdf.app",
+  "company": "Larkon Technologies",
+  "updated": "2026-10-09",
+  "defaultLocale": "id",
+  "locales": {
+    "id": {
+      "label": "Indonesia",
+      "short": "ID",
+      "path": "",
+      "htmlLang": "id",
+      "og": "id_ID",
+      "slugs": {
+        "privacy": "privasi",
+        "terms": "ketentuan",
+        "help": "bantuan"
+      },
+      "t": {
+        "skip": "Lewati ke konten",
+        "langLabel": "Bahasa",
+        "nav": {
+          "privacy": "Privasi",
+          "terms": "Ketentuan",
+          "help": "Bantuan"
+        },
+        "updatedLabel": "Berlaku sejak",
+        "dateFormat": "9 Oktober 2026",
+        "contactLabel": "Kontak",
+        "contactPending": "Alamat email dukungan diumumkan sebelum rilis.",
+        "notFoundTitle": "Halaman tidak ditemukan",
+        "notFoundBody": "Tautan ini sudah tidak ada atau salah ketik.",
+        "notFoundBack": "Kembali ke beranda",
+        "home": {
+          "title": "Lark PDF Reader: Simple & Fast — buka PDF dalam sekejap",
+          "desc": "Pembaca dan editor PDF Android yang 100% gratis: tanpa iklan, tanpa akun, tanpa langganan.",
+          "eyebrow": "Pembaca PDF untuk Android",
+          "lead": "Buka PDF dari WhatsApp, email, atau Drive dalam sekejap. Semua fitur gratis, tanpa iklan, tanpa akun.",
+          "soon": "Segera di Google Play",
+          "playAlt": "Temukan di Google Play",
+          "privacyLink": "Kebijakan privasi",
+          "iconAlt": "Ikon Lark PDF Reader: halaman dengan petir",
+          "whyLabel": "Kenapa",
+          "why": [
+            {
+              "k": "Cepat",
+              "v": "Halaman pertama tampil dalam kurang dari sedetik."
+            },
+            {
+              "k": "Privat",
+              "v": "Dokumen diproses di HP dan tak pernah diunggah."
+            },
+            {
+              "k": "Gratis",
+              "v": "Semua fitur terbuka. Tanpa iklan, tanpa langganan."
+            }
+          ],
+          "featLabel": "Fitur",
+          "feats": [
+            "Buka dari WhatsApp, Gmail, Drive, dan Files",
+            "Cari dan salin teks, PDF berpassword",
+            "Mode malam, sepia, dan reflow",
+            "Stabilo, catatan, tanda tangan, isi formulir",
+            "Gabung, pisah, kompres, atur halaman",
+            "Pindai, OCR, terjemah, baca keras",
+            "Edit teks, PDF ke Word, ringkas AI",
+            "Tablet, layar lipat, keyboard, mouse"
+          ],
+          "safeLabel": "Keamanan",
+          "safe": "Setiap PDF dibuka di proses terisolasi milik Lark Engine, mesin PDF kami, tanpa izin apa pun. PDF berbahaya terkurung di sana, jauh dari data Anda.",
+          "donateLabel": "Dukung",
+          "donate": "Semua fitur gratis. Bila terbantu,",
+          "donateLink": "dukung lewat Saweria"
+        },
+        "privacy": {
+          "title": "Kebijakan Privasi",
+          "desc": "Bagaimana Lark PDF Reader memperlakukan data Anda: isi dokumen tak pernah dikumpulkan.",
+          "sections": [
+            {
+              "h": "Ringkasnya",
+              "p": [
+                "Lark PDF Reader tidak mengumpulkan, mengunggah, atau membagikan dokumen dan data pribadi Anda. Tidak ada iklan, analitik, atau pelacak."
+              ]
+            },
+            {
+              "h": "Data yang tetap di perangkat",
+              "p": [
+                "Berkas PDF yang Anda buka, daftar terbaru, favorit, penanda, posisi baca, dan setelan hanya disimpan di penyimpanan privat aplikasi di perangkat Anda. Kami tidak dapat mengaksesnya.",
+                "Menghapus aplikasi atau memakai \"Hapus jejak\" di setelan menghapus semua data itu."
+              ]
+            },
+            {
+              "h": "Kapan aplikasi memakai internet",
+              "p": [
+                "Hanya untuk: donasi lewat Google Play, mengunduh model bahasa untuk fitur di perangkat (OCR, terjemah, AI), dan membuka PDF dari tautan yang Anda pilih. Dokumen Anda tidak pernah dikirim ke mana pun."
+              ]
+            },
+            {
+              "h": "Izin",
+              "p": [
+                "Internet: untuk keperluan di atas.",
+                "Akses semua file (opsional): diminta hanya bila Anda menyalakan fitur Semua PDF, untuk menemukan berkas PDF di perangkat. Izin ini dapat dicabut kapan saja di Setelan Android.",
+                "Aplikasi tidak meminta izin kamera, lokasi, kontak, atau mikrofon. Pemindai dokumen memakai kamera lewat Google Play services."
+              ]
+            },
+            {
+              "h": "Pencadangan Android",
+              "p": [
+                "Bila pencadangan Android aktif, sistem dapat mencadangkan setelan, favorit, dan penanda ke akun Google Anda. Password dan tanda tangan tidak pernah ikut dicadangkan."
+              ]
+            },
+            {
+              "h": "Google",
+              "p": [
+                "Google Play dapat mengumpulkan data diagnostik seperti laporan crash sesuai Kebijakan Privasi Google.",
+                "Donasi diproses Google Play; kami tidak menerima data kartu atau pembayaran Anda.",
+                "Fitur pindai, OCR, terjemah, dan AI memakai ML Kit dari Google, yang dapat mengirim info perangkat, info aplikasi, dan metrik kinerja ke Google, bukan isi dokumen."
+              ]
+            },
+            {
+              "h": "Anak-anak",
+              "p": [
+                "Aplikasi ini tidak ditujukan untuk anak di bawah 13 tahun dan tidak mengumpulkan data dari siapa pun."
+              ]
+            },
+            {
+              "h": "Perubahan",
+              "p": [
+                "Bila fitur baru mengubah cara data diperlakukan, halaman ini diperbarui sebelum fitur itu dirilis dan tanggal di atas ikut berubah."
+              ]
+            }
+          ]
+        },
+        "terms": {
+          "title": "Ketentuan Penggunaan",
+          "desc": "Ketentuan penggunaan Lark PDF Reader.",
+          "sections": [
+            {
+              "h": "Lisensi",
+              "p": [
+                "Larkon Technologies memberi Anda lisensi pribadi dan non-eksklusif untuk memakai Lark PDF Reader di perangkat Anda."
+              ]
+            },
+            {
+              "h": "Dokumen Anda",
+              "p": [
+                "Anda bertanggung jawab atas isi dokumen yang Anda buka, ubah, dan bagikan. Kami tidak pernah melihat dokumen Anda."
+              ]
+            },
+            {
+              "h": "Donasi",
+              "p": [
+                "Semua fitur gratis. Donasi lewat tombol Dukung bersifat sukarela, diproses Google Play, tidak membuka fitur apa pun, dan tunduk pada kebijakan pengembalian dana Google Play."
+              ]
+            },
+            {
+              "h": "Tanpa jaminan",
+              "p": [
+                "Aplikasi disediakan apa adanya. Simpan salinan dokumen penting sebelum mengubahnya."
+              ]
+            },
+            {
+              "h": "Batas tanggung jawab",
+              "p": [
+                "Sejauh diizinkan hukum, Larkon Technologies tidak bertanggung jawab atas kehilangan data atau kerugian tidak langsung akibat pemakaian aplikasi."
+              ]
+            },
+            {
+              "h": "Hukum yang berlaku",
+              "p": [
+                "Ketentuan ini tunduk pada hukum Republik Indonesia."
+              ]
+            },
+            {
+              "h": "Perubahan",
+              "p": [
+                "Ketentuan dapat diperbarui; tanggal di atas menunjukkan versi yang berlaku."
+              ]
+            }
+          ]
+        },
+        "help": {
+          "title": "Bantuan",
+          "desc": "Jawaban singkat seputar Lark PDF Reader.",
+          "sections": [
+            {
+              "h": "Menjadikannya pembuka PDF bawaan",
+              "p": [
+                "Buka sebuah PDF dari WhatsApp atau Files, pilih Lark PDF Reader, lalu ketuk Selalu."
+              ]
+            },
+            {
+              "h": "Kenapa ada permintaan Akses semua file?",
+              "p": [
+                "Hanya untuk fitur Semua PDF, yang menampilkan semua PDF di perangkat. Tanpa izin itu Anda tetap bisa membuka PDF lewat Buka dengan, Terbaru, dan Tambah folder."
+              ]
+            },
+            {
+              "h": "PDF berpassword",
+              "p": [
+                "Ketik password dari pengirim dokumen; bank sering memakai tanggal lahir."
+              ]
+            },
+            {
+              "h": "Benarkah semua gratis?",
+              "p": [
+                "Ya. Semua fitur gratis, tanpa iklan dan tanpa langganan. Tombol Dukung di Setelan untuk donasi sukarela; tidak membuka fitur apa pun."
+              ]
+            },
+            {
+              "h": "Apakah dokumen saya diunggah?",
+              "p": [
+                "Tidak. Semua pemrosesan, termasuk OCR dan AI, berjalan di perangkat."
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "en": {
+      "label": "English",
+      "short": "EN",
+      "path": "en",
+      "htmlLang": "en",
+      "og": "en_US",
+      "slugs": {
+        "privacy": "privacy",
+        "terms": "terms",
+        "help": "help"
+      },
+      "t": {
+        "skip": "Skip to content",
+        "langLabel": "Language",
+        "nav": {
+          "privacy": "Privacy",
+          "terms": "Terms",
+          "help": "Help"
+        },
+        "updatedLabel": "Effective",
+        "dateFormat": "October 9, 2026",
+        "contactLabel": "Contact",
+        "contactPending": "A support email will be announced before launch.",
+        "notFoundTitle": "Page not found",
+        "notFoundBody": "This link no longer exists or has a typo.",
+        "notFoundBack": "Back to home",
+        "home": {
+          "title": "Lark PDF Reader: Simple & Fast — open PDFs in a blink",
+          "desc": "A 100% free PDF reader and editor for Android: no ads, no account, no subscription.",
+          "eyebrow": "PDF reader for Android",
+          "lead": "Open PDFs from WhatsApp, email, or Drive in a blink. Every feature free, no ads, no account.",
+          "soon": "Coming soon to Google Play",
+          "playAlt": "Get it on Google Play",
+          "privacyLink": "Privacy policy",
+          "iconAlt": "Lark PDF Reader icon: a page with a lightning bolt",
+          "whyLabel": "Why",
+          "why": [
+            {
+              "k": "Fast",
+              "v": "The first page shows in under a second."
+            },
+            {
+              "k": "Private",
+              "v": "Documents are processed on your phone and never uploaded."
+            },
+            {
+              "k": "Free",
+              "v": "Every feature unlocked. No ads, no subscription."
+            }
+          ],
+          "featLabel": "Features",
+          "feats": [
+            "Open from WhatsApp, Gmail, Drive, and Files",
+            "Search and copy text, password-protected PDFs",
+            "Night, sepia, and reflow modes",
+            "Highlights, notes, signatures, form filling",
+            "Merge, split, compress, organize pages",
+            "Scan, OCR, translate, read aloud",
+            "Edit text, PDF to Word, AI summaries",
+            "Tablets, foldables, keyboard, mouse"
+          ],
+          "safeLabel": "Security",
+          "safe": "Every PDF opens in an isolated process run by Lark Engine, our PDF engine, with no permissions at all. A malicious PDF stays trapped there, away from your data.",
+          "donateLabel": "Support",
+          "donate": "Every feature is free. If it helps you,",
+          "donateLink": "support us on Saweria"
+        },
+        "privacy": {
+          "title": "Privacy Policy",
+          "desc": "How Lark PDF Reader treats your data: document contents are never collected.",
+          "sections": [
+            {
+              "h": "In short",
+              "p": [
+                "Lark PDF Reader does not collect, upload, or share your documents or personal data. No ads, analytics, or trackers."
+              ]
+            },
+            {
+              "h": "Data that stays on your device",
+              "p": [
+                "The PDFs you open, your recent list, favorites, bookmarks, reading positions, and settings are stored only in the app's private storage on your device. We cannot access them.",
+                "Uninstalling the app or using \"Clear history\" in settings deletes all of it."
+              ]
+            },
+            {
+              "h": "When the app uses the internet",
+              "p": [
+                "Only for donations through Google Play, downloading language models for on-device features (OCR, translation, AI), and opening PDFs from links you choose. Your documents are never sent anywhere."
+              ]
+            },
+            {
+              "h": "Permissions",
+              "p": [
+                "Internet: for the purposes above.",
+                "All files access (optional): requested only if you turn on All PDFs, to find PDF files on your device. You can revoke it anytime in Android Settings.",
+                "The app does not request camera, location, contacts, or microphone permissions. The document scanner uses the camera through Google Play services."
+              ]
+            },
+            {
+              "h": "Android backup",
+              "p": [
+                "If Android backup is on, the system may back up settings, favorites, and bookmarks to your Google account. Passwords and signatures are never included."
+              ]
+            },
+            {
+              "h": "Google",
+              "p": [
+                "Google Play may collect diagnostic data such as crash reports under Google's Privacy Policy.",
+                "Donations are processed by Google Play; we never receive your card or payment details.",
+                "Scan, OCR, translation, and AI features use Google's ML Kit, which may send device info, app info, and performance metrics to Google, never document contents."
+              ]
+            },
+            {
+              "h": "Children",
+              "p": [
+                "The app is not directed at children under 13 and collects no data from anyone."
+              ]
+            },
+            {
+              "h": "Changes",
+              "p": [
+                "If a new feature changes how data is treated, this page is updated before that feature ships and the date above changes."
+              ]
+            }
+          ]
+        },
+        "terms": {
+          "title": "Terms of Use",
+          "desc": "Terms of use for Lark PDF Reader.",
+          "sections": [
+            {
+              "h": "License",
+              "p": [
+                "Larkon Technologies grants you a personal, non-exclusive license to use Lark PDF Reader on your devices."
+              ]
+            },
+            {
+              "h": "Your documents",
+              "p": [
+                "You are responsible for the documents you open, edit, and share. We never see your documents."
+              ]
+            },
+            {
+              "h": "Donations",
+              "p": [
+                "Every feature is free. Donations through the Support button are voluntary, processed by Google Play, unlock nothing, and follow Google Play's refund policy."
+              ]
+            },
+            {
+              "h": "No warranty",
+              "p": [
+                "The app is provided as is. Keep copies of important documents before editing them."
+              ]
+            },
+            {
+              "h": "Limitation of liability",
+              "p": [
+                "To the extent permitted by law, Larkon Technologies is not liable for data loss or indirect damages arising from use of the app."
+              ]
+            },
+            {
+              "h": "Governing law",
+              "p": [
+                "These terms are governed by the laws of the Republic of Indonesia."
+              ]
+            },
+            {
+              "h": "Changes",
+              "p": [
+                "These terms may be updated; the date above shows the version in effect."
+              ]
+            }
+          ]
+        },
+        "help": {
+          "title": "Help",
+          "desc": "Quick answers about Lark PDF Reader.",
+          "sections": [
+            {
+              "h": "Make it your default PDF app",
+              "p": [
+                "Open a PDF from WhatsApp or Files, choose Lark PDF Reader, then tap Always."
+              ]
+            },
+            {
+              "h": "Why does it ask for All files access?",
+              "p": [
+                "Only for All PDFs, which lists every PDF on your device. Without it you can still open PDFs via Open with, Recent, and Add folder."
+              ]
+            },
+            {
+              "h": "Password-protected PDFs",
+              "p": [
+                "Enter the password from the sender; banks often use your date of birth."
+              ]
+            },
+            {
+              "h": "Is everything really free?",
+              "p": [
+                "Yes. Every feature is free, with no ads and no subscription. The Support button in Settings is for voluntary donations; it unlocks nothing."
+              ]
+            },
+            {
+              "h": "Are my documents uploaded?",
+              "p": [
+                "No. All processing, including OCR and AI, happens on your device."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

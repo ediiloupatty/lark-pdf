@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Gambar pratinjau tautan (WhatsApp, X, dll.) 1200x630.
+     Render: powershell -File branding\sumber\render.ps1 web\src\og.html web\public\img\og.png 1200 630 -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-weight: 200 800;
+    src: url('../public/fonts/PlusJakartaSans-variable-latin.woff2') format('woff2');
+  }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    display: flex;
+    align-items: center;
+    gap: 72px;
+    padding: 0 96px;
+    box-sizing: border-box;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #fff;
+    background:
+      radial-gradient(900px 600px at 18% 12%, rgba(255, 140, 110, 0.55), transparent 60%),
+      radial-gradient(700px 500px at 100% 100%, rgba(60, 0, 20, 0.6), transparent 70%),
+      linear-gradient(135deg, #e8343f 0%, #b8122f 55%, #6e0820 100%);
+  }
+  img {
+    width: 360px;
+    height: 360px;
+    border-radius: 22%;
+    box-shadow: 0 40px 80px rgba(40, 0, 10, 0.45), 0 0 0 2px rgba(255, 255, 255, 0.18);
+  }
+  h1 { margin: 0; font-size: 84px; line-height: 1; letter-spacing: -0.035em; font-weight: 780; }
+  h2 { margin: 14px 0 34px; font-size: 52px; line-height: 1; letter-spacing: -0.02em; font-weight: 680; color: #ffd75a; }
+  p { margin: 0; font-size: 28px; font-weight: 500; color: rgba(255, 255, 255, 0.82); }
+</style>
+</head>
+<body>
+  <img src="../public/img/logo.svg" alt="">
+  <div>
+    <h1>Lark PDF Reader</h1>
+    <h2>Simple &amp; Fast</h2>
+    <p>100% gratis · Tanpa iklan · Android</p>
+  </div>
+</body>
+</html>

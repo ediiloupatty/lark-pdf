@@ -1,0 +1,16 @@
+// Situs Lark PDF Reader — Worker aset statis tanpa skrip (Cloudflare kini
+// menyarankan Workers, bukan Pages, untuk situs statis baru).
+// Deploy: npm run deploy  (build.mjs lalu wrangler deploy)
+// _headers di public/ dibaca Workers seperti di Pages; 404.html lewat not_found_handling.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "larkon-pdf",
+  "compatibility_date": "2026-10-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

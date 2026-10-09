@@ -1,0 +1,58 @@
+package com.larkpdf.app.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.LruCache
+import com.larkpdf.engine.LarkEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.security.MessageDigest
+
+/** Sampul = halaman pertama dokumen, dirender kecil sekali lalu disimpan di cache privat. */
+class Sampul(context: Context, private val engine: LarkEngine) {
+    private val folder = File(context.cacheDir, "sampul")
+    private val kunci = Mutex()
+    private val memori = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    /** Null bila dokumen tak bisa dibuka (izin habis, berpassword, rusak). */
+    suspend fun ambil(uri: String, lebarPx: Int): Bitmap? = withContext(Dispatchers.IO) {
+        val nama = sidik(uri) + "-" + lebarPx
+        memori.get(nama)?.let { return@withContext it }
+        val berkas = File(folder, "$nama.jpg")
+        if (berkas.exists()) {
+            BitmapFactory.decodeFile(berkas.path)?.let {
+                memori.put(nama, it)
+                return@withContext it
+            }
+        }
+        kunci.withLock {
+            val gambar = runCatching {
+                val dokumen = engine.buka(Uri.parse(uri))
+                try {
+                    dokumen.render(0, lebarPx)
+                } finally {
+                    dokumen.tutup()
+                }
+            }.getOrNull() ?: return@withLock null
+            folder.mkdirs()
+            runCatching { berkas.outputStream().use { gambar.compress(Bitmap.CompressFormat.JPEG, 85, it) } }
+            memori.put(nama, gambar)
+            gambar
+        }
+    }
+
+    fun hapusSemua() {
+        memori.evictAll()
+        folder.deleteRecursively()
+    }
+
+    private fun sidik(teks: String): String =
+        MessageDigest.getInstance("SHA-1").digest(teks.toByteArray()).joinToString("") { "%02x".format(it) }
+}

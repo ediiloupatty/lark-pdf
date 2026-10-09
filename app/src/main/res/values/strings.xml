@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Lark PDF</string>
+    <string name="merek" translatable="false">Lark PDF</string>
+
+    <string name="nav_beranda">Home</string>
+    <string name="nav_alat">Tools</string>
+    <string name="nav_cari">Search</string>
+    <string name="nav_setelan">Settings</string>
+
+    <string name="pindai">Scan</string>
+    <string name="lanjutkan">Continue</string>
+    <string name="halaman_dari">Page %1$d of %2$d</string>
+    <string name="buka_berkas">Open file</string>
+    <string name="favorit">Favorites</string>
+    <string name="terbaru">Recent</string>
+    <string name="belum_ada_pdf">No PDFs yet</string>
+    <string name="kemarin">Yesterday</string>
+    <string name="sumber_berkas">Files</string>
+    <string name="sumber_pindaian">Scans</string>
+    <string name="bersandi">Password-protected</string>
+    <string name="hapus_dari_terbaru">Remove from Recent</string>
+    <string name="tambah_favorit">Add to Favorites</string>
+    <string name="hapus_favorit">Remove from Favorites</string>
+
+    <string name="kembali">Back</string>
+    <string name="menu_dokumen">Document menu</string>
+    <plurals name="jumlah_halaman">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="warna_halaman">Page color</string>
+    <string name="warna_asli">Original</string>
+    <string name="warna_malam">Night</string>
+    <string name="warna_sepia">Sepia</string>
+    <string name="bagikan">Share</string>
+    <string name="cetak">Print</string>
+    <string name="sandi_judul">Password required</string>
+    <string name="sandi_label">Password</string>
+    <string name="sandi_salah">Wrong password</string>
+    <string name="buka">Open</string>
+    <string name="batal">Cancel</string>
+    <string name="gagal_buka">Can\'t open this PDF</string>
+    <string name="gagal_rusak">The file is damaged or not a PDF</string>
+    <string name="gagal_izin">The file is gone or access has expired. Open it again from its app.</string>
+    <string name="gagal_mesin">The engine stopped while reading this PDF</string>
+    <string name="coba_lagi">Try again</string>
+
+    <string name="alat_buat">Create</string>
+    <string name="alat_atur">Organize</string>
+    <string name="alat_lindungi">Protect</string>
+    <string name="alat_ubah">Convert</string>
+    <string name="alat_pindai">Scan document</string>
+    <string name="alat_gambar">Images to PDF</string>
+    <string name="alat_gabung">Merge</string>
+    <string name="alat_pisah">Split</string>
+    <string name="alat_atur_halaman">Organize pages</string>
+    <string name="alat_kompres">Compress</string>
+    <string name="alat_kunci">Lock with password</string>
+    <string name="alat_redaksi">Redact</string>
+    <string name="alat_ttd_digital">Digital signature</string>
+    <string name="alat_word">PDF to Word</string>
+    <string name="alat_ocr">Recognize text (OCR)</string>
+    <string name="alat_bandingkan">Compare</string>
+    <string name="pindai_gagal">The scanner isn\'t available on this device</string>
+
+    <string name="cari_petunjuk">Search PDFs</string>
+    <string name="hapus">Clear</string>
+    <plurals name="jumlah_hasil">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+
+    <string name="dukung_judul">Support Lark PDF</string>
+    <string name="dukung_sub">Every feature stays free.</string>
+    <string name="dukung_jumlah_lain">Other amount</string>
+    <string name="dukung_tombol">Support · %1$s</string>
+    <string name="dukung_belum">Donations open once the app is on Google Play.</string>
+    <string name="tampilan">Appearance</string>
+    <string name="tema">Theme</string>
+    <string name="tema_sistem">System</string>
+    <string name="tema_gelap">Dark</string>
+    <string name="tema_terang">Light</string>
+    <string name="bahasa">Language</string>
+    <string name="baca">Reading</string>
+    <string name="privasi">Privacy</string>
+    <string name="hapus_jejak">Clear history</string>
+    <string name="hapus_jejak_tanya">Clear recent files, favorites and cache?</string>
+    <string name="lainnya">More</string>
+    <string name="bantuan">Help</string>
+    <string name="tentang">About</string>
+    <string name="lisensi">Open-source licenses</string>
+    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+</resources>
