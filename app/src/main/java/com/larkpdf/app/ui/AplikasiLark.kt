@@ -31,6 +31,7 @@ import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.BerkasPdf
 import com.larkpdf.app.data.Entri
+import com.larkpdf.app.data.HasilDokumen
 import com.larkpdf.app.data.Pindaian
 import com.larkpdf.app.ui.alat.Alat
 import com.larkpdf.app.ui.beranda.Beranda
@@ -57,12 +58,16 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     var sub by rememberSaveable { mutableStateOf<Sub?>(null) }
     var dibuka by rememberSaveable { mutableStateOf<String?>(null) }
     var sumberPaksa by rememberSaveable { mutableStateOf<String?>(null) }
+    var kueriAwal by rememberSaveable { mutableStateOf<String?>(null) }
+    var halamanAwal by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null) {
+    fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null) {
         if (simpanIzin) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
         sumberPaksa = sumber
+        kueriAwal = kueri
+        halamanAwal = halaman
         dibuka = uri.toString()
     }
 
@@ -85,13 +90,16 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     }
     val bukaEntri: (Entri) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false) }
     val bukaBerkasPdf: (BerkasPdf) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false, sumber = it.namaFolder) }
+    val bukaHasil: (HasilDokumen, String, Int?) -> Unit = { h, kueri, halaman ->
+        buka(Uri.parse(h.uri), simpanIzin = false, sumber = h.sumber, kueri = kueri.takeIf { halaman != null }, halaman = halaman)
+    }
     LaunchedEffect(Unit) { wadah.semuaPdf.muat() }
 
     // Tanpa transisi: PDF langsung tampil begitu diketuk (permintaan user 9 Okt).
     Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
         val uri = dibuka
         if (uri != null) {
-            Pembaca(wadah, uri, sumberPaksa, onTutup = { dibuka = null })
+            Pembaca(wadah, uri, sumberPaksa, onTutup = { dibuka = null }, kueriAwal = kueriAwal, halamanAwal = halamanAwal)
         } else {
             LayarUtama(
                 wadah = wadah,
@@ -104,6 +112,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 onSub = { sub = it },
                 onBuka = bukaEntri,
                 onBukaPdf = bukaBerkasPdf,
+                onBukaHasil = bukaHasil,
                 onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
                 onPindai = pindai,
             )
@@ -120,6 +129,7 @@ private fun LayarUtama(
     onSub: (Sub?) -> Unit,
     onBuka: (Entri) -> Unit,
     onBukaPdf: (BerkasPdf) -> Unit,
+    onBukaHasil: (HasilDokumen, String, Int?) -> Unit,
     onBukaBerkas: () -> Unit,
     onPindai: () -> Unit,
 ) {
@@ -147,7 +157,7 @@ private fun LayarUtama(
                         onFolder = { onSub(Sub.FOLDER) },
                     )
                     Tab.ALAT -> Alat(ruangBawah, onPindai)
-                    Tab.CARI -> Cari(wadah, ruangBawah, onBuka)
+                    Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })
                 }
             }

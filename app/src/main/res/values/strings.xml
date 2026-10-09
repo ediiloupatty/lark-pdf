@@ -78,12 +78,22 @@
     <string name="alat_bandingkan">Compare</string>
     <string name="pindai_gagal">The scanner isn\'t available on this device</string>
 
-    <string name="cari_petunjuk">Search PDFs</string>
+    <string name="cari_petunjuk">Search all PDFs</string>
     <string name="hapus">Clear</string>
     <plurals name="jumlah_hasil">
         <item quantity="one">%1$d result</item>
         <item quantity="other">%1$d results</item>
     </plurals>
+    <plurals name="jumlah_dokumen">
+        <item quantity="one">%1$d document</item>
+        <item quantity="other">%1$d documents</item>
+    </plurals>
+    <plurals name="temuan_lagi">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <string name="hlm_singkat">p. %1$d</string>
+    <string name="indeks_kemajuan">Reading PDFs %1$d/%2$d</string>
 
     <string name="dukung_judul">Support Lark PDF</string>
     <string name="dukung_sub">Every feature stays free.</string>

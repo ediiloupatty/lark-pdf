@@ -74,11 +74,19 @@
     <string name="alat_bandingkan">Bandingkan</string>
     <string name="pindai_gagal">Pemindai tidak tersedia di perangkat ini</string>
 
-    <string name="cari_petunjuk">Cari PDF</string>
+    <string name="cari_petunjuk">Cari di semua PDF</string>
     <string name="hapus">Hapus</string>
     <plurals name="jumlah_hasil">
         <item quantity="other">%1$d hasil</item>
     </plurals>
+    <plurals name="jumlah_dokumen">
+        <item quantity="other">%1$d dokumen</item>
+    </plurals>
+    <plurals name="temuan_lagi">
+        <item quantity="other">%1$d lagi</item>
+    </plurals>
+    <string name="hlm_singkat">Hlm %1$d</string>
+    <string name="indeks_kemajuan">Membaca PDF %1$d/%2$d</string>
 
     <string name="dukung_judul">Dukung Lark PDF</string>
     <string name="dukung_sub">Semua fitur tetap gratis.</string>

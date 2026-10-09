@@ -43,10 +43,12 @@ class PembacaState(
     val uri: String,
     private val sumberPaksa: String?,
     private val lingkup: CoroutineScope,
+    /** Dibuka dari hasil Cari: mulai di halaman temuan, bukan posisi baca terakhir. */
+    halamanPaksa: Int? = null,
 ) {
     private val lama = wadah.terbaru.cari(uri)
-    val halamanAwal = lama?.halaman ?: 0
-    val fyAwal = lama?.fy ?: 0f
+    val halamanAwal = halamanPaksa ?: lama?.halaman ?: 0
+    val fyAwal = if (halamanPaksa != null) 0f else lama?.fy ?: 0f
     val zoomAwal = lama?.zoom ?: 1f
 
     var nama by mutableStateOf(lama?.nama ?: "")

@@ -99,11 +99,18 @@ import kotlinx.coroutines.launch
 import kotlin.math.max
 
 @Composable
-fun Pembaca(wadah: Wadah, uri: String, sumberPaksa: String?, onTutup: () -> Unit) {
+fun Pembaca(
+    wadah: Wadah,
+    uri: String,
+    sumberPaksa: String?,
+    onTutup: () -> Unit,
+    kueriAwal: String? = null,
+    halamanAwal: Int? = null,
+) {
     val context = LocalContext.current
     val lingkup = rememberCoroutineScope()
     val kepadatan = LocalDensity.current.density
-    val st = remember(uri) { PembacaState(wadah, context.applicationContext, uri, sumberPaksa, lingkup).also { it.buka(null) } }
+    val st = remember(uri) { PembacaState(wadah, context.applicationContext, uri, sumberPaksa, lingkup, halamanAwal).also { it.buka(null) } }
     DisposableEffect(st) { onDispose { st.tutup() } }
 
     val warnaHalaman by wadah.setelan.warnaHalaman.collectAsState(WarnaHalaman.ASLI)
@@ -124,8 +131,9 @@ fun Pembaca(wadah: Wadah, uri: String, sumberPaksa: String?, onTutup: () -> Unit
     var aksiLompat by remember { mutableStateOf<(suspend (Int, Float) -> Unit)?>(null) }
 
     // Cari di dokumen
-    var cariAktif by remember { mutableStateOf(false) }
-    var kueri by remember { mutableStateOf("") }
+    // Dari hasil Cari: kata yang sama langsung disorot, mulai dari halaman temuan.
+    var cariAktif by remember { mutableStateOf(!kueriAwal.isNullOrBlank()) }
+    var kueri by remember { mutableStateOf(kueriAwal.orEmpty()) }
     var kueriJalan by remember { mutableStateOf("") }
     val hasilCari = remember { mutableStateListOf<HasilCari>() }
     var hasilAktif by remember { mutableIntStateOf(-1) }

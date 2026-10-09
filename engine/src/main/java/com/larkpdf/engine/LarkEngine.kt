@@ -26,9 +26,13 @@ import kotlin.coroutines.resumeWithException
  * Klien Lark Engine di proses app. Semua kerja PDF terjadi di proses mesin
  * terisolasi; app hanya mengirim deskriptor baca-saja dan menerima piksel.
  *
- * Tahap ini memakai satu proses mesin; kumpulan 2–3 proses menyusul.
+ * Satu klien = satu proses mesin ([layanan]); pembaca dan pengindeks memakai
+ * proses berbeda supaya tak saling menunggu dan PDF jahat tak menjatuhkan keduanya.
  */
-class LarkEngine(context: Context) : Closeable {
+class LarkEngine(
+    context: Context,
+    private val layanan: Class<out MesinService> = Mesin1Service::class.java,
+) : Closeable {
     private val app = context.applicationContext
     private val kunci = Mutex()
 
@@ -109,7 +113,7 @@ class LarkEngine(context: Context) : Closeable {
             }
         }
         koneksi = baru
-        if (!app.bindService(Intent(app, Mesin1Service::class.java), baru, Context.BIND_AUTO_CREATE)) {
+        if (!app.bindService(Intent(app, layanan), baru, Context.BIND_AUTO_CREATE)) {
             koneksi = null
             lanjut.resumeWithException(GalatMesin(Galat.MESIN_MATI))
         }
