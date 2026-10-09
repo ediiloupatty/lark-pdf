@@ -76,23 +76,29 @@ Java_com_larkpdf_engine_NativeMesin_mulai(JNIEnv*, jclass) {
 }
 
 // Mengambil alih `fd` (selalu ditutup, berhasil atau tidak). Mengembalikan
-// pegangan dokumen (> 0) atau kode galat negatif.
+// pegangan dokumen, atau 0 bila gagal dengan kodenya di galat[0].
+// Pegangan TIDAK boleh dibaca tandanya: di arm64 dengan pointer bertag (MTE,
+// mis. Pixel 8) bit atas pointer menyala, jadi nilainya negatif sebagai jlong.
 JNIEXPORT jlong JNICALL
-Java_com_larkpdf_engine_NativeMesin_buka(JNIEnv* env, jclass, jint fd, jbyteArray sandi) {
+Java_com_larkpdf_engine_NativeMesin_buka(JNIEnv* env, jclass, jint fd, jbyteArray sandi, jintArray galat) {
+    auto tulisGalat = [&](jint kode) -> jlong {
+        env->SetIntArrayRegion(galat, 0, 1, &kode);
+        return 0;
+    };
     auto d = std::make_unique<Dokumen>();
     d->fd = fd;
 
     struct stat64 info{};
     if (fstat64(fd, &info) != 0) {
         LOGW("fstat gagal: errno %d", errno);
-        return -FPDF_ERR_FILE;
+        return tulisGalat(FPDF_ERR_FILE);
     }
     if (!S_ISREG(info.st_mode)) {
         LOGW("bukan berkas biasa (mode %o)", static_cast<unsigned>(info.st_mode));
-        return -GALAT_TAK_BISA_DICARI;
+        return tulisGalat(GALAT_TAK_BISA_DICARI);
     }
     if (info.st_size <= 0 || static_cast<unsigned long long>(info.st_size) > ULONG_MAX) {
-        return -FPDF_ERR_FILE;
+        return tulisGalat(FPDF_ERR_FILE);
     }
 
     d->akses.m_FileLen = static_cast<unsigned long>(info.st_size);
@@ -109,8 +115,8 @@ Java_com_larkpdf_engine_NativeMesin_buka(JNIEnv* env, jclass, jint fd, jbyteArra
     std::fill(kata.begin(), kata.end(), '\0');
 
     if (d->doc == nullptr) {
-        const unsigned long galat = FPDF_GetLastError();
-        return -static_cast<jlong>(galat != FPDF_ERR_SUCCESS ? galat : FPDF_ERR_UNKNOWN);
+        const unsigned long kode = FPDF_GetLastError();
+        return tulisGalat(static_cast<jint>(kode != FPDF_ERR_SUCCESS ? kode : FPDF_ERR_UNKNOWN));
     }
     return reinterpret_cast<jlong>(d.release());
 }

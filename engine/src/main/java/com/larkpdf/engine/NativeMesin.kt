@@ -13,8 +13,11 @@ internal object NativeMesin {
 
     @JvmStatic external fun mulai()
 
-    /** Mengambil alih [fd]. Pegangan (> 0) atau kode galat negatif. */
-    @JvmStatic external fun buka(fd: Int, sandi: ByteArray?): Long
+    /**
+     * Mengambil alih [fd]. Pegangan dokumen, atau 0 bila gagal (kodenya di galat[0]).
+     * Pegangan adalah pointer native: bisa bernilai negatif (pointer bertag di arm64).
+     */
+    @JvmStatic external fun buka(fd: Int, sandi: ByteArray?, galat: IntArray): Long
 
     @JvmStatic external fun jumlahHalaman(pegangan: Long): Int
 

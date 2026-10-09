@@ -126,7 +126,7 @@ class LarkEngine(context: Context) : Closeable {
         const val RENDER_ANOTASI = 0x01
 
         private const val TAG = "LarkEngine"
-        private val GALAT_COBA_SALINAN = setOf(Galat.TAK_BISA_DICARI, Galat.BERKAS, Galat.FORMAT, Galat.TAK_DIKENAL)
+        private val GALAT_COBA_SALINAN = setOf(Galat.TAK_BISA_DICARI, Galat.BERKAS)
     }
 }
 

@@ -38,14 +38,15 @@ abstract class MesinService : Service() {
 
     private val pengikat = object : IMesin.Stub() {
         override fun buka(berkas: ParcelFileDescriptor, sandi: ByteArray?): Long = synchronized(kunci) {
-            val hasil = NativeMesin.buka(berkas.detachFd(), sandi)
+            val galat = IntArray(1)
+            val pegangan = NativeMesin.buka(berkas.detachFd(), sandi, galat)
             sandi?.fill(0)
-            if (hasil <= 0) Log.w("LarkMesin", "buka: ${Galat.dari(hasil)} (kode $hasil)")
-            if (hasil <= 0) {
-                hasil
+            if (pegangan == 0L) {
+                Log.w("LarkMesin", "buka: ${Galat.dari(galat[0].toLong())} (kode ${galat[0]})")
+                -galat[0].toLong().coerceAtLeast(1)
             } else {
                 val id = idBerikut++
-                dokumen[id] = hasil
+                dokumen[id] = pegangan
                 id
             }
         }
