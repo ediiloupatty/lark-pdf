@@ -187,4 +187,19 @@
     <string name="warna_merah_muda">Merah muda</string>
     <string name="warna_hitam">Hitam</string>
     <string name="warna_merah">Merah</string>
+    <string name="alat_hapus_sandi">Hapus password</string>
+    <string name="kompres_tanpa_rugi">Kualitas tetap</string>
+    <string name="kompres_seimbang">Seimbang</string>
+    <string name="kompres_terkecil">Ukuran terkecil</string>
+    <string name="kompres_hemat">%1$d%% lebih kecil</string>
+    <string name="kompres_tak_bisa">PDF ini tak bisa lebih kecil lagi</string>
+    <string name="nama_kompres">%1$s (kompres)</string>
+    <string name="kunci">Kunci</string>
+    <string name="sandi_sekarang">Password saat ini</string>
+    <string name="sandi_baru">Password baru</string>
+    <string name="ulangi_sandi">Ulangi password</string>
+    <string name="sandi_beda">Password tidak sama</string>
+    <string name="nama_terkunci">%1$s (terkunci)</string>
+    <string name="nama_tanpa_sandi">%1$s (tanpa password)</string>
+    <string name="tak_berpassword">PDF ini tidak berpassword</string>
 </resources>

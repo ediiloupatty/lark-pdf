@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,17 +36,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
-import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.InfoBerkas
 import com.larkpdf.app.data.Rentang
 import com.larkpdf.app.ui.GarisTipis
-import com.larkpdf.app.ui.SampulHalaman
 import com.larkpdf.app.ui.TombolAksen
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
@@ -93,18 +87,8 @@ fun Pisah(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onBuka: (Uri) ->
         LazyColumn(contentPadding = PaddingValues(bottom = ruangBawah.calculateBottomPadding() + 72.dp)) {
             item { KepalaAlat(stringResource(R.string.alat_pisah), onKembali) }
             item {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    SampulHalaman(wadah, remember(uri) { Entri(uri, "", "", 0L) }, 38.dp, 50.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val ket = galat?.let { stringResource(it) } ?: jumlah?.let { pluralStringResource(R.plurals.jumlah_halaman, it, it) }
-                        if (ket != null) Text(ket, style = Huruf.kecil, color = if (galat != null) Lark.warna.merah else Lark.warna.teks2)
-                    }
-                }
+                val ket = galat?.let { stringResource(it) } ?: jumlah?.let { pluralStringResource(R.plurals.jumlah_halaman, it, it) }
+                BarisBerkas(wadah, uri, nama, ket, galat = galat != null)
             }
             val selesai = hasil
             if (selesai == null) {
@@ -175,17 +159,5 @@ fun Pisah(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onBuka: (Uri) ->
             )
         }
         if (sibuk) LapisanSibuk()
-    }
-}
-
-@Composable
-private fun PilihanMode(judul: String, dipilih: Boolean, onPilih: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = dipilih, role = Role.RadioButton, onClick = onPilih),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RadioButton(selected = dipilih, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Lark.warna.aksen, unselectedColor = Lark.warna.teks2))
-        Text(judul, style = Huruf.baris, color = Lark.warna.teks)
     }
 }

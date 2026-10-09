@@ -197,4 +197,19 @@
     <string name="warna_merah_muda">Pink</string>
     <string name="warna_hitam">Black</string>
     <string name="warna_merah">Red</string>
+    <string name="alat_hapus_sandi">Remove password</string>
+    <string name="kompres_tanpa_rugi">Same quality</string>
+    <string name="kompres_seimbang">Balanced</string>
+    <string name="kompres_terkecil">Smallest size</string>
+    <string name="kompres_hemat">%1$d%% smaller</string>
+    <string name="kompres_tak_bisa">This PDF can’t get any smaller</string>
+    <string name="nama_kompres">%1$s (compressed)</string>
+    <string name="kunci">Lock</string>
+    <string name="sandi_sekarang">Current password</string>
+    <string name="sandi_baru">New password</string>
+    <string name="ulangi_sandi">Repeat password</string>
+    <string name="sandi_beda">Passwords don’t match</string>
+    <string name="nama_terkunci">%1$s (locked)</string>
+    <string name="nama_tanpa_sandi">%1$s (unlocked)</string>
+    <string name="tak_berpassword">This PDF has no password</string>
 </resources>

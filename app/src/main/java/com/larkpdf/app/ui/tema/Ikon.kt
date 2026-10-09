@@ -30,6 +30,7 @@ object Ikon {
     val lanjut = garis("lanjut", "M9 6l6 6-6 6", tebal = 2f)
     val lainnya = isi("lainnya", bulat(5.5f, 12f, 1.7f), bulat(12f, 12f, 1.7f), bulat(18.5f, 12f, 1.7f))
     val gembok = garis("gembok", kotak(5f, 11f, 14f, 10f, 2f), "M8 11V8a4 4 0 0 1 8 0v3", tebal = 2f)
+    val gembokBuka = garis("gembok_buka", kotak(5f, 11f, 14f, 10f, 2f), "M8 11V8a4 4 0 0 1 7.7-1.5", tebal = 2f)
     val hati = isi("hati", "M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z")
     val bagikan = garis("bagikan", bulat(18f, 5.5f, 2.5f), bulat(6f, 12f, 2.5f), bulat(18f, 18.5f, 2.5f), "M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1")
     val cetak = garis("cetak", "M7 9V3.5h10V9", kotak(3.5f, 9f, 17f, 8f, 2f), "M7 14h10v6.5H7z")

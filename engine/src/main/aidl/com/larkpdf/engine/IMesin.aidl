@@ -67,4 +67,16 @@ interface IMesin {
 
     // Tulis dokumen beserta perubahannya ke keluar. inkremental = berkas asli + perubahan di ujung.
     boolean simpan(long dok, in ParcelFileDescriptor keluar, boolean inkremental);
+
+    // qpdf, langsung pada berkas. 0 = tanpa enkripsi, 1 = terenkripsi, negatif = galat.
+    int periksaSandi(in ParcelFileDescriptor masuk, in byte[] sandi);
+
+    // PDF lebih kecil; tingkat 0 = tanpa rugi, 1 = seimbang, 2 = terkecil. 0 = berhasil.
+    int kompres(in ParcelFileDescriptor masuk, in byte[] sandi, in ParcelFileDescriptor keluar, int tingkat);
+
+    // Kunci dengan password (AES-256). 0 = berhasil.
+    int kunci(in ParcelFileDescriptor masuk, in byte[] sandiLama, in ParcelFileDescriptor keluar, in byte[] sandiBaru);
+
+    // Salinan tanpa password/pembatasan. 0 = berhasil.
+    int hapusSandi(in ParcelFileDescriptor masuk, in byte[] sandi, in ParcelFileDescriptor keluar);
 }

@@ -24,3 +24,6 @@ desktop.ini
 
 # Biner PDFium diunduh oleh engine/third_party/ambil-pdfium.ps1 (SHA-256 dikunci di pdfium.lock)
 engine/third_party/pdfium/
+
+# qpdf + libjpeg-turbo dibangun oleh engine/third_party/siapkan-qpdf.ps1 (SHA-256 dikunci di qpdf.lock)
+engine/third_party/qpdf/

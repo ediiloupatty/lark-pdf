@@ -41,6 +41,9 @@ import com.larkpdf.app.data.Pindaian
 import com.larkpdf.app.ui.alat.Alat
 import com.larkpdf.app.ui.alat.AturHalaman
 import com.larkpdf.app.ui.alat.Gabung
+import com.larkpdf.app.ui.alat.HapusSandi
+import com.larkpdf.app.ui.alat.Kompres
+import com.larkpdf.app.ui.alat.KunciPdf
 import com.larkpdf.app.ui.alat.LapisanSibuk
 import com.larkpdf.app.ui.alat.Pisah
 import com.larkpdf.app.ui.alat.capWaktu
@@ -59,7 +62,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR }
+private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI }
 
 /** Akar app: layar utama (tab) atau Pembaca. */
 @Composable
@@ -233,6 +236,9 @@ private fun LayarUtama(
                 Sub.GABUNG -> Gabung(wadah, ruangBawah, gabungUri, onHasilAlat, onKembali = { onSub(null) })
                 Sub.PISAH -> alatUri?.let { Pisah(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 Sub.ATUR -> alatUri?.let { AturHalaman(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
+                Sub.KOMPRES -> alatUri?.let { Kompres(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
+                Sub.KUNCI -> alatUri?.let { KunciPdf(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
+                Sub.HAPUS_SANDI -> alatUri?.let { HapusSandi(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 null -> when (t) {
                     Tab.BERANDA -> Beranda(
                         wadah, ruangBawah, onBuka, onBukaBerkas, onPindai,
@@ -250,6 +256,18 @@ private fun LayarUtama(
                         },
                         onAturHalaman = {
                             sasaranSatu = Sub.ATUR
+                            pilihSatu.launch(arrayOf("application/pdf"))
+                        },
+                        onKompres = {
+                            sasaranSatu = Sub.KOMPRES
+                            pilihSatu.launch(arrayOf("application/pdf"))
+                        },
+                        onKunci = {
+                            sasaranSatu = Sub.KUNCI
+                            pilihSatu.launch(arrayOf("application/pdf"))
+                        },
+                        onHapusSandi = {
+                            sasaranSatu = Sub.HAPUS_SANDI
                             pilihSatu.launch(arrayOf("application/pdf"))
                         },
                     )

@@ -5,7 +5,11 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.OsConstants
 import com.larkpdf.engine.Dokumen
+import com.larkpdf.engine.Galat
+import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.HalamanSusun
 import com.larkpdf.engine.LarkEngine
 import kotlinx.coroutines.Dispatchers
@@ -16,8 +20,12 @@ import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** Hasil kompres: [uri] null = tak bisa lebih kecil (hasilnya dibuang). Ukuran dalam bita. */
+data class HasilKompres(val uri: Uri?, val lama: Long, val baru: Long)
+
 /**
- * Alat atur PDF: gabung, pisah, atur halaman (putar/hapus/urutkan/ekstrak), gambar ke PDF.
+ * Alat atur PDF: gabung, pisah, atur halaman (putar/hapus/urutkan/ekstrak), gambar ke PDF,
+ * kompres, kunci dengan password, hapus password.
  * Semua kerja PDF terjadi di proses mesin; hasil selalu PDF BARU di Download/Lark PDF,
  * berkas asli tak pernah diubah.
  */
@@ -63,6 +71,71 @@ class Penyusun(private val context: Context, private val engine: LarkEngine, pri
             }
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { sementara.forEach { it.delete() } }
+        }
+    }
+
+    /**
+     * PDF di [uri] terkunci password? Melempar GalatMesin SANDI bila perlu password
+     * dan [sandi] (atau yang diingat) tak cocok.
+     */
+    suspend fun terenkripsi(uri: String, sandi: String? = null): Boolean =
+        denganBerkas(uri) { engine.terenkripsi(it, sandi ?: ingatan(uri)) }
+
+    /** [tingkat]: 0 tanpa mengurangi kualitas, 1 seimbang, 2 ukuran terkecil. */
+    suspend fun kompres(uri: String, tingkat: Int, nama: String): HasilKompres = denganBerkas(uri) { masuk ->
+        val lama = masuk.statSize
+        val sandi = ingatan(uri)
+        val hasil = Keluaran.tulis(context, nama) { engine.kompres(masuk, sandi, it, tingkat) }
+        val baru = ukuran(hasil)
+        // Kurang dari 2% lebih kecil: tak ada gunanya menyimpan salinan kedua.
+        if (lama > 0 && baru >= lama * 98 / 100) {
+            hapus(hasil)
+            HasilKompres(null, lama, baru)
+        } else {
+            HasilKompres(hasil, lama, baru)
+        }
+    }
+
+    /** Salinan terkunci [sandiBaru] (AES-256); sandinya diingat supaya pemilik langsung bisa membuka. */
+    suspend fun kunci(uri: String, sandiLama: String?, sandiBaru: String, nama: String): Uri = denganBerkas(uri) { masuk ->
+        val lama = sandiLama ?: ingatan(uri)
+        Keluaran.tulis(context, nama) { engine.kunci(masuk, lama, it, sandiBaru) }.also { hasil ->
+            withContext(Dispatchers.IO) { brankas.simpan(hasil.toString(), sandiBaru) }
+        }
+    }
+
+    /** Salinan tanpa password maupun pembatasan. */
+    suspend fun hapusSandi(uri: String, sandi: String?, nama: String): Uri = denganBerkas(uri) { masuk ->
+        val s = sandi ?: ingatan(uri)
+        Keluaran.tulis(context, nama) { engine.hapusSandi(masuk, s, it) }
+    }
+
+    private suspend fun ingatan(uri: String): String? = withContext(Dispatchers.IO) { brankas.ambil(uri) }
+
+    /** Deskriptor berkas biasa untuk qpdf; penyedia yang memberi pipa disalin dulu ke cache. */
+    private suspend fun <T> denganBerkas(uri: String, blok: suspend (ParcelFileDescriptor) -> T): T = withContext(Dispatchers.IO) {
+        val u = Uri.parse(uri)
+        val berkas = context.contentResolver.openFileDescriptor(u, "r") ?: throw GalatMesin(Galat.BERKAS)
+        berkas.use {
+            if (runCatching { OsConstants.S_ISREG(Os.fstat(it.fileDescriptor).st_mode) }.getOrDefault(false)) return@withContext blok(it)
+        }
+        val salinan = File(File(context.cacheDir, "masuk").apply { mkdirs() }, UUID.randomUUID().toString())
+        try {
+            val masuk = context.contentResolver.openInputStream(u) ?: throw GalatMesin(Galat.BERKAS)
+            masuk.use { input -> salinan.outputStream().use { input.copyTo(it) } }
+            ParcelFileDescriptor.open(salinan, ParcelFileDescriptor.MODE_READ_ONLY).use { blok(it) }
+        } finally {
+            withContext(NonCancellable) { salinan.delete() }
+        }
+    }
+
+    private suspend fun ukuran(uri: Uri): Long = withContext(Dispatchers.IO) {
+        runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } }.getOrNull() ?: 0L
+    }
+
+    private suspend fun hapus(uri: Uri) = withContext(Dispatchers.IO) {
+        runCatching {
+            if (uri.scheme == "file") File(requireNotNull(uri.path)).delete() else context.contentResolver.delete(uri, null, null)
         }
     }
 

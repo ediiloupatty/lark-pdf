@@ -84,4 +84,18 @@ internal object NativeMesin {
     @JvmStatic external fun ubahCatatan(pegangan: Long, halaman: Int, indeks: Int, teks: String): Boolean
 
     @JvmStatic external fun simpan(pegangan: Long, fd: Int, inkremental: Boolean): Boolean
+
+    // --- qpdf: langsung pada berkas (fd), tak memakai dokumen PDFium yang terbuka ---
+
+    /** 0 = tanpa enkripsi, 1 = terenkripsi, negatif = galat (-4 = perlu atau salah password). */
+    @JvmStatic external fun periksaSandi(fd: Int, sandi: ByteArray?): Int
+
+    /** [tingkat] 0 = tanpa rugi, 1 = seimbang, 2 = terkecil. 0 = berhasil, negatif = galat. */
+    @JvmStatic external fun kompres(fdMasuk: Int, sandi: ByteArray?, fdKeluar: Int, tingkat: Int): Int
+
+    /** AES-256; [sandiLama] untuk PDF yang sudah berpassword. 0 = berhasil. */
+    @JvmStatic external fun kunci(fdMasuk: Int, sandiLama: ByteArray?, fdKeluar: Int, sandiBaru: ByteArray): Int
+
+    /** Salinan tanpa enkripsi. 0 = berhasil. */
+    @JvmStatic external fun hapusSandi(fdMasuk: Int, sandi: ByteArray?, fdKeluar: Int): Int
 }

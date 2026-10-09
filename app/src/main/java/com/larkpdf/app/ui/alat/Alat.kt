@@ -31,6 +31,9 @@ fun Alat(
     onGabung: () -> Unit,
     onPisah: () -> Unit,
     onAturHalaman: () -> Unit,
+    onKompres: () -> Unit,
+    onKunci: () -> Unit,
+    onHapusSandi: () -> Unit,
 ) {
     val kelompok = listOf(
         Kelompok(R.string.alat_buat, listOf(AlatPdf(Ikon.pindai, R.string.alat_pindai, onPindai), AlatPdf(Ikon.gambar, R.string.alat_gambar, onGambar))),
@@ -40,10 +43,18 @@ fun Alat(
                 AlatPdf(Ikon.gabung, R.string.alat_gabung, onGabung),
                 AlatPdf(Ikon.pisah, R.string.alat_pisah, onPisah),
                 AlatPdf(Ikon.aturHalaman, R.string.alat_atur_halaman, onAturHalaman),
-                AlatPdf(Ikon.kompres, R.string.alat_kompres),
+                AlatPdf(Ikon.kompres, R.string.alat_kompres, onKompres),
             ),
         ),
-        Kelompok(R.string.alat_lindungi, listOf(AlatPdf(Ikon.gembok, R.string.alat_kunci), AlatPdf(Ikon.redaksi, R.string.alat_redaksi), AlatPdf(Ikon.perisai, R.string.alat_ttd_digital))),
+        Kelompok(
+            R.string.alat_lindungi,
+            listOf(
+                AlatPdf(Ikon.gembok, R.string.alat_kunci, onKunci),
+                AlatPdf(Ikon.gembokBuka, R.string.alat_hapus_sandi, onHapusSandi),
+                AlatPdf(Ikon.redaksi, R.string.alat_redaksi),
+                AlatPdf(Ikon.perisai, R.string.alat_ttd_digital),
+            ),
+        ),
         Kelompok(R.string.alat_ubah, listOf(AlatPdf(Ikon.word, R.string.alat_word), AlatPdf(Ikon.ocr, R.string.alat_ocr), AlatPdf(Ikon.bandingkan, R.string.alat_bandingkan))),
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ruangBawah) {

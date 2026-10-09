@@ -1,0 +1,7 @@
+# qpdf (Apache-2.0) + libjpeg-turbo (IJG/BSD-3/zlib), sumber dari rilis resmi GitHub.
+# SHA-256 = digest rilis (api.github.com/repos/<repo>/releases/tags/<tag>). Naik versi:
+# ganti baris di bawah lalu jalankan siapkan-qpdf.ps1. Build gagal bila hash tak cocok.
+# SUSUN dinaikkan bila opsi build di siapkan-qpdf.ps1 berubah (memaksa build ulang).
+SUSUN 1
+qpdf          12.4.2 https://github.com/qpdf/qpdf/releases/download/v12.4.2/qpdf-12.4.2.tar.gz 8a58af5b6141319287c1883bec8bd1bd545b7567b7fc5e6ce5d25a1c85f36397
+libjpeg-turbo 3.2.0  https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.0.tar.gz 6f30092cef9fb839779646608f4ee14ae3cbac989c47fa05e841b0841f09878e

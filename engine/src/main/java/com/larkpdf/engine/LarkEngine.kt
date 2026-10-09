@@ -151,6 +151,35 @@ class LarkEngine(
             hasil
         }
 
+    /**
+     * Status enkripsi berkas [masuk]: false = tanpa password, true = terenkripsi
+     * (dan [sandi] cocok bila perlu). Melempar [GalatMesin] ([Galat.SANDI] = perlu atau salah password).
+     */
+    suspend fun terenkripsi(masuk: ParcelFileDescriptor, sandi: String?): Boolean = withContext(Dispatchers.IO) {
+        val m = sambung()
+        val hasil = panggil { m.periksaSandi(masuk, sandi?.encodeToByteArray()) }
+        if (hasil < 0) throw GalatMesin(Galat.dari(hasil.toLong()))
+        hasil == 1
+    }
+
+    /** Tulis versi lebih kecil dari [masuk] ke [keluar]. [tingkat]: 0 tanpa rugi, 1 seimbang, 2 terkecil. */
+    suspend fun kompres(masuk: ParcelFileDescriptor, sandi: String?, keluar: ParcelFileDescriptor, tingkat: Int) =
+        qpdf { m -> m.kompres(masuk, sandi?.encodeToByteArray(), keluar, tingkat) }
+
+    /** Salinan [masuk] yang dikunci [sandiBaru] (AES-256). */
+    suspend fun kunci(masuk: ParcelFileDescriptor, sandiLama: String?, keluar: ParcelFileDescriptor, sandiBaru: String) =
+        qpdf { m -> m.kunci(masuk, sandiLama?.encodeToByteArray(), keluar, sandiBaru.encodeToByteArray()) }
+
+    /** Salinan [masuk] tanpa password maupun pembatasan. */
+    suspend fun hapusSandi(masuk: ParcelFileDescriptor, sandi: String?, keluar: ParcelFileDescriptor) =
+        qpdf { m -> m.hapusSandi(masuk, sandi?.encodeToByteArray(), keluar) }
+
+    private suspend fun qpdf(blok: (IMesin) -> Int) = withContext(Dispatchers.IO) {
+        val m = sambung()
+        val hasil = panggil { blok(m) }
+        if (hasil != 0) throw GalatMesin(Galat.dari(hasil.toLong()))
+    }
+
     override fun close() {
         koneksi?.let { app.unbindService(it) }
         koneksi = null

@@ -15,17 +15,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.R
+import com.larkpdf.app.Wadah
+import com.larkpdf.app.data.Entri
+import com.larkpdf.app.ui.SampulHalaman
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
@@ -50,6 +57,35 @@ fun KepalaAlat(judul: String, onKembali: () -> Unit, sub: String? = null, aksi: 
             if (sub != null) Text(sub, style = Huruf.kecil, color = Lark.warna.teks2, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         aksi()
+    }
+}
+
+/** PDF masukan alat: sampul kecil, nama, dan keterangan (jumlah halaman, ukuran, atau galat). */
+@Composable
+fun BarisBerkas(wadah: Wadah, uri: String, nama: String, keterangan: String?, galat: Boolean = false) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SampulHalaman(wadah, remember(uri) { Entri(uri, "", "", 0L) }, 38.dp, 50.dp)
+        Column(Modifier.weight(1f)) {
+            Text(nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (keterangan != null) Text(keterangan, style = Huruf.kecil, color = if (galat) Lark.warna.merah else Lark.warna.teks2)
+        }
+    }
+}
+
+/** Satu pilihan radio (mis. cara pisah, tingkat kompres). */
+@Composable
+fun PilihanMode(judul: String, dipilih: Boolean, onPilih: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = dipilih, role = Role.RadioButton, onClick = onPilih),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(selected = dipilih, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Lark.warna.aksen, unselectedColor = Lark.warna.teks2))
+        Text(judul, style = Huruf.baris, color = Lark.warna.teks)
     }
 }
 

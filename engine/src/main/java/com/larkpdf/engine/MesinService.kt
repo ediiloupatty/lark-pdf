@@ -16,6 +16,9 @@ import android.util.Log
  */
 abstract class MesinService : Service() {
     private val kunci = Any()
+
+    // qpdf tak menyentuh PDFium: antre sendiri, jadi render tetap jalan selama kompres.
+    private val kunciQpdf = Any()
     private val dokumen = HashMap<Long, Long>()
     private var idBerikut = 1L
 
@@ -191,6 +194,47 @@ abstract class MesinService : Service() {
                 val p = pegangan(dok) ?: return false
                 NativeMesin.simpan(p, keluar.fd, inkremental)
             } finally {
+                keluar.close()
+            }
+        }
+
+        override fun periksaSandi(masuk: ParcelFileDescriptor, sandi: ByteArray?): Int = synchronized(kunciQpdf) {
+            try {
+                NativeMesin.periksaSandi(masuk.fd, sandi)
+            } finally {
+                sandi?.fill(0)
+                masuk.close()
+            }
+        }
+
+        override fun kompres(masuk: ParcelFileDescriptor, sandi: ByteArray?, keluar: ParcelFileDescriptor, tingkat: Int): Int = synchronized(kunciQpdf) {
+            try {
+                NativeMesin.kompres(masuk.fd, sandi, keluar.fd, tingkat)
+            } finally {
+                sandi?.fill(0)
+                masuk.close()
+                keluar.close()
+            }
+        }
+
+        override fun kunci(masuk: ParcelFileDescriptor, sandiLama: ByteArray?, keluar: ParcelFileDescriptor, sandiBaru: ByteArray): Int =
+            synchronized(kunciQpdf) {
+                try {
+                    NativeMesin.kunci(masuk.fd, sandiLama, keluar.fd, sandiBaru)
+                } finally {
+                    sandiLama?.fill(0)
+                    sandiBaru.fill(0)
+                    masuk.close()
+                    keluar.close()
+                }
+            }
+
+        override fun hapusSandi(masuk: ParcelFileDescriptor, sandi: ByteArray?, keluar: ParcelFileDescriptor): Int = synchronized(kunciQpdf) {
+            try {
+                NativeMesin.hapusSandi(masuk.fd, sandi, keluar.fd)
+            } finally {
+                sandi?.fill(0)
+                masuk.close()
                 keluar.close()
             }
         }
