@@ -10,6 +10,7 @@
 
 #include "fpdf_annot.h"
 #include "fpdf_edit.h"
+#include "fpdf_ppo.h"
 #include "fpdf_text.h"
 
 #ifdef __ANDROID__
@@ -422,11 +423,16 @@ bool posisiCocok(FPDF_PAGEOBJECT t, const KotakPdf& asli) {
 }
 
 // Cara biasa (vektor). False = tak bisa dijamin; halaman tak diubah sama sekali.
+// [tambahan] = indeks objek teks halaman lain yang ikut ditulis ulang per huruf (lihat objekBergeser).
 bool redaksiVektor(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<KotakPdf>& area, const std::vector<Huruf>& huruf,
-                   const std::vector<Simpul>& simpul, HasilRedaksi& hasil) {
+                   const std::vector<Simpul>& simpul, const std::vector<int>& tambahan, HasilRedaksi& hasil) {
     std::unordered_set<FPDF_PAGEOBJECT> teksKena;
     for (const Huruf& h : huruf) {
         if (h.kena) teksKena.insert(h.objek);
+    }
+    for (int i : tambahan) {
+        FPDF_PAGEOBJECT o = FPDFPage_GetObject(page, i);
+        if (o != nullptr && FPDFPageObj_GetType(o) == FPDF_PAGEOBJ_TEXT) teksKena.insert(o);
     }
     std::unordered_map<FPDF_PAGEOBJECT, const Simpul*> cari;
     for (const Simpul& s : simpul) cari[s.obj] = &s;
@@ -584,6 +590,65 @@ bool redaksiVektor(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<KotakPdf
     return FPDFPage_GenerateContent(page);
 }
 
+// PDFium menulis ulang aliran isi halaman tanpa spasi huruf/kata (Tc/Tw) dan teks naik
+// (Ts): teks lain di aliran yang sama bisa bergeser. Coba redaksi pada salinan halaman
+// di dokumen sementara, muat ulang, lalu cari objek teks (indeks halaman) yang hurufnya
+// di luar area tak lagi di tempatnya. Objek itu ditulis ulang per huruf di posisi aslinya.
+std::vector<int> objekBergeser(FPDF_DOCUMENT doc, int indeks, const std::vector<KotakPdf>& area, const std::vector<int>& tambahan) {
+    std::vector<int> hasil;
+    FPDF_DOCUMENT tmp = FPDF_CreateNewDocument();
+    if (tmp == nullptr) return hasil;
+    int halaman[1] = {indeks};
+    FPDF_PAGE p = FPDF_ImportPagesByIndex(tmp, doc, halaman, 1, 0) ? FPDF_LoadPage(tmp, 0) : nullptr;
+    if (p == nullptr) {
+        FPDF_CloseDocument(tmp);
+        return hasil;
+    }
+    std::unordered_map<FPDF_PAGEOBJECT, int> nomor;
+    for (int i = 0; i < FPDFPage_CountObjects(p); ++i) nomor[FPDFPage_GetObject(p, i)] = i;
+    struct Titik {
+        unsigned int kode;
+        double x, y;
+        int objek;
+    };
+    const std::vector<Huruf> huruf = bacaHuruf(p, area);
+    std::vector<Titik> harapan;
+    for (const Huruf& h : huruf) {
+        if (h.objek == nullptr || h.kena || kosongAtauSpasi(h.kode)) continue;
+        auto it = nomor.find(h.objek);
+        if (it != nomor.end()) harapan.push_back({h.kode, h.ox, h.oy, it->second});
+    }
+    HasilRedaksi abaikan;
+    const bool ok = redaksiVektor(tmp, p, area, huruf, pohon(p), tambahan, abaikan);
+    FPDF_ClosePage(p);
+    p = ok ? FPDF_LoadPage(tmp, 0) : nullptr;
+    if (p != nullptr) {
+        std::unordered_map<unsigned int, std::vector<std::pair<double, double>>> nyata;
+        FPDF_TEXTPAGE tp = FPDFText_LoadPage(p);
+        const int n = tp != nullptr ? FPDFText_CountChars(tp) : 0;
+        for (int i = 0; i < n; ++i) {
+            if (FPDFText_GetTextObject(tp, i) == nullptr) continue;
+            double x = 0, y = 0;
+            FPDFText_GetCharOrigin(tp, i, &x, &y);
+            nyata[FPDFText_GetUnicode(tp, i)].emplace_back(x, y);
+        }
+        if (tp != nullptr) FPDFText_ClosePage(tp);
+        FPDF_ClosePage(p);
+        std::unordered_set<int> geser;
+        for (const Titik& t : harapan) {
+            auto& daftar = nyata[t.kode];
+            auto it = std::find_if(daftar.begin(), daftar.end(),
+                                   [&](const auto& q) { return std::fabs(q.first - t.x) <= 0.2 && std::fabs(q.second - t.y) <= 0.2; });
+            if (it != daftar.end()) daftar.erase(it);
+            else geser.insert(t.objek);
+        }
+        hasil.assign(geser.begin(), geser.end());
+        std::sort(hasil.begin(), hasil.end());
+    }
+    FPDF_CloseDocument(tmp);
+    return hasil;
+}
+
 }  // namespace
 
 HasilRedaksi ratakanHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<KotakPdf>& area) {
@@ -642,15 +707,27 @@ HasilRedaksi ratakanHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector
     return hasil;
 }
 
-HasilRedaksi redaksiHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<KotakPdf>& area) {
+HasilRedaksi redaksiHalaman(FPDF_DOCUMENT doc, int indeks, FPDF_PAGE page, const std::vector<KotakPdf>& area) {
     HasilRedaksi hasil;
     if (area.empty()) {
         hasil.ok = true;
         return hasil;
     }
+    std::vector<int> tambahan;
+    for (int putaran = 0; putaran < 4; ++putaran) {
+        bool baru = false;
+        for (int i : objekBergeser(doc, indeks, area, tambahan)) {
+            if (std::find(tambahan.begin(), tambahan.end(), i) == tambahan.end()) {
+                tambahan.push_back(i);
+                baru = true;
+            }
+        }
+        if (!baru) break;
+    }
+    if (!tambahan.empty()) LOGW("%zu objek teks ditulis ulang per huruf supaya tak bergeser", tambahan.size());
     const std::vector<Huruf> huruf = bacaHuruf(page, area);
     const std::vector<Simpul> simpul = pohon(page);
-    if (redaksiVektor(doc, page, area, huruf, simpul, hasil)) {
+    if (redaksiVektor(doc, page, area, huruf, simpul, tambahan, hasil)) {
         hasil.ok = true;
         return hasil;
     }

@@ -1295,7 +1295,7 @@ Java_com_larkpdf_engine_NativeMesin_redaksi(JNIEnv* env, jclass, jlong pegangan,
     if (h.page == nullptr) return nullptr;
     const std::vector<lark::KotakPdf> area = kotakPdf(env, h.page, kotak);
     if (area.empty()) return nullptr;
-    const lark::HasilRedaksi r = rata ? lark::ratakanHalaman(d->doc, h.page, area) : lark::redaksiHalaman(d->doc, h.page, area);
+    const lark::HasilRedaksi r = rata ? lark::ratakanHalaman(d->doc, h.page, area) : lark::redaksiHalaman(d->doc, halaman, h.page, area);
     const jint isi[7] = {r.ok ? 1 : 0, r.rata ? 1 : 0, r.huruf, r.dibangun, r.gambar, r.vektor, r.anotasi};
     jintArray hasil = env->NewIntArray(7);
     if (hasil != nullptr) env->SetIntArrayRegion(hasil, 0, 7, isi);

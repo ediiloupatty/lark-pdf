@@ -59,7 +59,12 @@ void render(FPDF_DOCUMENT doc, int hal, const std::string& nama) {
 }
 
 // Teks huruf (bukan spasi) yang pusatnya di luar area, untuk dibandingkan sebelum/sesudah.
-std::u16string teksLuar(FPDF_PAGE page, const std::vector<KotakPdf>& area, int* dalam) {
+struct Titik {
+    unsigned int kode;
+    double x, y;
+};
+
+std::u16string teksLuar(FPDF_PAGE page, const std::vector<KotakPdf>& area, int* dalam, std::vector<Titik>* titik = nullptr) {
     std::u16string s;
     FPDF_TEXTPAGE tp = FPDFText_LoadPage(page);
     const int n = FPDFText_CountChars(tp);
@@ -85,6 +90,11 @@ std::u16string teksLuar(FPDF_PAGE page, const std::vector<KotakPdf>& area, int* 
             continue;
         }
         s.push_back((char16_t)u);
+        if (titik != nullptr) {
+            double x = 0, y = 0;
+            FPDFText_GetCharOrigin(tp, i, &x, &y);
+            titik->push_back({u, x, y});
+        }
     }
     FPDFText_ClosePage(tp);
     return s;
@@ -115,17 +125,20 @@ int main(int argc, char** argv) {
     }
     std::map<int, std::vector<KotakPdf>> area;
     std::map<int, std::u16string> sebelum;
+    std::map<int, std::vector<Titik>> posisi;
+    std::map<int, bool> diratakan;
     int gagal = 0;
     for (auto& [hal, v] : pecahan) {
         render(doc, hal, awalan + "_h" + std::to_string(hal) + "_a.ppm");
         FPDF_PAGE p = FPDF_LoadPage(doc, hal);
         for (size_t i = 0; i + 3 < v.size(); i += 4) area[hal].push_back(keHalaman(p, v[i], v[i + 1], v[i + 2], v[i + 3]));
         int dalam = 0;
-        sebelum[hal] = teksLuar(p, area[hal], &dalam);
-        const lark::HasilRedaksi h = paksaRata ? lark::ratakanHalaman(doc, p, area[hal]) : lark::redaksiHalaman(doc, p, area[hal]);
+        sebelum[hal] = teksLuar(p, area[hal], &dalam, &posisi[hal]);
+        const lark::HasilRedaksi h = paksaRata ? lark::ratakanHalaman(doc, p, area[hal]) : lark::redaksiHalaman(doc, hal, p, area[hal]);
         printf("hal %d: ok=%d rata=%d huruf=%d (di area sebelum %d) dibangun=%d gambar=%d vektor=%d anotasi=%d\n", hal, h.ok, h.rata,
                h.huruf, dalam, h.dibangun, h.gambar, h.vektor, h.anotasi);
         if (!h.ok) ++gagal;
+        diratakan[hal] = h.rata;
         FPDF_ClosePage(p);
     }
     const std::string sementara = awalan + "_pdfium.pdf", hasil = awalan + ".pdf";
@@ -160,7 +173,21 @@ int main(int argc, char** argv) {
         FPDF_PAGE p = FPDF_LoadPage(d2, hal);
         const int sisa = lark::sisaHuruf(p, k);
         int dalam = 0;
-        const std::u16string sesudah = teksLuar(p, k, &dalam);
+        std::vector<Titik> kini;
+        const std::u16string sesudah = teksLuar(p, k, &dalam, &kini);
+        // Huruf di luar area harus tetap di tempatnya (halaman yang diratakan: lapisan teks tak terlihat, dilewati).
+        int bergeser = 0;
+        for (const Titik& t : posisi[hal]) {
+            auto it = std::find_if(kini.begin(), kini.end(), [&](const Titik& q) {
+                return q.kode == t.kode && std::fabs(q.x - t.x) <= 0.2 && std::fabs(q.y - t.y) <= 0.2;
+            });
+            if (it != kini.end()) kini.erase(it);
+            else ++bergeser;
+        }
+        if (!diratakan[hal]) {
+            printf("hal %d: huruf luar bergeser=%d\n", hal, bergeser);
+            if (bergeser > 0) ++gagal;
+        }
         const bool sama = sesudah == sebelum[hal];
         size_t beda = 0;
         while (beda < std::min(sesudah.size(), sebelum[hal].size()) && sesudah[beda] == sebelum[hal][beda]) ++beda;

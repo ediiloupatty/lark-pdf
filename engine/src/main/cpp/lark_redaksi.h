@@ -33,7 +33,9 @@ struct HasilRedaksi {
 // dengan kotak hitam, ditambah lapisan teks tak terlihat untuk huruf di luar
 // area. Aliran isi halaman dibuat ulang; simpan dokumen secara PENUH (bukan
 // inkremental) supaya isi lama tak tertinggal.
-HasilRedaksi redaksiHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<KotakPdf>& area);
+// [indeks] = nomor halaman [page] di [doc]: redaksi dicoba dulu pada salinannya supaya teks
+// di luar area yang akan bergeser (Tc/Tw/Ts hilang saat ditulis ulang) ikut ditulis per huruf.
+HasilRedaksi redaksiHalaman(FPDF_DOCUMENT doc, int indeks, FPDF_PAGE page, const std::vector<KotakPdf>& area);
 
 // Paksa cara rata (dipakai bila pemeriksaan hasil cara biasa gagal).
 HasilRedaksi ratakanHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<KotakPdf>& area);
