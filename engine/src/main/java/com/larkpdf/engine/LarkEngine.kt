@@ -174,6 +174,10 @@ class LarkEngine(
     suspend fun hapusSandi(masuk: ParcelFileDescriptor, sandi: String?, keluar: ParcelFileDescriptor) =
         qpdf { m -> m.hapusSandi(masuk, sandi?.encodeToByteArray(), keluar) }
 
+    /** Rapikan hasil redaksi (isian yatim, gambar mini, tag) lalu tulis ulang penuh. */
+    suspend fun rapikanRedaksi(masuk: ParcelFileDescriptor, keluar: ParcelFileDescriptor) =
+        qpdf { m -> m.rapikanRedaksi(masuk, keluar) }
+
     private suspend fun qpdf(blok: (IMesin) -> Int) = withContext(Dispatchers.IO) {
         val m = sambung()
         val hasil = panggil { blok(m) }
@@ -310,6 +314,19 @@ class Dokumen internal constructor(
      */
     suspend fun simpan(keluar: ParcelFileDescriptor, inkremental: Boolean) {
         if (!engine.pakai { it.simpan(id, keluar, inkremental) }) throw GalatMesin(Galat.SIMPAN)
+    }
+
+    /** Redaksi [kotak] (pecahan) di [halaman]; [rata] = paksa diratakan jadi gambar. Null = gagal. */
+    suspend fun redaksi(halaman: Int, kotak: List<Kotak>, rata: Boolean = false): HasilRedaksi? =
+        engine.pakai { it.redaksi(id, halaman, Anotasi.rataKotak(kotak), rata) }?.let(HasilRedaksi::dari)
+
+    /** Huruf yang masih ada di [kotak]; harus 0 pada hasil redaksi. */
+    suspend fun sisaRedaksi(halaman: Int, kotak: List<Kotak>): Int =
+        engine.pakai { it.sisaRedaksi(id, halaman, Anotasi.rataKotak(kotak)) }
+
+    /** Tulis penuh tanpa enkripsi (hasil redaksi). */
+    suspend fun simpanBersih(keluar: ParcelFileDescriptor) {
+        if (!engine.pakai { it.simpanBersih(id, keluar) }) throw GalatMesin(Galat.SIMPAN)
     }
 
     private suspend fun renderArea(halaman: Int, lebar: Int, tinggi: Int, x: Int, y: Int, lebarHalaman: Int, tinggiHalaman: Int): Bitmap {

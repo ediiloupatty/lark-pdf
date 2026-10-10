@@ -79,6 +79,8 @@ object Ikon {
     val tandaTangan = garis("tanda_tangan", "M3 17c3-1 4.5-9 7-9s-1.5 9 1.5 9 3-4 4.5-4 1 3 3 3", "M3 21h18")
     val penghapus = garis("penghapus", "M8 20h12", "M5.6 13.4l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.6l-3-3a1.8 1.8 0 0 1 0-2.6z", "M9.5 9.5l5 5")
     val urung = garis("urung", "M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
+    val area = garis("area", "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4", kotak(8.5f, 8.5f, 7f, 7f, 1f))
+    val teks = garis("teks", "M5 7V5h14v2", "M12 5v14", "M9 19h6")
     val bacaKeras = garis("baca_keras", "M4 9.5v5h3.5l4.5 4v-13l-4.5 4z", "M15.5 9a4 4 0 0 1 0 6", "M18.2 6.3a7.8 7.8 0 0 1 0 11.4")
     val modeBaca = garis(
         "mode_baca",

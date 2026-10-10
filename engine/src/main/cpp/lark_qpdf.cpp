@@ -28,6 +28,8 @@
 #include <qpdf/QPDFPageObjectHelper.hh>
 #include <qpdf/QPDFWriter.hh>
 
+#include "lark_rapikan.h"
+
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "LarkMesin", __VA_ARGS__)
 
 namespace {
@@ -422,6 +424,28 @@ Java_com_larkpdf_engine_NativeMesin_kunci(JNIEnv* env, jclass, jint fdMasuk, jby
         });
         bersihkan(baru);
         return -hasil;
+    } catch (...) {
+        return -GALAT_SIMPAN;
+    }
+}
+
+// Rapikan hasil redaksi (lihat lark_rapikan.h) lalu tulis ulang penuh: hanya objek yang
+// masih dirujuk yang ikut. 0 = berhasil.
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_rapikanRedaksi(JNIEnv*, jclass, jint fdMasuk, jint fdKeluar) {
+    try {
+        QPDF pdf;
+        const jint g = muat(pdf, fdMasuk, nullptr);
+        if (g != 0) return -g;
+        lark::rapikanRedaksi(pdf);
+        return -tulis(pdf, fdKeluar, [](QPDFWriter& w) {
+            w.setObjectStreamMode(qpdf_o_generate);
+            w.setCompressStreams(true);
+            w.setPreserveEncryption(false);
+        });
+    } catch (std::exception& e) {
+        LOGW("rapikan redaksi: %s", e.what());
+        return -GALAT_SIMPAN;
     } catch (...) {
         return -GALAT_SIMPAN;
     }

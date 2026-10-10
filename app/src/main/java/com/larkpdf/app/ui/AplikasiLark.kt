@@ -81,11 +81,12 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     var sumberPaksa by rememberSaveable { mutableStateOf<String?>(null) }
     var kueriAwal by rememberSaveable { mutableStateOf<String?>(null) }
     var halamanAwal by rememberSaveable { mutableStateOf<Int?>(null) }
+    var redaksiAwal by rememberSaveable { mutableStateOf(false) }
     // Masukan layar alat (Pisah/Atur halaman: satu PDF; Gabung: beberapa).
     var alatUri by rememberSaveable { mutableStateOf<String?>(null) }
     var gabungUri by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
 
-    fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null) {
+    fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null, redaksi: Boolean = false) {
         if (simpanIzin) {
             // Izin tulis ikut disimpan bila diberikan: anotasi bisa disimpan ke berkas aslinya.
             val resolver = context.contentResolver
@@ -95,6 +96,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         sumberPaksa = sumber
         kueriAwal = kueri
         halamanAwal = halaman
+        redaksiAwal = redaksi
         dibuka = uri.toString()
     }
 
@@ -105,6 +107,10 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         }
     }
 
+    // Alat › Redaksi: pilih PDF lalu buka langsung dalam mode redaksi.
+    val pilihRedaksi = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) buka(uri, simpanIzin = true, redaksi = true)
+    }
     val pilihBerkas = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) buka(uri, simpanIzin = true)
     }
@@ -163,6 +169,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                     onTutup = { dibuka = null },
                     kueriAwal = kueriAwal,
                     halamanAwal = halamanAwal,
+                    redaksiAwal = redaksiAwal,
                     onBukaSalinan = { u, h ->
                         lingkup.launch { wadah.semuaPdf.muat() }
                         buka(u, simpanIzin = false, sumber = labelLark, halaman = h)
@@ -204,6 +211,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 onHasilAlat = bukaHasilAlat,
                 onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
                 onPindai = pindai,
+                onRedaksi = { pilihRedaksi.launch(arrayOf("application/pdf")) },
             )
         }
         tahapPindai?.let { LapisanKenaliPindaian(it, onLewati = { kerjaOcr?.cancel() }) }
@@ -229,6 +237,7 @@ private fun LayarUtama(
     onHasilAlat: (Uri) -> Unit,
     onBukaBerkas: () -> Unit,
     onPindai: () -> Unit,
+    onRedaksi: () -> Unit,
 ) {
     var folderJalur by rememberSaveable { mutableStateOf<String?>(null) }
     var folderNama by rememberSaveable { mutableStateOf("") }
@@ -314,6 +323,7 @@ private fun LayarUtama(
                             sasaranSatu = Sub.OCR
                             pilihSatu.launch(arrayOf("application/pdf"))
                         },
+                        onRedaksi = onRedaksi,
                     )
                     Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })

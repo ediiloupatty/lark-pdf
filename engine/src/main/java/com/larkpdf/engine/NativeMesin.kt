@@ -110,4 +110,16 @@ internal object NativeMesin {
 
     /** Salinan tanpa enkripsi. 0 = berhasil. */
     @JvmStatic external fun hapusSandi(fdMasuk: Int, sandi: ByteArray?, fdKeluar: Int): Int
+
+    /** Redaksi halaman; [kotak] pecahan berulang. [ok, rata, huruf, dibangun, gambar, vektor, anotasi] atau null. */
+    @JvmStatic external fun redaksi(pegangan: Long, halaman: Int, kotak: FloatArray, rata: Boolean): IntArray?
+
+    /** Huruf yang masih ada di [kotak]; negatif = galat. */
+    @JvmStatic external fun sisaRedaksi(pegangan: Long, halaman: Int, kotak: FloatArray): Int
+
+    /** Tulis penuh tanpa enkripsi. */
+    @JvmStatic external fun simpanBersih(pegangan: Long, fd: Int): Boolean
+
+    /** qpdf: rapikan hasil redaksi + tulis ulang penuh. 0 = berhasil. */
+    @JvmStatic external fun rapikanRedaksi(fdMasuk: Int, fdKeluar: Int): Int
 }

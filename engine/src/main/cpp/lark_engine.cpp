@@ -30,6 +30,7 @@
 #include "fpdf_save.h"
 #include "fpdf_text.h"
 #include "fpdfview.h"
+#include "lark_redaksi.h"
 
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "LarkMesin", __VA_ARGS__)
 
@@ -453,6 +454,23 @@ FPDF_ANNOTATION isianBisaDiubah(Dokumen* d, FPDF_PAGE page, int indeks) {
         return nullptr;
     }
     return a;
+}
+
+// Kotak pecahan [x0, y0, x1, y1] berulang → kotak halaman PDF (tegak; benar untuk halaman diputar).
+std::vector<lark::KotakPdf> kotakPdf(JNIEnv* env, FPDF_PAGE page, jfloatArray kotak) {
+    std::vector<lark::KotakPdf> hasil;
+    if (kotak == nullptr) return hasil;
+    const jsize n = env->GetArrayLength(kotak);
+    if (n <= 0 || n % 4 != 0 || n > 4 * 20000) return hasil;
+    std::vector<float> k(static_cast<size_t>(n));
+    env->GetFloatArrayRegion(kotak, 0, n, k.data());
+    for (size_t i = 0; i + 3 < k.size(); i += 4) {
+        const FS_POINTF a = keHalaman(page, k[i], k[i + 1]);
+        const FS_POINTF b = keHalaman(page, k[i + 2], k[i + 3]);
+        if (std::fabs(a.x - b.x) < 0.01f || std::fabs(a.y - b.y) < 0.01f) continue;
+        hasil.push_back({std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y)});
+    }
+    return hasil;
 }
 
 }  // namespace
@@ -1203,6 +1221,41 @@ Java_com_larkpdf_engine_NativeMesin_tambahTeksTersembunyi(JNIEnv* env, jclass, j
     // Hanya aliran isi baru yang ditulis; isi halaman lama tak disentuh.
     if (ditambah > 0 && !FPDFPage_GenerateContent(h.page)) return 0;
     return ditambah;
+}
+
+// Redaksi satu halaman (lihat lark_redaksi.h). [ok, rata, huruf, dibangun, gambar, vektor, anotasi]; null = gagal.
+JNIEXPORT jintArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_redaksi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jfloatArray kotak, jboolean rata) {
+    Dokumen* d = dari(pegangan);
+    d->lepasTeks();
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return nullptr;
+    const std::vector<lark::KotakPdf> area = kotakPdf(env, h.page, kotak);
+    if (area.empty()) return nullptr;
+    const lark::HasilRedaksi r = rata ? lark::ratakanHalaman(d->doc, h.page, area) : lark::redaksiHalaman(d->doc, h.page, area);
+    const jint isi[7] = {r.ok ? 1 : 0, r.rata ? 1 : 0, r.huruf, r.dibangun, r.gambar, r.vektor, r.anotasi};
+    jintArray hasil = env->NewIntArray(7);
+    if (hasil != nullptr) env->SetIntArrayRegion(hasil, 0, 7, isi);
+    return hasil;
+}
+
+// Huruf yang masih ada di kotak; dipakai pada berkas hasil redaksi yang dibuka ulang. Negatif = galat.
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_sisaRedaksi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jfloatArray kotak) {
+    Dokumen* d = dari(pegangan);
+    d->lepasTeks();
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return -GALAT_HALAMAN;
+    const std::vector<lark::KotakPdf> area = kotakPdf(env, h.page, kotak);
+    return lark::sisaHuruf(h.page, area);
+}
+
+// Tulis dokumen penuh tanpa enkripsi (hasil redaksi: tak ada sisa revisi lama).
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_simpanBersih(JNIEnv*, jclass, jlong pegangan, jint fd) {
+    Dokumen* d = dari(pegangan);
+    if (d->form != nullptr) FORM_ForceToKillFocus(d->form);
+    return simpanKe(d->doc, fd, FPDF_REMOVE_SECURITY) ? JNI_TRUE : JNI_FALSE;
 }
 
 // Tulis dokumen (beserta perubahannya) ke fd. inkremental: berkas asli + bagian

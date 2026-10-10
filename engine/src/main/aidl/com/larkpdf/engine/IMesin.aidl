@@ -94,4 +94,17 @@ interface IMesin {
 
     // Salinan tanpa password/pembatasan. 0 = berhasil.
     int hapusSandi(in ParcelFileDescriptor masuk, in byte[] sandi, in ParcelFileDescriptor keluar);
+
+    // Redaksi halaman: kotak pecahan [x0, y0, x1, y1] berulang; rata = paksa diratakan jadi gambar.
+    // [ok, rata, huruf, dibangun, gambar, vektor, anotasi], atau null bila gagal.
+    int[] redaksi(long dok, int halaman, in float[] kotak, boolean rata);
+
+    // Huruf yang masih ada di kotak (pemeriksaan hasil redaksi). Negatif = galat.
+    int sisaRedaksi(long dok, int halaman, in float[] kotak);
+
+    // Tulis dokumen penuh tanpa enkripsi (hasil redaksi).
+    boolean simpanBersih(long dok, in ParcelFileDescriptor keluar);
+
+    // qpdf: rapikan hasil redaksi lalu tulis ulang penuh. 0 = berhasil.
+    int rapikanRedaksi(in ParcelFileDescriptor masuk, in ParcelFileDescriptor keluar);
 }

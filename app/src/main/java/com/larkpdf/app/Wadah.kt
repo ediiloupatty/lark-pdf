@@ -10,6 +10,7 @@ import com.larkpdf.app.data.IndeksTeks
 import com.larkpdf.app.data.RepoTerbaru
 import com.larkpdf.app.data.Pengenal
 import com.larkpdf.app.data.Penerjemah
+import com.larkpdf.app.data.Peredaksi
 import com.larkpdf.app.data.Penyusun
 import com.larkpdf.app.data.SemuaPdf
 import com.larkpdf.app.data.SimpananTtd
@@ -44,6 +45,7 @@ class Wadah(private val app: Context) {
     val penyusun = Penyusun(app, engine, brankas)
     val tandaTangan = SimpananTtd(app)
     val pengenal = Pengenal(app, penyusun)
+    val peredaksi = Peredaksi(app, engine, brankas)
 
     /** Terjemahan & pengenal bahasa: pustakanya baru dimuat saat pertama dipakai. */
     val penerjemah by lazy { Penerjemah() }

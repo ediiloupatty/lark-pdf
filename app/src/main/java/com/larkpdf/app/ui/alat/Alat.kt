@@ -35,6 +35,7 @@ fun Alat(
     onKunci: () -> Unit,
     onHapusSandi: () -> Unit,
     onKenaliTeks: () -> Unit,
+    onRedaksi: () -> Unit,
 ) {
     val kelompok = listOf(
         Kelompok(R.string.alat_buat, listOf(AlatPdf(Ikon.pindai, R.string.alat_pindai, onPindai), AlatPdf(Ikon.gambar, R.string.alat_gambar, onGambar))),
@@ -52,7 +53,7 @@ fun Alat(
             listOf(
                 AlatPdf(Ikon.gembok, R.string.alat_kunci, onKunci),
                 AlatPdf(Ikon.gembokBuka, R.string.alat_hapus_sandi, onHapusSandi),
-                AlatPdf(Ikon.redaksi, R.string.alat_redaksi),
+                AlatPdf(Ikon.redaksi, R.string.alat_redaksi, onRedaksi),
                 AlatPdf(Ikon.perisai, R.string.alat_ttd_digital),
             ),
         ),

@@ -425,6 +425,10 @@ class PembacaState(
         true
     }
 
+    /** Redaksi [area] dari berkas [sumber] (berkas ini atau salinan tersimpannya) ke PDF baru [nama]. */
+    suspend fun redaksi(sumber: String, area: Map<Int, List<Kotak>>, nama: String) =
+        wadah.peredaksi.redaksi(sumber, sandiAktif, area, nama)
+
     fun lupakanSandi() {
         wadah.lupakanSandi(uri)
         sandiDiingat = false

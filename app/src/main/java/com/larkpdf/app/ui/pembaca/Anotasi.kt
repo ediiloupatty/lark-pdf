@@ -80,8 +80,8 @@ import kotlin.math.roundToInt
 /** Alat anotasi di kapsul bawah pembaca (mockup: Stabilo · Pena · Catatan · Tanda tangan · ⋯). */
 enum class Alat { STABILO, PENA, CATATAN, TTD }
 
-/** Kerja satu jari di halaman. Selain BACA, daftar hanya digeser dengan dua jari. */
-enum class ModeSentuh { BACA, STABILO, PENA, HAPUS }
+/** Kerja satu jari di halaman. Selain BACA, daftar hanya digeser dengan dua jari. KOTAK = redaksi. */
+enum class ModeSentuh { BACA, STABILO, PENA, HAPUS, KOTAK }
 
 class WarnaAlat(val warna: Color, @param:StringRes val nama: Int)
 

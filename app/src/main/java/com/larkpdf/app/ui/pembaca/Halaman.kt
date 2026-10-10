@@ -326,6 +326,10 @@ fun DaftarHalaman(
     onTergambar: (halaman: Int, versi: Int) -> Unit = { _, _ -> },
     /** Kolom formulir yang sedang diisi: dibingkai amber. */
     fokus: Pair<Int, Kotak>? = null,
+    /** Tanda redaksi per halaman (kotak hitam bergaris merah). */
+    tandaRedaksi: Map<Int, List<Kotak>> = emptyMap(),
+    /** Mode KOTAK: kotak baru selesai digambar di halaman. */
+    onKotak: (Int, Kotak) -> Unit = { _, _ -> },
 ) {
     val kepadatan = LocalDensity.current
     val lingkup = rememberCoroutineScope()
@@ -333,6 +337,7 @@ fun DaftarHalaman(
     val pilihMulai by rememberUpdatedState(onPilihMulai)
     val pilihSeret by rememberUpdatedState(onPilihSeret)
     val gores by rememberUpdatedState(onGores)
+    val kotakBaru by rememberUpdatedState(onKotak)
     val hapusDi by rememberUpdatedState(onHapusDi)
     val stabiloSelesai by rememberUpdatedState(onStabiloSelesai)
     val stabiloBatal by rememberUpdatedState(onStabiloBatal)
@@ -350,6 +355,7 @@ fun DaftarHalaman(
     val ubin = remember { mutableStateMapOf<Int, Ubin>() }
     // Goresan yang sedang ditarik jari (belum dikirim ke mesin).
     var goresAktif by remember { mutableStateOf<Goresan?>(null) }
+    var kotakAktif by remember { mutableStateOf<Pair<Int, Kotak>?>(null) }
     val menggambar = mode != ModeSentuh.BACA
     val bisaGulir = pilihan == null && !menggambar
 
@@ -399,6 +405,42 @@ fun DaftarHalaman(
                     ModeSentuh.BACA -> seretPilihan(kamera, daftar, lingkup, langsung = false, { pilihMulai(it) }, { pilihSeret(it) }, {}, {})
                     // Stabilo: langsung seret di atas teks, tanpa tekan lama.
                     ModeSentuh.STABILO -> seretPilihan(kamera, daftar, lingkup, langsung = true, { pilihMulai(it) }, { pilihSeret(it) }, { stabiloSelesai() }, { stabiloBatal() })
+                    // Redaksi: seret menggambar kotak di satu halaman.
+                    ModeSentuh.KOTAK -> {
+                        val sisiMin = 6.dp.toPx()
+                        awaitEachGesture {
+                            val turun = awaitFirstDown(requireUnconsumed = false)
+                            val awal = kamera.titik(daftar, turun.position) ?: return@awaitEachGesture
+                            val h = awal.halaman
+                            var batal = false
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                if (e.changes.count { it.pressed } >= 2) {
+                                    batal = true
+                                    break
+                                }
+                                val c = e.changes.firstOrNull { it.id == turun.id }
+                                if (c == null || !c.pressed) break
+                                if (!c.positionChanged()) continue
+                                c.consume()
+                                kamera.pecahanDi(daftar, c.position, h)?.let { f ->
+                                    val x = f.x.coerceIn(0f, 1f)
+                                    val y = f.y.coerceIn(0f, 1f)
+                                    kotakAktif = h to Kotak(min(awal.fx, x), min(awal.fy, y), max(awal.fx, x), max(awal.fy, y))
+                                }
+                            }
+                            val k = kotakAktif?.second
+                            kotakAktif = null
+                            val lebarPx = kamera.lebarHalamanPx(h)
+                            val tinggiPx = lebarPx / kamera.tata.rasio(h)
+                            if (!batal && k != null && (k.x1 - k.x0) * lebarPx >= sisiMin && (k.y1 - k.y0) * tinggiPx >= sisiMin) kotakBaru(h, k)
+                            if (batal) {
+                                do {
+                                    val e = awaitPointerEvent()
+                                } while (e.changes.any { it.pressed })
+                            }
+                        }
+                    }
                     ModeSentuh.PENA, ModeSentuh.HAPUS -> {
                         val jarakMin = 1.5.dp.toPx()
                         val radiusHapus = 12.dp.toPx()
@@ -537,6 +579,8 @@ fun DaftarHalaman(
                                     warnaPilih = warnaPilih,
                                     tertunda = tertunda.filter { it.halaman == i },
                                     goresAktif = goresAktif?.takeIf { it.halaman == i },
+                                    redaksi = tandaRedaksi[i],
+                                    kotakAktif = kotakAktif?.takeIf { it.first == i }?.second,
                                     kotakFokus = fokus?.takeIf { it.first == i }?.second,
                                     ubin = ubin[i]?.takeIf { it.zoom == kamera.zoom && it.versi == v },
                                     onTergambar = onTergambar,
@@ -635,6 +679,8 @@ private fun SatuHalaman(
     tertunda: List<Tertunda>,
     goresAktif: Goresan?,
     kotakFokus: Kotak?,
+    redaksi: List<Kotak>?,
+    kotakAktif: Kotak?,
     ubin: Ubin?,
     onTergambar: (Int, Int) -> Unit,
 ) {
@@ -672,6 +718,8 @@ private fun SatuHalaman(
                     }
                 }
                 goresAktif?.let { lukisGoresan(it.titik, it.warna, it.tebalPt * skala) }
+                redaksi?.forEach { gambarTanda(it) }
+                kotakAktif?.let { gambarTanda(it) }
                 kotakFokus?.let { k ->
                     val tebal = 2.dp.toPx()
                     drawRect(
@@ -716,6 +764,17 @@ private val CELAH_HALAMAN = 12.dp
 private val WARNA_CARI_AKTIF = Color(0xFFFF8A00).copy(alpha = 0.55f)
 val WARNA_PILIHAN = Color(0xFF3D7BFF).copy(alpha = 0.32f)
 private val WARNA_FOKUS = Color(0xFFFFB020)
+
+/** Tanda redaksi: hitam tembus pandang (teks di bawahnya masih terbaca sebelum diterapkan) bergaris merah. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarTanda(k: Kotak) {
+    val kiriAtas = Offset(k.x0 * size.width, k.y0 * size.height)
+    val ukuran = Size((k.x1 - k.x0) * size.width, (k.y1 - k.y0) * size.height)
+    drawRect(WARNA_TANDA, topLeft = kiriAtas, size = ukuran)
+    drawRect(WARNA_TANDA_GARIS, topLeft = kiriAtas, size = ukuran, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+}
+
+private val WARNA_TANDA = Color.Black.copy(alpha = 0.55f)
+private val WARNA_TANDA_GARIS = Color(0xFFF0475A)
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarKotak(k: Kotak, warna: Color, campur: BlendMode = BlendMode.SrcOver) {
     drawRect(

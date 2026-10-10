@@ -264,6 +264,34 @@ abstract class MesinService : Service() {
             }
         }
 
+        override fun redaksi(dok: Long, halaman: Int, kotak: FloatArray?, rata: Boolean): IntArray? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            if (kotak == null) null else NativeMesin.redaksi(p, halaman, kotak, rata)
+        }
+
+        override fun sisaRedaksi(dok: Long, halaman: Int, kotak: FloatArray?): Int = synchronized(kunci) {
+            val p = pegangan(dok) ?: return -Galat.DOKUMEN_TAK_ADA.kode
+            if (kotak == null) 0 else NativeMesin.sisaRedaksi(p, halaman, kotak)
+        }
+
+        override fun simpanBersih(dok: Long, keluar: ParcelFileDescriptor): Boolean = synchronized(kunci) {
+            try {
+                val p = pegangan(dok) ?: return false
+                NativeMesin.simpanBersih(p, keluar.fd)
+            } finally {
+                keluar.close()
+            }
+        }
+
+        override fun rapikanRedaksi(masuk: ParcelFileDescriptor, keluar: ParcelFileDescriptor): Int = synchronized(kunciQpdf) {
+            try {
+                NativeMesin.rapikanRedaksi(masuk.fd, keluar.fd)
+            } finally {
+                masuk.close()
+                keluar.close()
+            }
+        }
+
         override fun tutup(dok: Long) = synchronized(kunci) {
             dokumen.remove(dok)?.let(NativeMesin::tutup)
             Unit

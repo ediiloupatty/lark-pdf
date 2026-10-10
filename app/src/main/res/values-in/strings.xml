@@ -241,4 +241,16 @@
     <string name="bahasa_tak_dikenali">Bahasa tak dikenali</string>
     <string name="ocr_setelah_pindai">Kenali teks setelah pindai</string>
     <string name="lewati">Lewati</string>
+
+    <!-- Redaksi -->
+    <string name="terapkan">Terapkan</string>
+    <string name="redaksi_area">Area</string>
+    <string name="redaksi_teks">Teks</string>
+    <string name="redaksi_semua">Redaksi semua (%1$d)</string>
+    <string name="redaksi_tanya_judul">Terapkan redaksi?</string>
+    <string name="redaksi_tanya_isi">Isi di area bertanda dihapus permanen dan disimpan sebagai PDF baru. Berkas asli tak diubah.</string>
+    <string name="redaksi_buang_judul">Buang tanda redaksi?</string>
+    <string name="redaksi_selesai">Salinan teredaksi disimpan</string>
+    <string name="redaksi_gagal">PDF ini gagal diredaksi</string>
+    <string name="nama_redaksi">%1$s (redaksi)</string>
 </resources>

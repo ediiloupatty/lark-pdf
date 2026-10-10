@@ -252,4 +252,16 @@
     <string name="bahasa_tak_dikenali">Language not recognized</string>
     <string name="ocr_setelah_pindai">Recognize text after scan</string>
     <string name="lewati">Skip</string>
+
+    <!-- Redaksi -->
+    <string name="terapkan">Apply</string>
+    <string name="redaksi_area">Area</string>
+    <string name="redaksi_teks">Text</string>
+    <string name="redaksi_semua">Redact all (%1$d)</string>
+    <string name="redaksi_tanya_judul">Apply redaction?</string>
+    <string name="redaksi_tanya_isi">Content in the marked areas is permanently removed and saved as a new PDF. The original file isn’t changed.</string>
+    <string name="redaksi_buang_judul">Discard redaction marks?</string>
+    <string name="redaksi_selesai">Redacted copy saved</string>
+    <string name="redaksi_gagal">Couldn’t redact this PDF</string>
+    <string name="nama_redaksi">%1$s (redacted)</string>
 </resources>
