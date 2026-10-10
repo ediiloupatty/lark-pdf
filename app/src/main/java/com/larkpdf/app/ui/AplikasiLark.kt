@@ -57,6 +57,7 @@ import com.larkpdf.app.ui.beranda.Favorit
 import com.larkpdf.app.ui.beranda.FolderLayar
 import com.larkpdf.app.ui.beranda.SemuaPdfLayar
 import com.larkpdf.app.ui.cari.Cari
+import com.larkpdf.app.ui.pembaca.ModeAwal
 import com.larkpdf.app.ui.pembaca.Pembaca
 import com.larkpdf.app.ui.setelan.Lisensi
 import com.larkpdf.app.ui.setelan.Setelan
@@ -81,12 +82,12 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     var sumberPaksa by rememberSaveable { mutableStateOf<String?>(null) }
     var kueriAwal by rememberSaveable { mutableStateOf<String?>(null) }
     var halamanAwal by rememberSaveable { mutableStateOf<Int?>(null) }
-    var redaksiAwal by rememberSaveable { mutableStateOf(false) }
+    var modeAwal by rememberSaveable { mutableStateOf<String?>(null) }
     // Masukan layar alat (Pisah/Atur halaman: satu PDF; Gabung: beberapa).
     var alatUri by rememberSaveable { mutableStateOf<String?>(null) }
     var gabungUri by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
 
-    fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null, redaksi: Boolean = false) {
+    fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null, mode: ModeAwal? = null) {
         if (simpanIzin) {
             // Izin tulis ikut disimpan bila diberikan: anotasi bisa disimpan ke berkas aslinya.
             val resolver = context.contentResolver
@@ -96,7 +97,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         sumberPaksa = sumber
         kueriAwal = kueri
         halamanAwal = halaman
-        redaksiAwal = redaksi
+        modeAwal = mode?.name
         dibuka = uri.toString()
     }
 
@@ -109,7 +110,10 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
 
     // Alat › Redaksi: pilih PDF lalu buka langsung dalam mode redaksi.
     val pilihRedaksi = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) buka(uri, simpanIzin = true, redaksi = true)
+        if (uri != null) buka(uri, simpanIzin = true, mode = ModeAwal.REDAKSI)
+    }
+    val pilihTtd = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) buka(uri, simpanIzin = true, mode = ModeAwal.TTD)
     }
     val pilihBerkas = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) buka(uri, simpanIzin = true)
@@ -169,7 +173,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                     onTutup = { dibuka = null },
                     kueriAwal = kueriAwal,
                     halamanAwal = halamanAwal,
-                    redaksiAwal = redaksiAwal,
+                    modeAwal = modeAwal?.let { m -> ModeAwal.entries.firstOrNull { it.name == m } },
                     onBukaSalinan = { u, h ->
                         lingkup.launch { wadah.semuaPdf.muat() }
                         buka(u, simpanIzin = false, sumber = labelLark, halaman = h)
@@ -212,6 +216,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
                 onPindai = pindai,
                 onRedaksi = { pilihRedaksi.launch(arrayOf("application/pdf")) },
+                onTtdDigital = { pilihTtd.launch(arrayOf("application/pdf")) },
             )
         }
         tahapPindai?.let { LapisanKenaliPindaian(it, onLewati = { kerjaOcr?.cancel() }) }
@@ -238,6 +243,7 @@ private fun LayarUtama(
     onBukaBerkas: () -> Unit,
     onPindai: () -> Unit,
     onRedaksi: () -> Unit,
+    onTtdDigital: () -> Unit,
 ) {
     var folderJalur by rememberSaveable { mutableStateOf<String?>(null) }
     var folderNama by rememberSaveable { mutableStateOf("") }
@@ -324,6 +330,7 @@ private fun LayarUtama(
                             pilihSatu.launch(arrayOf("application/pdf"))
                         },
                         onRedaksi = onRedaksi,
+                        onTtdDigital = onTtdDigital,
                     )
                     Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })

@@ -122,4 +122,18 @@ internal object NativeMesin {
 
     /** qpdf: rapikan hasil redaksi + tulis ulang penuh. 0 = berhasil. */
     @JvmStatic external fun rapikanRedaksi(fdMasuk: Int, fdKeluar: Int): Int
+
+    /** Siapkan tanda tangan digital. [galat, awalIsi, akhirIsi]. */
+    @JvmStatic external fun siapkanTtd(
+        fdMasuk: Int,
+        fdKeluar: Int,
+        halaman: Int,
+        kotak: FloatArray,
+        nama: ByteArray,
+        waktu: ByteArray,
+        tampilan: ByteArray,
+        lebar: Float,
+        tinggi: Float,
+        ruang: Int,
+    ): LongArray?
 }

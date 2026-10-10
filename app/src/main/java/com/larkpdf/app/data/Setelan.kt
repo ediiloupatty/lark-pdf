@@ -27,6 +27,7 @@ class Setelan(private val context: Context) {
     private val kunciKecepatan = floatPreferencesKey("kecepatan_baca")
     private val kunciBahasaTerjemah = stringPreferencesKey("bahasa_terjemah")
     private val kunciOcrPindai = booleanPreferencesKey("ocr_pindai")
+    private val kunciIdentitasTtd = stringPreferencesKey("identitas_ttd")
 
     val tema: Flow<Tema> = context.penyimpanan.data.map { p ->
         p[kunciTema]?.let { nama -> Tema.entries.firstOrNull { it.name == nama } } ?: Tema.GELAP
@@ -54,6 +55,13 @@ class Setelan(private val context: Context) {
 
     /** Hasil pindai langsung dikenali teksnya (OCR) sebelum dibuka. Bawaan aktif. */
     val ocrPindai: Flow<Boolean> = context.penyimpanan.data.map { it[kunciOcrPindai] ?: true }
+
+    /** Identitas tanda tangan digital terakhir (kode Identitas). */
+    val identitasTtd: Flow<String?> = context.penyimpanan.data.map { it[kunciIdentitasTtd] }
+
+    suspend fun aturIdentitasTtd(kode: String) {
+        context.penyimpanan.edit { it[kunciIdentitasTtd] = kode }
+    }
 
     suspend fun aturOcrPindai(aktif: Boolean) {
         context.penyimpanan.edit { it[kunciOcrPindai] = aktif }

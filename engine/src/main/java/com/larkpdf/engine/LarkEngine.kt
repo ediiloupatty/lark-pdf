@@ -178,6 +178,35 @@ class LarkEngine(
     suspend fun rapikanRedaksi(masuk: ParcelFileDescriptor, keluar: ParcelFileDescriptor) =
         qpdf { m -> m.rapikanRedaksi(masuk, keluar) }
 
+    /**
+     * Siapkan tanda tangan digital: [keluar] = salinan [masuk] + pembaruan inkremental berisi
+     * tempat CMS kosong (lihat lark_tandatangan.h). Hasil (awalIsi, akhirIsi): posisi '<' dan
+     * setelah '>' isi /Contents. [tampilan] = isi aliran untuk kotak [lebar] x [tinggi] poin.
+     */
+    suspend fun siapkanTtd(
+        masuk: ParcelFileDescriptor,
+        keluar: ParcelFileDescriptor,
+        halaman: Int,
+        kotak: Kotak,
+        nama: String,
+        waktu: String,
+        tampilan: ByteArray,
+        lebar: Float,
+        tinggi: Float,
+        ruang: Int,
+    ): Pair<Long, Long> = withContext(Dispatchers.IO) {
+        val m = sambung()
+        val h = panggil {
+            m.siapkanTtd(
+                masuk, keluar, halaman, floatArrayOf(kotak.x0, kotak.y0, kotak.x1, kotak.y1),
+                nama.encodeToByteArray(), waktu.encodeToByteArray(), tampilan, lebar, tinggi, ruang,
+            )
+        }
+        if (h == null || h.size < 3) throw GalatMesin(Galat.SIMPAN)
+        if (h[0] != 0L) throw GalatMesin(Galat.dari(h[0]))
+        h[1] to h[2]
+    }
+
     private suspend fun qpdf(blok: (IMesin) -> Int) = withContext(Dispatchers.IO) {
         val m = sambung()
         val hasil = panggil { blok(m) }

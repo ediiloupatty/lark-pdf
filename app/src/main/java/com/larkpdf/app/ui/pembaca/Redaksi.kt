@@ -37,6 +37,9 @@ import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Kotak
 
+/** Pembaca dibuka dari tab Alat langsung dalam mode ini. */
+enum class ModeAwal { REDAKSI, TTD }
+
 /** Cara menandai: seret kotak bebas, atau seret di atas teks. */
 enum class CaraRedaksi { KOTAK, TEKS }
 

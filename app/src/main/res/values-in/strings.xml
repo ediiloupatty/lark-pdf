@@ -253,4 +253,24 @@
     <string name="redaksi_selesai">Salinan teredaksi disimpan</string>
     <string name="redaksi_gagal">PDF ini gagal diredaksi</string>
     <string name="nama_redaksi">%1$s (redaksi)</string>
+
+    <!-- Tanda tangan digital -->
+    <string name="ttd_sertifikat_lark">Sertifikat Lark</string>
+    <string name="ttd_berlaku_sampai">berlaku sampai %1$s</string>
+    <string name="ttd_sertifikat_hp">Sertifikat di HP</string>
+    <string name="ttd_pasang_p12">Pasang sertifikat (.p12)</string>
+    <string name="ttd_buat_lark">Buat sertifikat Lark</string>
+    <string name="ttd_nama_label">Nama di sertifikat</string>
+    <string name="buat">Buat</string>
+    <string name="ttd_petunjuk">Seret kotak tempat tanda tangan</string>
+    <string name="ttd_tanya_judul">Tanda tangani sebagai %1$s?</string>
+    <string name="ttd_tanya_isi">PDF baru bertanda tangan dibuat. Perubahan apa pun setelahnya membuat tanda tangan tak sah.</string>
+    <string name="ttd_sertakan_coretan">Sertakan coretan tanda tangan</string>
+    <string name="tandatangani">Tanda tangani</string>
+    <string name="ttd_label_tampilan">Ditandatangani secara digital oleh</string>
+    <string name="ttd_selesai">PDF bertanda tangan disimpan</string>
+    <string name="ttd_gagal">PDF ini gagal ditandatangani</string>
+    <string name="ttd_berpassword">Hapus password dulu (Alat › Hapus password)</string>
+    <string name="ttd_kunci_ditolak">Akses ke sertifikat itu ditolak</string>
+    <string name="nama_ditandatangani">%1$s (ditandatangani)</string>
 </resources>

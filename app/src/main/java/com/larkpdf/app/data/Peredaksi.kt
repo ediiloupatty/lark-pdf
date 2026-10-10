@@ -41,14 +41,15 @@ class Peredaksi(private val context: Context, private val engine: LarkEngine, pr
             var rata = emptySet<Int>()
             while (true) {
                 val (huruf, diratakan) = tulis(uri, sandi, isi, rata, mentah)
-                engine.rapikanRedaksi(buka(mentah, baca = true), buka(rapi, baca = false))
+                // PFD di sisi app tetap terbuka setelah dikirim lewat binder: tutup sendiri.
+                buka(mentah, baca = true).use { m -> buka(rapi, baca = false).use { r -> engine.rapikanRedaksi(m, r) } }
                 val gagal = periksa(rapi, isi)
                 if (gagal.isEmpty()) {
                     // PDF berpassword tetap berpassword: hasilnya dikunci lagi dengan password yang sama.
                     val akhir = if (sandi == null) {
                         rapi
                     } else {
-                        engine.kunci(buka(rapi, baca = true), null, buka(terkunci, baca = false), sandi)
+                        buka(rapi, baca = true).use { m -> buka(terkunci, baca = false).use { k -> engine.kunci(m, null, k, sandi) } }
                         terkunci
                     }
                     val keluar = Keluaran.tulis(context, nama) { pfd ->
@@ -87,7 +88,7 @@ class Peredaksi(private val context: Context, private val engine: LarkEngine, pr
                 huruf += r.huruf
                 if (r.rata) diratakan++
             }
-            d.simpanBersih(buka(tujuan, baca = false))
+            buka(tujuan, baca = false).use { d.simpanBersih(it) }
             return huruf to diratakan
         } finally {
             withContext(NonCancellable) { d.tutup() }

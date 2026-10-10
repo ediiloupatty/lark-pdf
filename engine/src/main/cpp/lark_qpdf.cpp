@@ -29,6 +29,7 @@
 #include <qpdf/QPDFWriter.hh>
 
 #include "lark_rapikan.h"
+#include "lark_tandatangan.h"
 
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "LarkMesin", __VA_ARGS__)
 
@@ -39,6 +40,17 @@ constexpr jint GALAT_FORMAT = 3;
 constexpr jint GALAT_SANDI = 4;
 constexpr jint GALAT_TAK_BISA_DICARI = 100;
 constexpr jint GALAT_SIMPAN = 104;
+constexpr jint GALAT_HALAMAN = 6;
+
+bool tulisSemua(int fd, const char* data, size_t n) {
+    while (n > 0) {
+        const ssize_t k = write(fd, data, n);
+        if (k <= 0) return false;
+        data += k;
+        n -= static_cast<size_t>(k);
+    }
+    return true;
+}
 
 // Isi byte[] Java sebagai teks (password UTF-8). Dibersihkan pemanggil setelah dipakai.
 std::string bita(JNIEnv* env, jbyteArray a) {
@@ -448,6 +460,70 @@ Java_com_larkpdf_engine_NativeMesin_rapikanRedaksi(JNIEnv*, jclass, jint fdMasuk
         return -GALAT_SIMPAN;
     } catch (...) {
         return -GALAT_SIMPAN;
+    }
+}
+
+// Siapkan tanda tangan digital (lihat lark_tandatangan.h): fdKeluar = salinan utuh fdMasuk +
+// pembaruan inkremental berisi tempat CMS kosong. [galat, awalIsi, akhirIsi]; galat 0 = berhasil.
+JNIEXPORT jlongArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_siapkanTtd(JNIEnv* env, jclass, jint fdMasuk, jint fdKeluar, jint halaman, jfloatArray kotak,
+                                               jbyteArray nama, jbyteArray waktu, jbyteArray tampilan, jfloat lebar, jfloat tinggi,
+                                               jint ruang) {
+    auto jawab = [env](jlong galat, jlong awal, jlong akhir) {
+        jlongArray r = env->NewLongArray(3);
+        const jlong isi[3] = {galat, awal, akhir};
+        if (r != nullptr) env->SetLongArrayRegion(r, 0, 3, isi);
+        return r;
+    };
+    try {
+        if (kotak == nullptr || env->GetArrayLength(kotak) != 4 || ruang < 1024 || ruang > 1 << 20) return jawab(-GALAT_FORMAT, 0, 0);
+        struct stat st {};
+        if (fstat(fdMasuk, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) return jawab(-GALAT_TAK_BISA_DICARI, 0, 0);
+        const long long panjang = st.st_size;
+        QPDF pdf;
+        const jint g = muat(pdf, fdMasuk, nullptr);
+        if (g != 0) return jawab(-g, 0, 0);
+        float k[4];
+        env->GetFloatArrayRegion(kotak, 0, 4, k);
+        lark::PermintaanTtd p;
+        p.halaman = halaman;
+        p.fx0 = k[0];
+        p.fy0 = k[1];
+        p.fx1 = k[2];
+        p.fy1 = k[3];
+        p.nama = bita(env, nama);
+        p.waktu = bita(env, waktu);
+        p.tampilan = bita(env, tampilan);
+        p.lebar = lebar;
+        p.tinggi = tinggi;
+        p.ruangIsi = ruang;
+        auto baca = [fdMasuk](long long posisi, size_t n) {
+            std::string s(n, '\0');
+            const ssize_t r = posisi < 0 ? -1 : pread(fdMasuk, s.data(), n, static_cast<off_t>(posisi));
+            s.resize(r > 0 ? static_cast<size_t>(r) : 0);
+            return s;
+        };
+        const lark::SiapTtd s = lark::siapkanTtd(pdf, baca, panjang, p);
+        if (s.galat != 0) {
+            const jint kode = s.galat == lark::GALAT_TTD_TERKUNCI ? GALAT_SANDI : s.galat == lark::GALAT_TTD_HALAMAN ? GALAT_HALAMAN : GALAT_FORMAT;
+            return jawab(-kode, 0, 0);
+        }
+        // Berkas asli disalin apa adanya, lalu pembaruan ditambahkan di ujung.
+        std::vector<char> buf(1 << 16);
+        long long posisi = 0;
+        while (posisi < panjang) {
+            const size_t n = static_cast<size_t>(std::min<long long>(static_cast<long long>(buf.size()), panjang - posisi));
+            const ssize_t r = pread(fdMasuk, buf.data(), n, static_cast<off_t>(posisi));
+            if (r <= 0 || !tulisSemua(fdKeluar, buf.data(), static_cast<size_t>(r))) return jawab(-GALAT_SIMPAN, 0, 0);
+            posisi += r;
+        }
+        if (!tulisSemua(fdKeluar, s.tambahan.data(), s.tambahan.size())) return jawab(-GALAT_SIMPAN, 0, 0);
+        return jawab(0, s.awalIsi, s.akhirIsi);
+    } catch (std::exception& e) {
+        LOGW("siapkan ttd: %s", e.what());
+        return jawab(-GALAT_FORMAT, 0, 0);
+    } catch (...) {
+        return jawab(-GALAT_FORMAT, 0, 0);
     }
 }
 

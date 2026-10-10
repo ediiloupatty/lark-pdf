@@ -330,6 +330,8 @@ fun DaftarHalaman(
     tandaRedaksi: Map<Int, List<Kotak>> = emptyMap(),
     /** Mode KOTAK: kotak baru selesai digambar di halaman. */
     onKotak: (Int, Kotak) -> Unit = { _, _ -> },
+    /** Kotak yang sedang digambar = tempat tanda tangan digital (amber), bukan redaksi. */
+    gayaKotakTtd: Boolean = false,
 ) {
     val kepadatan = LocalDensity.current
     val lingkup = rememberCoroutineScope()
@@ -581,6 +583,7 @@ fun DaftarHalaman(
                                     goresAktif = goresAktif?.takeIf { it.halaman == i },
                                     redaksi = tandaRedaksi[i],
                                     kotakAktif = kotakAktif?.takeIf { it.first == i }?.second,
+                                    gayaKotakTtd = gayaKotakTtd,
                                     kotakFokus = fokus?.takeIf { it.first == i }?.second,
                                     ubin = ubin[i]?.takeIf { it.zoom == kamera.zoom && it.versi == v },
                                     onTergambar = onTergambar,
@@ -681,6 +684,7 @@ private fun SatuHalaman(
     kotakFokus: Kotak?,
     redaksi: List<Kotak>?,
     kotakAktif: Kotak?,
+    gayaKotakTtd: Boolean,
     ubin: Ubin?,
     onTergambar: (Int, Int) -> Unit,
 ) {
@@ -719,7 +723,7 @@ private fun SatuHalaman(
                 }
                 goresAktif?.let { lukisGoresan(it.titik, it.warna, it.tebalPt * skala) }
                 redaksi?.forEach { gambarTanda(it) }
-                kotakAktif?.let { gambarTanda(it) }
+                kotakAktif?.let { if (gayaKotakTtd) gambarTempatTtd(it) else gambarTanda(it) }
                 kotakFokus?.let { k ->
                     val tebal = 2.dp.toPx()
                     drawRect(
@@ -771,6 +775,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarTanda(k: Kota
     val ukuran = Size((k.x1 - k.x0) * size.width, (k.y1 - k.y0) * size.height)
     drawRect(WARNA_TANDA, topLeft = kiriAtas, size = ukuran)
     drawRect(WARNA_TANDA_GARIS, topLeft = kiriAtas, size = ukuran, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarTempatTtd(k: Kotak) {
+    val kiriAtas = Offset(k.x0 * size.width, k.y0 * size.height)
+    val ukuran = Size((k.x1 - k.x0) * size.width, (k.y1 - k.y0) * size.height)
+    drawRect(WARNA_FOKUS.copy(alpha = 0.18f), topLeft = kiriAtas, size = ukuran)
+    drawRect(WARNA_FOKUS, topLeft = kiriAtas, size = ukuran, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
 }
 
 private val WARNA_TANDA = Color.Black.copy(alpha = 0.55f)

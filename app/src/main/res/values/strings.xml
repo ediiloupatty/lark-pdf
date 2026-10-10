@@ -264,4 +264,24 @@
     <string name="redaksi_selesai">Redacted copy saved</string>
     <string name="redaksi_gagal">Couldn’t redact this PDF</string>
     <string name="nama_redaksi">%1$s (redacted)</string>
+
+    <!-- Tanda tangan digital -->
+    <string name="ttd_sertifikat_lark">Lark certificate</string>
+    <string name="ttd_berlaku_sampai">valid until %1$s</string>
+    <string name="ttd_sertifikat_hp">Certificate on this phone</string>
+    <string name="ttd_pasang_p12">Install certificate (.p12)</string>
+    <string name="ttd_buat_lark">Create Lark certificate</string>
+    <string name="ttd_nama_label">Name on certificate</string>
+    <string name="buat">Create</string>
+    <string name="ttd_petunjuk">Drag a box for the signature</string>
+    <string name="ttd_tanya_judul">Sign as %1$s?</string>
+    <string name="ttd_tanya_isi">A new signed PDF is created. Any later change to it makes the signature invalid.</string>
+    <string name="ttd_sertakan_coretan">Include handwritten signature</string>
+    <string name="tandatangani">Sign</string>
+    <string name="ttd_label_tampilan">Digitally signed by</string>
+    <string name="ttd_selesai">Signed PDF saved</string>
+    <string name="ttd_gagal">Couldn’t sign this PDF</string>
+    <string name="ttd_berpassword">Remove the password first (Tools › Remove password)</string>
+    <string name="ttd_kunci_ditolak">No access to that certificate</string>
+    <string name="nama_ditandatangani">%1$s (signed)</string>
 </resources>

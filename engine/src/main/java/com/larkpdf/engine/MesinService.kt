@@ -292,6 +292,30 @@ abstract class MesinService : Service() {
             }
         }
 
+        override fun siapkanTtd(
+            masuk: ParcelFileDescriptor,
+            keluar: ParcelFileDescriptor,
+            halaman: Int,
+            kotak: FloatArray?,
+            nama: ByteArray?,
+            waktu: ByteArray?,
+            tampilan: ByteArray?,
+            lebar: Float,
+            tinggi: Float,
+            ruang: Int,
+        ): LongArray? = synchronized(kunciQpdf) {
+            try {
+                if (kotak == null || nama == null || waktu == null || tampilan == null) {
+                    null
+                } else {
+                    NativeMesin.siapkanTtd(masuk.fd, keluar.fd, halaman, kotak, nama, waktu, tampilan, lebar, tinggi, ruang)
+                }
+            } finally {
+                masuk.close()
+                keluar.close()
+            }
+        }
+
         override fun tutup(dok: Long) = synchronized(kunci) {
             dokumen.remove(dok)?.let(NativeMesin::tutup)
             Unit
