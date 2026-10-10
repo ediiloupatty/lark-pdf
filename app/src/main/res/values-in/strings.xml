@@ -296,4 +296,8 @@
     <string name="sunting_galat_tak_aman">Bagian ini tak bisa diubah tanpa merusak halaman</string>
     <string name="sunting_galat_tak_bisa">Teks ini tak bisa diubah</string>
     <string name="sunting_galat">Gagal mengubah teks</string>
+    <string name="sunting_gambar_judul">Teks dari gambar</string>
+    <string name="sunting_gambar_isi">Teks ini bagian dari gambar hasil pindai. Teks lama akan ditutup warna latar, lalu teks baru ditulis di atasnya.</string>
+    <string name="sunting_ttd_judul">PDF bertanda tangan digital</string>
+    <string name="sunting_ttd_isi">Mengubah teks membuat tanda tangan digitalnya tak sah lagi.</string>
 </resources>

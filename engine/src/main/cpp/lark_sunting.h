@@ -33,6 +33,7 @@ struct Potongan {
     std::vector<FPDF_WCHAR> teks;  // tanpa NUL; kata dipisah spasi
     KotakPdf kotak;                // koordinat halaman
     float ukuran = 0;              // tinggi huruf di halaman (poin)
+    bool gambar = false;           // lapisan OCR tak terlihat di atas gambar: diganti dengan menutup teks lama
 };
 
 // Potongan di titik (x, y) koordinat halaman.

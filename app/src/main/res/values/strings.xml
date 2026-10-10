@@ -307,4 +307,8 @@
     <string name="sunting_galat_tak_aman">This part can’t be changed without disturbing the page</string>
     <string name="sunting_galat_tak_bisa">This text can’t be edited</string>
     <string name="sunting_galat">Couldn’t change the text</string>
+    <string name="sunting_gambar_judul">Text in an image</string>
+    <string name="sunting_gambar_isi">This text is part of a scanned image. The old text will be covered with the background colour and the new text written on top.</string>
+    <string name="sunting_ttd_judul">Digitally signed PDF</string>
+    <string name="sunting_ttd_isi">Changing the text makes its digital signature invalid.</string>
 </resources>

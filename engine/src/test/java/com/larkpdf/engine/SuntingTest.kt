@@ -10,19 +10,23 @@ import org.junit.Test
 class SuntingTest {
     @Test
     fun uraiPotongan() {
-        val p = PotonganTeks.urai("0|0.100000,0.200000,0.300000,0.250000|4,5,6,8|Nama: A|B")!!
+        val p = PotonganTeks.urai("0|0.100000,0.200000,0.300000,0.250000|4,5,6,8|0|Nama: A|B")!!
         assertNull(p.galat)
+        assertFalse(p.gambar)
         assertEquals(Kotak(0.1f, 0.2f, 0.3f, 0.25f), p.kotak)
         assertArrayEquals(intArrayOf(4, 5, 6, 8), p.huruf)
         assertEquals("Nama: A|B", p.teks)
 
-        val kosong = PotonganTeks.urai("1|0.000000,0.000000,0.000000,0.000000||")!!
+        assertTrue(PotonganTeks.urai("0|0,0,1,1|3|1|Open")!!.gambar)
+
+        val kosong = PotonganTeks.urai("1|0.000000,0.000000,0.000000,0.000000||0|")!!
         assertEquals(GalatSunting.TAK_ADA, kosong.galat)
         assertEquals(0, kosong.huruf.size)
         assertEquals("", kosong.teks)
 
-        assertNull(PotonganTeks.urai("0|1,2,3|4|x"))
-        assertNull(PotonganTeks.urai("0|1,2,3,4|a|x"))
+        assertNull(PotonganTeks.urai("0|1,2,3|4|0|x"))
+        assertNull(PotonganTeks.urai("0|1,2,3,4|a|0|x"))
+        assertNull(PotonganTeks.urai("0|1,2,3,4|5|x"))
     }
 
     @Test

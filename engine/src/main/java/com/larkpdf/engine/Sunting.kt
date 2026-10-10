@@ -31,18 +31,20 @@ enum class GalatSunting {
 /**
  * Potongan teks yang bisa disunting: huruf berdekatan pada satu baris dengan gaya
  * sama. [kotak] pecahan halaman; [huruf] indeks huruf halaman; [galat] null = bisa.
+ * [gambar] = lapisan OCR tak terlihat di atas gambar: teks yang tampak ada di gambarnya,
+ * jadi menyunting = menutup teks lama dengan warna latar lalu menulis teks baru.
  */
-class PotonganTeks(val galat: GalatSunting?, val kotak: Kotak, val huruf: IntArray, val teks: String) {
+class PotonganTeks(val galat: GalatSunting?, val kotak: Kotak, val huruf: IntArray, val teks: String, val gambar: Boolean = false) {
     companion object {
-        /** "galat|x0,y0,x1,y1|i1,i2,...|teks"; teks boleh berisi "|". */
+        /** "galat|x0,y0,x1,y1|i1,i2,...|gambar|teks"; teks boleh berisi "|". */
         fun urai(s: String): PotonganTeks? {
-            val b = s.split('|', limit = 4)
-            if (b.size < 4) return null
+            val b = s.split('|', limit = 5)
+            if (b.size < 5) return null
             val galat = b[0].toIntOrNull() ?: return null
             val k = b[1].split(',').map { it.toFloatOrNull() ?: return null }
             if (k.size != 4) return null
             val huruf = if (b[2].isEmpty()) IntArray(0) else b[2].split(',').map { it.toIntOrNull() ?: return null }.toIntArray()
-            return PotonganTeks(GalatSunting.dari(galat), Kotak(k[0], k[1], k[2], k[3]), huruf, b[3])
+            return PotonganTeks(GalatSunting.dari(galat), Kotak(k[0], k[1], k[2], k[3]), huruf, b[4], gambar = b[3] == "1")
         }
     }
 }

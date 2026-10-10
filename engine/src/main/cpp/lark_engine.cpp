@@ -1255,9 +1255,12 @@ Java_com_larkpdf_engine_NativeMesin_tambahTeksTersembunyi(JNIEnv* env, jclass, j
         if (x1 <= x0 || y1 <= y0) continue;
         FPDF_PAGEOBJECT obj = FPDFPageObj_NewTextObj(d->doc, "Helvetica", 1.0f);
         if (obj == nullptr) continue;
+        // Spasi penutup kata (pemisah dengan kata berikutnya) tak ikut direntangkan ke kotak kata.
+        std::vector<FPDF_WCHAR> inti = teks;
+        while (inti.size() > 2 && inti[inti.size() - 2] == ' ') inti.erase(inti.end() - 2);
         float l = 0, b = 0, r = 0, a = 0;
-        if (!FPDFText_SetText(obj, teks.data()) || !FPDFTextObj_SetTextRenderMode(obj, FPDF_TEXTRENDERMODE_INVISIBLE) ||
-            !FPDFPageObj_GetBounds(obj, &l, &b, &r, &a) || r - l <= 0.0001f) {
+        if (!FPDFText_SetText(obj, inti.data()) || !FPDFTextObj_SetTextRenderMode(obj, FPDF_TEXTRENDERMODE_INVISIBLE) ||
+            !FPDFPageObj_GetBounds(obj, &l, &b, &r, &a) || r - l <= 0.0001f || !FPDFText_SetText(obj, teks.data())) {
             FPDFPageObj_Destroy(obj);
             continue;
         }
@@ -1370,7 +1373,8 @@ Java_com_larkpdf_engine_NativeMesin_daftarTtd(JNIEnv* env, jclass, jlong peganga
 
 // --- Sunting teks (lihat lark_sunting.h) ---------------------------------------
 
-// Potongan teks di titik (pecahan halaman): "galat|x0,y0,x1,y1|i1,i2,...|teks"; null = halaman gagal dimuat.
+// Potongan teks di titik (pecahan halaman): "galat|x0,y0,x1,y1|i1,i2,...|gambar|teks"; null = halaman gagal dimuat.
+// gambar 1 = lapisan OCR tak terlihat di atas gambar.
 JNIEXPORT jstring JNICALL
 Java_com_larkpdf_engine_NativeMesin_potonganTeks(JNIEnv* env, jclass, jlong pegangan, jint halaman, jfloat fx, jfloat fy) {
     Dokumen* d = dari(pegangan);
@@ -1387,7 +1391,7 @@ Java_com_larkpdf_engine_NativeMesin_potonganTeks(JNIEnv* env, jclass, jlong pega
                   static_cast<double>(std::max(y0, y1)) / SKALA);
     std::string kepala = std::to_string(p.galat) + "|" + kotak + "|";
     for (size_t i = 0; i < p.huruf.size(); ++i) kepala += (i > 0 ? "," : "") + std::to_string(p.huruf[i]);
-    kepala += "|";
+    kepala += p.gambar ? "|1|" : "|0|";
     std::vector<jchar> semua(kepala.begin(), kepala.end());
     semua.insert(semua.end(), p.teks.begin(), p.teks.end());
     return env->NewString(semua.data(), static_cast<jsize>(semua.size()));

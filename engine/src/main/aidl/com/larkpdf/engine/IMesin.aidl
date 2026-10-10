@@ -111,7 +111,7 @@ interface IMesin {
     // Tanda tangan digital di dokumen (lihat TtdPdf.kt).
     String[] daftarTtd(long dok);
 
-    // Sunting teks (lihat Sunting.kt). Potongan di titik (pecahan): "galat|x0,y0,x1,y1|i1,i2,...|teks".
+    // Sunting teks (lihat Sunting.kt). Potongan di titik (pecahan): "galat|x0,y0,x1,y1|i1,i2,...|gambar|teks".
     String potonganTeks(long dok, int halaman, float fx, float fy);
 
     // [galat, id, huruf, fontAsli]; id 0 = tak ada yang berubah.

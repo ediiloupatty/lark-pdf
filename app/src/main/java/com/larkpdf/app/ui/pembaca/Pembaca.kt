@@ -228,6 +228,11 @@ fun Pembaca(
     var suntingAktif by remember { mutableStateOf<SuntingAktif?>(null) }
     var teksSunting by remember { mutableStateOf(TextFieldValue("")) }
     var menyunting by remember { mutableStateOf(false) }
+    // Peringatan sekali per dokumen: teks dari gambar (OCR) ditutup lalu ditulis ulang;
+    // PDF bertanda tangan digital jadi tak sah bila teksnya diubah.
+    var tanyaGambar by remember { mutableStateOf<SuntingAktif?>(null) }
+    var gambarDisetujui by remember { mutableStateOf(false) }
+    var ttdDisetujui by remember { mutableStateOf(false) }
 
     fun keluarSunting() {
         suntingAktif = null
@@ -329,6 +334,10 @@ fun Pembaca(
                 p.galat == GalatSunting.TAK_ADA -> SuntingAktif(t.halaman, null, t.fx, t.fy)
                 else -> null.also { Toast.makeText(context, R.string.sunting_galat_tak_bisa, Toast.LENGTH_SHORT).show() }
             } ?: return@launch
+            if (aktif.potongan?.gambar == true && !gambarDisetujui) {
+                tanyaGambar = aktif
+                return@launch
+            }
             suntingAktif = aktif
             teksSunting = aktif.teksAwal()
             aksiTunjukkan?.invoke(aktif.halaman, aktif.kotak)
@@ -1217,6 +1226,29 @@ fun Pembaca(
                 if (st.berubah) simpan(::jalankan) else jalankan(st.uri)
             },
             onBatal = { kotakTtd = null },
+        )
+    }
+    // Mode Edit teks di PDF bertanda tangan digital: tanya dulu (tanda tangan jadi tak sah).
+    if (suntingTeks && hasilTtd.isNotEmpty() && !ttdDisetujui) {
+        DialogSunting(
+            judul = R.string.sunting_ttd_judul,
+            isi = R.string.sunting_ttd_isi,
+            onLanjut = { ttdDisetujui = true },
+            onBatal = ::keluarSunting,
+        )
+    }
+    tanyaGambar?.let { a ->
+        DialogSunting(
+            judul = R.string.sunting_gambar_judul,
+            isi = R.string.sunting_gambar_isi,
+            onLanjut = {
+                gambarDisetujui = true
+                tanyaGambar = null
+                suntingAktif = a
+                teksSunting = a.teksAwal()
+                lingkup.launch { aksiTunjukkan?.invoke(a.halaman, a.kotak) }
+            },
+            onBatal = { tanyaGambar = null },
         )
     }
     if (tanyaRedaksi) {

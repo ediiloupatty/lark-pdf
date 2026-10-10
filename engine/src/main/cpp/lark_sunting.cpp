@@ -100,6 +100,7 @@ struct Huruf {
     KotakPdf kotak;
     float ukuran = 0;
     unsigned int warna = 0;
+    bool samar = false;  // tak terlihat (mode render 3): lapisan OCR di atas gambar
 };
 
 bool isi(const Huruf& h) {
@@ -123,6 +124,7 @@ std::vector<Huruf> bacaHuruf(FPDF_TEXTPAGE tp) {
         h.ukuran = static_cast<float>(FPDFText_GetFontSize(tp, i));
         unsigned int r8 = 0, g8 = 0, b8 = 0, a8 = 0;
         if (FPDFText_GetFillColor(tp, i, &r8, &g8, &b8, &a8)) h.warna = (a8 << 24) | (r8 << 16) | (g8 << 8) | b8;
+        h.samar = h.objek != nullptr && FPDFTextObj_GetTextRenderMode(h.objek) == FPDF_TEXTRENDERMODE_INVISIBLE;
     }
     return hasil;
 }
@@ -174,6 +176,13 @@ std::pair<double, double> proyeksi(const KotakPdf& k, double x, double y) {
 }
 
 bool segaya(const Huruf& a, const Huruf& b) {
+    if (a.samar != b.samar) return false;
+    if (a.samar) {
+        // Lapisan OCR: tiap kata objek sendiri, matriksnya direntangkan ke kotak katanya.
+        // Sebaris = tinggi huruf mirip dan searah.
+        const double ta = std::hypot(a.m.c, a.m.d), tb = std::hypot(b.m.c, b.m.d);
+        return ta > 0 && tb > 0 && std::fabs(ta - tb) <= 0.25 * std::max(ta, tb) && a.m.a * b.m.a + a.m.b * b.m.b > 0;
+    }
     if (a.font != b.font || a.warna != b.warna) return false;
     if (std::fabs(a.ukuran - b.ukuran) > 0.05f * std::max(a.ukuran, 1.f)) return false;
     const float s = std::max({std::fabs(a.m.a), std::fabs(a.m.b), std::fabs(a.m.c), std::fabs(a.m.d), 1e-3f});
@@ -278,6 +287,7 @@ Potongan potonganDi(FPDF_PAGE page, double x, double y) {
     std::unordered_set<FPDF_PAGEOBJECT> atas;
     for (FPDF_PAGEOBJECT o : objekHalaman(page)) atas.insert(o);
     p.galat = SUNTING_OK;
+    p.gambar = acuan.samar;
     p.huruf.assign(baris.begin() + kiri, baris.begin() + kanan + 1);
     p.ukuran = static_cast<float>(tinggi);
     p.teks = teksPotongan(huruf, p.huruf);
@@ -357,6 +367,7 @@ struct Rencana {
     std::vector<int> ganti;  // objek lain (indeks urutan halaman dimuat) yang ditulis ulang per huruf
     Cara cara = Cara::STANDAR_SATU;
     bool spasiFont = true;   // font punya glif spasi (lebarnya bisa dipakai)
+    bool gambar = false;     // potongan = lapisan OCR: teks lama ditutup, teks baru ditulis tampak
 };
 
 // Tanda suntingan pada objek: (id, peran), atau (0, 0) bila tak bertanda.
@@ -503,6 +514,292 @@ KotakPdf geserKotak(const KotakPdf& k, double dx, double dy) {
             static_cast<float>(k.atas + dy)};
 }
 
+struct Warna {
+    unsigned int r = 0, g = 0, b = 0;
+};
+
+// Teks yang tampak di gambar halaman pindaian, untuk ditutup dan ditulis ulang.
+struct Tinta {
+    bool ada = false;
+    KotakPdf tutup;                 // kotak penutup (koordinat halaman)
+    float ukuran = 0;               // ukuran huruf teks baru (poin)
+    FS_MATRIX m{1, 0, 0, 1, 0, 0};  // arah teks (satuan) + titik awal garis dasar
+    Warna latar{255, 255, 255}, teks{0, 0, 0};
+};
+
+// [perkiraan] = gabungan kotak longgar huruf lapisan OCR (setinggi baris). Kotak OCR bisa
+// meleset beberapa poin, jadi tepi teks dicari dari pikselnya: kolom bertinta diteruskan
+// ke kiri/kanan sampai bertemu celah selebar spasi. [atas]/[bawah] = tinggi huruf di
+// atas/bawah garis dasar (em) menurut huruf teks lama. Teks pindaian selalu mendatar di
+// layar (OCR membaca gambar halaman yang dirender), jadi pencarian di ruang perangkat.
+Tinta cariTinta(FPDF_PAGE page, const KotakPdf& perkiraan, double atas, double bawah) {
+    Tinta t;
+    const float lw = FPDF_GetPageWidthF(page), lh = FPDF_GetPageHeightF(page);
+    if (lw <= 0 || lh <= 0) return t;
+    float s = 2.f;
+    if (std::max(lw, lh) * s > 2400) s = 2400 / std::max(lw, lh);
+    const int w = std::max(1, static_cast<int>(std::lround(lw * s))), h = std::max(1, static_cast<int>(std::lround(lh * s)));
+    FPDF_BITMAP bmp = FPDFBitmap_Create(w, h, 0);
+    if (bmp == nullptr) return t;
+    FPDFBitmap_FillRect(bmp, 0, 0, w, h, 0xFFFFFFFF);
+    FPDF_RenderPageBitmap(bmp, page, 0, 0, w, h, 0, 0);
+    const auto* px = static_cast<const uint8_t*>(FPDFBitmap_GetBuffer(bmp));
+    const int stride = FPDFBitmap_GetStride(bmp);
+    auto titik = [&](int x, int y) { return px + static_cast<size_t>(y) * static_cast<size_t>(stride) + static_cast<size_t>(x) * 4; };
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    FPDF_PageToDevice(page, 0, 0, w, h, 0, perkiraan.kiri, perkiraan.bawah, &x0, &y0);
+    FPDF_PageToDevice(page, 0, 0, w, h, 0, perkiraan.kanan, perkiraan.atas, &x1, &y1);
+    if (x0 > x1) std::swap(x0, x1);
+    if (y0 > y1) std::swap(y0, y1);
+    x0 = std::clamp(x0, 0, w - 1);
+    x1 = std::clamp(x1, 0, w - 1);
+    y0 = std::clamp(y0, 0, h - 1);
+    y1 = std::clamp(y1, 0, h - 1);
+    if (x1 - x0 < 2 || y1 - y0 < 2) {
+        FPDFBitmap_Destroy(bmp);
+        return t;
+    }
+    auto median = [](std::vector<int>& v) {
+        std::nth_element(v.begin(), v.begin() + static_cast<long>(v.size() / 2), v.end());
+        return static_cast<unsigned int>(v[v.size() / 2]);
+    };
+    // Latar: cincin di sekeliling perkiraan.
+    std::vector<int> cr, cg, cb;
+    const int m = std::max(2, (y1 - y0) / 4);
+    for (int y = std::max(0, y0 - m); y < std::min(h, y1 + m); ++y) {
+        for (int x = std::max(0, x0 - m); x < std::min(w, x1 + m); ++x) {
+            if (x >= x0 && x <= x1 && y >= y0 && y <= y1) continue;
+            const uint8_t* q = titik(x, y);
+            cb.push_back(q[0]);
+            cg.push_back(q[1]);
+            cr.push_back(q[2]);
+        }
+    }
+    if (!cr.empty()) t.latar = {median(cr), median(cg), median(cb)};
+    auto bertinta = [&](int x, int y) {
+        const uint8_t* q = titik(x, y);
+        return std::abs(q[2] - static_cast<int>(t.latar.r)) + std::abs(q[1] - static_cast<int>(t.latar.g)) +
+                   std::abs(q[0] - static_cast<int>(t.latar.b)) > 120;
+    };
+    auto kolom = [&](int x) {
+        for (int y = y0; y <= y1; ++y) {
+            if (bertinta(x, y)) return true;
+        }
+        return false;
+    };
+    int kiri = -1, kanan = -1;
+    for (int x = x0; x <= x1; ++x) {
+        if (!kolom(x)) continue;
+        if (kiri < 0) kiri = x;
+        kanan = x;
+    }
+    if (kiri < 0) {
+        FPDFBitmap_Destroy(bmp);
+        return t;
+    }
+    const int celah = std::max(2, static_cast<int>((y1 - y0) * 0.12));
+    for (int x = kiri - 1, kosong = 0; x >= 0 && kosong <= celah; --x) {
+        if (kolom(x)) {
+            kiri = x;
+            kosong = 0;
+        } else {
+            ++kosong;
+        }
+    }
+    for (int x = kanan + 1, kosong = 0; x < w && kosong <= celah; ++x) {
+        if (kolom(x)) {
+            kanan = x;
+            kosong = 0;
+        } else {
+            ++kosong;
+        }
+    }
+    int atasPx = -1, bawahPx = -1;
+    cr.clear();
+    cg.clear();
+    cb.clear();
+    for (int y = y0; y <= y1; ++y) {
+        for (int x = kiri; x <= kanan; ++x) {
+            if (!bertinta(x, y)) continue;
+            if (atasPx < 0) atasPx = y;
+            bawahPx = y;
+            const uint8_t* q = titik(x, y);
+            cb.push_back(q[0]);
+            cg.push_back(q[1]);
+            cr.push_back(q[2]);
+        }
+    }
+    t.teks = {median(cr), median(cg), median(cb)};
+    FPDFBitmap_Destroy(bmp);
+
+    auto keHalaman = [&](int x, int y) {
+        double hx = 0, hy = 0;
+        FPDF_DeviceToPage(page, 0, 0, w, h, 0, x, y, &hx, &hy);
+        return std::pair<double, double>{hx, hy};
+    };
+    const int pad = 2;
+    const auto a = keHalaman(kiri - pad, atasPx - pad), b = keHalaman(kanan + 1 + pad, bawahPx + 1 + pad);
+    t.tutup = {static_cast<float>(std::min(a.first, b.first)), static_cast<float>(std::min(a.second, b.second)),
+               static_cast<float>(std::max(a.first, b.first)), static_cast<float>(std::max(a.second, b.second))};
+    const auto dasar = keHalaman(kiri, bawahPx + 1), puncak = keHalaman(kiri, atasPx), kanan100 = keHalaman(kiri + 100, bawahPx + 1);
+    const double tinggi = std::hypot(puncak.first - dasar.first, puncak.second - dasar.second);
+    double ux = kanan100.first - dasar.first, uy = kanan100.second - dasar.second, wx = puncak.first - dasar.first,
+           wy = puncak.second - dasar.second;
+    const double pu = std::hypot(ux, uy), pw = std::hypot(wx, wy);
+    if (tinggi <= 0 || pu <= 0 || pw <= 0) return t;
+    ux /= pu;
+    uy /= pu;
+    wx /= pw;
+    wy /= pw;
+    t.ukuran = static_cast<float>(std::clamp(tinggi / (atas + bawah), 3.0, 300.0));
+    const double turun = bawah * t.ukuran;
+    t.m = {static_cast<float>(ux), static_cast<float>(uy), static_cast<float>(wx), static_cast<float>(wy),
+           static_cast<float>(dasar.first + wx * turun), static_cast<float>(dasar.second + wy * turun)};
+    t.ada = true;
+    return t;
+}
+
+// Lapisan OCR (teks tak terlihat di atas gambar pindaian): yang tampak adalah gambarnya.
+// Teks lama ditutup kotak sewarna latar, teks baru ditulis tampak di atasnya dengan warna
+// dan tinggi huruf dari gambar, dan lapisan OCR kata-kata itu dibuang.
+Terapan terapkanGambar(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<FPDF_PAGEOBJECT>& objek,
+                       const std::unordered_map<FPDF_PAGEOBJECT, int>& peta, const std::vector<Huruf>& huruf,
+                       const std::vector<int>& potongan, const Rencana& r, const std::vector<unsigned int>& kode, int id) {
+    Terapan t;
+    std::unordered_set<FPDF_PAGEOBJECT> kata, dicabut;
+    for (int k : potongan) kata.insert(huruf[static_cast<size_t>(k)].objek);
+    dicabut = kata;
+    for (int i : r.ganti) {
+        if (i >= 0 && i < static_cast<int>(objek.size())) dicabut.insert(objek[static_cast<size_t>(i)]);
+    }
+    for (FPDF_PAGEOBJECT o : dicabut) {
+        if (!peta.count(o) || FPDFPageObj_GetType(o) != FPDF_PAGEOBJ_TEXT) {
+            t.galat = SUNTING_TAK_BISA;
+            return t;
+        }
+    }
+    // Tinggi huruf teks lama: huruf besar/berkepala (0,72 em) atau huruf kecil saja (0,52 em),
+    // ditambah ekor huruf (0,21 em) bila ada.
+    KotakPdf kira;
+    bool pertama = true, kepala = false, ekor = false;
+    for (int k : potongan) {
+        const Huruf& h = huruf[static_cast<size_t>(k)];
+        gabung(kira, h.kotak, pertama);
+        pertama = false;
+        const unsigned int c = h.kode;
+        if (c < 0x80 && std::strchr("gjpqyQ,;()[]{}|", static_cast<int>(c)) != nullptr) ekor = true;
+        if (!(c >= 'a' && c <= 'z') || std::strchr("bdfhiklt", static_cast<int>(c)) != nullptr) kepala = true;
+    }
+    const Tinta tinta = cariTinta(page, kira, kepala ? 0.72 : 0.52, ekor ? 0.21 : 0.0);
+    if (!tinta.ada) {
+        t.galat = SUNTING_TAK_BISA;  // tak ada teks yang tampak di gambar
+        return t;
+    }
+
+    std::vector<FPDF_PAGEOBJECT> bangun;
+    auto batal = [&](int galat) {
+        for (FPDF_PAGEOBJECT o : bangun) FPDFPageObj_Destroy(o);
+        for (FPDF_PAGEOBJECT o : t.baru) FPDFPageObj_Destroy(o);
+        bangun.clear();
+        t.baru.clear();
+        t.diganti.clear();
+        t.galat = galat;
+    };
+    for (size_t k = 0; k < huruf.size(); ++k) {
+        const Huruf& h = huruf[k];
+        if (h.objek == nullptr || !dicabut.count(h.objek) || h.buatan || spasi(h.kode)) continue;
+        if (kata.count(h.objek)) {
+            t.diganti.push_back({h.objek, h.kode, h.ox, h.oy, h.m});
+            continue;
+        }
+        FPDF_PAGEOBJECT o = tanpaUnicode(h.kode) || h.galatUnicode ? nullptr : salinHuruf(doc, h.objek, h.kode, h.ox, h.oy, h.m);
+        if (o == nullptr) {
+            batal(SUNTING_TAK_BISA);
+            return t;
+        }
+        bangun.push_back(o);
+    }
+
+    const KotakPdf& k = tinta.tutup;
+    FPDF_PAGEOBJECT kotak = FPDFPageObj_CreateNewRect(k.kiri, k.bawah, k.kanan - k.kiri, k.atas - k.bawah);
+    if (kotak == nullptr) {
+        batal(SUNTING_GAGAL);
+        return t;
+    }
+    FPDFPageObj_SetFillColor(kotak, tinta.latar.r, tinta.latar.g, tinta.latar.b, 255);
+    FPDFPath_SetDrawMode(kotak, FPDF_FILLMODE_WINDING, 0);
+    beriTanda(doc, kotak, {id, PERAN_BARU});
+
+    FPDF_FONT font = FPDFText_LoadStandardFont(doc, "Helvetica");
+    if (font == nullptr) {
+        FPDFPageObj_Destroy(kotak);
+        batal(SUNTING_GAGAL);
+        return t;
+    }
+    struct Bagian {
+        std::vector<FPDF_WCHAR> teks;
+        double x;
+    };
+    std::vector<Bagian> bagian;
+    double x = 0;
+    for (unsigned int c : kode) {
+        if (caraHuruf(r.cara)) {
+            if (!spasi(c)) {
+                bagian.push_back({{}, x});
+                tambahUtf16(bagian.back().teks, c);
+            }
+        } else {
+            if (bagian.empty()) bagian.push_back({{}, 0});
+            tambahUtf16(bagian.back().teks, c);
+        }
+        x += lebarHuruf(font, c, tinta.ukuran);
+    }
+    const FS_MATRIX& mm = tinta.m;
+    for (const Bagian& bg : bagian) {
+        FPDF_PAGEOBJECT o = FPDFPageObj_CreateTextObj(doc, font, tinta.ukuran);
+        std::vector<FPDF_WCHAR> sz = bg.teks;
+        sz.push_back(0);
+        if (o == nullptr || !FPDFText_SetText(o, sz.data())) {
+            if (o != nullptr) FPDFPageObj_Destroy(o);
+            FPDFPageObj_Destroy(kotak);
+            FPDFFont_Close(font);
+            const std::vector<unsigned int> kk = keKode(bg.teks);
+            batal(SUNTING_HURUF);
+            t.huruf = kk.empty() ? 0 : kk.front();
+            return t;
+        }
+        const FS_MATRIX posisi{mm.a, mm.b, mm.c, mm.d, static_cast<float>(mm.e + bg.x * mm.a), static_cast<float>(mm.f + bg.x * mm.b)};
+        FPDFPageObj_SetMatrix(o, &posisi);
+        FPDFPageObj_SetFillColor(o, tinta.teks.r, tinta.teks.g, tinta.teks.b, 255);
+        beriTanda(doc, o, {id, PERAN_BARU});
+        t.baru.push_back(o);
+        t.harapan.push_back(bg.teks);
+    }
+    FPDFFont_Close(font);
+
+    for (FPDF_PAGEOBJECT o : objek) {
+        if (!dicabut.count(o)) continue;
+        if (!FPDFPage_RemoveObject(page, o)) {
+            for (FPDF_PAGEOBJECT d : t.dicabut) FPDFPage_InsertObject(page, d);
+            t.dicabut.clear();
+            FPDFPageObj_Destroy(kotak);
+            batal(SUNTING_GAGAL);
+            return t;
+        }
+        t.dicabut.push_back(o);
+    }
+    for (FPDF_PAGEOBJECT o : bangun) FPDFPage_InsertObject(page, o);
+    FPDFPage_InsertObject(page, kotak);
+    t.topeng.push_back(k);
+    for (FPDF_PAGEOBJECT o : t.baru) {
+        FPDFPage_InsertObject(page, o);
+        float l = 0, bb = 0, rr = 0, a = 0;
+        if (FPDFPageObj_GetBounds(o, &l, &bb, &rr, &a)) t.topeng.push_back({l, bb, rr, a});
+    }
+    t.dibangun = static_cast<int>(bangun.size());
+    return t;
+}
+
 // Terapkan rencana pada [page] (belum ditulis ke aliran isi). awal < 0 = teks tambahan dengan [tambah].
 Terapan terapkan(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<int>& potongan, const Rencana& r, const Gaya& tambah,
                  const std::vector<unsigned int>& kode, int id) {
@@ -529,6 +826,7 @@ Terapan terapkan(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<int>& poto
         t.galat = b.tetap ? SUNTING_OK : SUNTING_TAK_BISA;
         return t;
     }
+    if (ganti && r.gambar) return terapkanGambar(doc, page, objek, peta, huruf, potongan, r, kode, id);
 
     // Gaya teks baru: dari huruf acuan potongan, atau gaya teks tambahan.
     FPDF_PAGEOBJECT sumber = nullptr;
@@ -1187,6 +1485,22 @@ HasilSunting sunting(FPDF_DOCUMENT doc, int halaman, const std::vector<int>& pot
         FPDF_ClosePage(page);
         hasil.galat = galat;
         return hasil;
+    }
+    if (huruf[static_cast<size_t>(potongan.front())].samar) {
+        // Lapisan OCR di atas gambar: ditutup lalu ditulis ulang dengan font standar.
+        FPDFText_ClosePage(tp);
+        FPDF_ClosePage(page);
+        for (unsigned int c : kode) {
+            if (!spasi(c) && !winAnsi(c)) {
+                hasil.galat = SUNTING_HURUF;
+                hasil.huruf = c;
+                return hasil;
+            }
+        }
+        Rencana r;
+        r.cara = Cara::STANDAR_SATU;
+        r.gambar = true;
+        return jalankan(doc, halaman, potongan, r, Gaya(), kode, kode, id);
     }
 
     // Huruf kata baru. Font asli dipakai bila sanggup: font yang disematkan sebagian

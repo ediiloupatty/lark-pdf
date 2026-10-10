@@ -1,6 +1,7 @@
 package com.larkpdf.app.ui.pembaca
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -131,6 +133,23 @@ fun PanelSunting(
             }
         }
     }
+}
+
+/** Peringatan sebelum mengubah teks (teks dari gambar, PDF bertanda tangan digital). */
+@Composable
+fun DialogSunting(@StringRes judul: Int, @StringRes isi: Int, onLanjut: () -> Unit, onBatal: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onBatal,
+        containerColor = Lark.warna.permukaan,
+        title = { Text(stringResource(judul), style = Huruf.judulLembar, color = Lark.warna.teks) },
+        text = { Text(stringResource(isi), style = Huruf.baris, color = Lark.warna.teks2) },
+        confirmButton = {
+            TextButton(onClick = onLanjut) { Text(stringResource(R.string.lanjutkan), color = Lark.warna.aksenTeks) }
+        },
+        dismissButton = {
+            TextButton(onClick = onBatal) { Text(stringResource(R.string.batal), color = Lark.warna.teks2) }
+        },
+    )
 }
 
 /** Pesan untuk suntingan yang gagal; null = berhasil. */

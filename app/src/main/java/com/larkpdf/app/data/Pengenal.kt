@@ -59,11 +59,15 @@ class Pengenal(private val context: Context, private val penyusun: Penyusun) {
                     val teks = pengenal.process(InputImage.fromBitmap(gambar, 0)).tunggu()
                     val l = gambar.width.toFloat()
                     val t = gambar.height.toFloat()
-                    teks.textBlocks.flatMap { it.lines }.flatMap { it.elements }.mapNotNull { e ->
-                        val k = e.boundingBox ?: return@mapNotNull null
-                        val isi = e.text.trim()
-                        if (isi.isEmpty() || k.width() <= 0 || k.height() <= 0) return@mapNotNull null
-                        Kotak(k.left / l, k.top / t, k.right / l, k.bottom / t) to isi
+                    // Kata dalam satu baris diakhiri spasi: tanpa itu PDFium bisa menyambung kata
+                    // bersebelahan ("NaskahVideo"), dan cari/pilih/salin per kata jadi kacau.
+                    teks.textBlocks.flatMap { it.lines }.flatMap { baris ->
+                        baris.elements.mapIndexedNotNull { i, e ->
+                            val k = e.boundingBox ?: return@mapIndexedNotNull null
+                            val isi = e.text.trim()
+                            if (isi.isEmpty() || k.width() <= 0 || k.height() <= 0) return@mapIndexedNotNull null
+                            Kotak(k.left / l, k.top / t, k.right / l, k.bottom / t) to (if (i < baris.elements.lastIndex) "$isi " else isi)
+                        }
                     }
                 } finally {
                     gambar.recycle()
