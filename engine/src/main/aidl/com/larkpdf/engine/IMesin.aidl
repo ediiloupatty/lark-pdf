@@ -111,6 +111,12 @@ interface IMesin {
     // Tanda tangan digital di dokumen (lihat TtdPdf.kt).
     String[] daftarTtd(long dok);
 
+    // PDF → Word: catatan struktur halaman (lihat Word.kt), null bila halaman gagal dimuat.
+    String[] strukturHalaman(long dok, int halaman);
+
+    // Gambar objek [indeks] dari strukturHalaman ke kanvas RGBA lebar x tinggi.
+    boolean gambarObjek(long dok, int halaman, int indeks, in SharedMemory kanvas, int lebar, int tinggi);
+
     // Sunting teks (lihat Sunting.kt). Potongan di titik (pecahan): "galat|x0,y0,x1,y1|i1,i2,...|gambar|teks".
     String potonganTeks(long dok, int halaman, float fx, float fy);
 

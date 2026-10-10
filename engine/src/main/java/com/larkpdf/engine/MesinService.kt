@@ -297,6 +297,25 @@ abstract class MesinService : Service() {
             NativeMesin.daftarTtd(p)
         }
 
+        override fun strukturHalaman(dok: Long, halaman: Int): Array<String>? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            NativeMesin.strukturHalaman(p, halaman)
+        }
+
+        override fun gambarObjek(dok: Long, halaman: Int, indeks: Int, kanvas: SharedMemory, lebar: Int, tinggi: Int): Boolean = synchronized(kunci) {
+            try {
+                val p = pegangan(dok) ?: return false
+                val buffer = kanvas.mapReadWrite()
+                try {
+                    NativeMesin.gambarObjek(p, halaman, indeks, buffer, lebar, tinggi)
+                } finally {
+                    SharedMemory.unmap(buffer)
+                }
+            } finally {
+                kanvas.close()
+            }
+        }
+
         override fun potonganTeks(dok: Long, halaman: Int, fx: Float, fy: Float): String? = synchronized(kunci) {
             val p = pegangan(dok) ?: return null
             NativeMesin.potonganTeks(p, halaman, fx, fy)

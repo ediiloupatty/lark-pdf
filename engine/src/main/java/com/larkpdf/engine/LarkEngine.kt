@@ -347,6 +347,29 @@ class Dokumen internal constructor(
     /** Tanda tangan digital di dokumen (belum diperiksa; pemeriksaan di app). */
     suspend fun daftarTtd(): List<TtdPdf> = engine.pakai { it.daftarTtd(id) }.orEmpty().mapNotNull { it?.let(TtdPdf::urai) }
 
+    /** PDF → Word: isi halaman (teks bergaya, gambar, garis); null = halaman gagal dimuat. */
+    suspend fun struktur(halaman: Int, ukuranPt: Pair<Float, Float>? = null): StrukturHalaman? {
+        val (lebar, tinggi) = ukuranPt ?: ukuranHalaman(halaman)
+        val catatan = engine.pakai { it.strukturHalaman(id, halaman) } ?: return null
+        return StrukturHalaman.urai(lebar, tinggi, catatan)
+    }
+
+    /** Piksel gambar [g] seukuran [GambarPdf.lebarPx] x [GambarPdf.tinggiPx], tegak (belum diputar); null = gagal. */
+    suspend fun gambar(halaman: Int, g: GambarPdf): Bitmap? = withContext(Dispatchers.IO) {
+        val kanvas = SharedMemory.create("lark-gambar", g.lebarPx * g.tinggiPx * 4)
+        try {
+            if (!engine.pakai { it.gambarObjek(id, halaman, g.indeks, kanvas, g.lebarPx, g.tinggiPx) }) return@withContext null
+            val piksel = kanvas.mapReadOnly()
+            try {
+                Bitmap.createBitmap(g.lebarPx, g.tinggiPx, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(piksel) }
+            } finally {
+                SharedMemory.unmap(piksel)
+            }
+        } finally {
+            kanvas.close()
+        }
+    }
+
     /** Potongan teks (satu baris, satu gaya) di titik pecahan; null = halaman gagal dimuat. */
     suspend fun potonganTeks(halaman: Int, fx: Float, fy: Float): PotonganTeks? =
         engine.pakai { it.potonganTeks(id, halaman, fx, fy) }?.let(PotonganTeks::urai)

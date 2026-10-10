@@ -34,6 +34,7 @@
 #include "fpdfview.h"
 #include "lark_redaksi.h"
 #include "lark_sunting.h"
+#include "lark_word.h"
 
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "LarkMesin", __VA_ARGS__)
 
@@ -1395,6 +1396,38 @@ Java_com_larkpdf_engine_NativeMesin_potonganTeks(JNIEnv* env, jclass, jlong pega
     std::vector<jchar> semua(kepala.begin(), kepala.end());
     semua.insert(semua.end(), p.teks.begin(), p.teks.end());
     return env->NewString(semua.data(), static_cast<jsize>(semua.size()));
+}
+
+// PDF → Word: catatan struktur halaman (lihat lark_word.h). Catatan teks lebih dulu, jadi bila
+// halaman luar biasa padat, garis/arsir/vektor di ujung yang dibuang supaya muat di binder.
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_strukturHalaman(JNIEnv* env, jclass, jlong pegangan, jint halaman) {
+    constexpr size_t MAKS_HURUF = 300000;  // ±600 KB UTF-16, di bawah batas transaksi binder 1 MB
+    Dokumen* d = dari(pegangan);
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return nullptr;
+    const std::vector<std::u16string> catatan = lark::strukturHalaman(d->doc, h.page);
+    size_t n = 0, total = 0;
+    while (n < catatan.size() && total + catatan[n].size() <= MAKS_HURUF) total += catatan[n++].size();
+    jobjectArray hasil = env->NewObjectArray(static_cast<jsize>(n), env->FindClass("java/lang/String"), nullptr);
+    for (size_t i = 0; i < n && hasil != nullptr; ++i) {
+        jstring j = env->NewString(reinterpret_cast<const jchar*>(catatan[i].data()), static_cast<jsize>(catatan[i].size()));
+        env->SetObjectArrayElement(hasil, static_cast<jsize>(i), j);
+        env->DeleteLocalRef(j);
+    }
+    return hasil;
+}
+
+// Gambar objek [indeks] (catatan G) ke kanvas RGBA lebar x tinggi (ByteBuffer langsung).
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_gambarObjek(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint indeks, jobject kanvas, jint lebar, jint tinggi) {
+    if (lebar <= 0 || tinggi <= 0 || lebar > 8192 || tinggi > 8192) return JNI_FALSE;
+    auto* piksel = static_cast<uint8_t*>(env->GetDirectBufferAddress(kanvas));
+    if (piksel == nullptr || env->GetDirectBufferCapacity(kanvas) < static_cast<jlong>(lebar) * tinggi * 4) return JNI_FALSE;
+    Dokumen* d = dari(pegangan);
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return JNI_FALSE;
+    return lark::gambarObjek(d->doc, h.page, indeks, lebar, tinggi, piksel) ? JNI_TRUE : JNI_FALSE;
 }
 
 // Ganti teks potongan [huruf] (dari potonganTeks) dengan [baru]. Lihat hasilSunting.

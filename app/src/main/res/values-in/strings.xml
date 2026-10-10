@@ -300,4 +300,10 @@
     <string name="sunting_gambar_isi">Teks ini bagian dari gambar hasil pindai. Teks lama akan ditutup warna latar, lalu teks baru ditulis di atasnya.</string>
     <string name="sunting_ttd_judul">PDF bertanda tangan digital</string>
     <string name="sunting_ttd_isi">Mengubah teks membuat tanda tangan digitalnya tak sah lagi.</string>
+    <string name="word_ubah">Ubah ke Word</string>
+    <string name="word_halaman">Membaca halaman %1$d dari %2$d</string>
+    <string name="word_pindaian">Mengenali teks halaman %1$d</string>
+    <string name="word_gambar">Menyimpan gambar %1$d dari %2$d</string>
+    <string name="word_gagal">PDF ini tak bisa diubah</string>
+    <string name="word_tak_ada_app">Tak ada aplikasi untuk membuka dokumen Word</string>
 </resources>

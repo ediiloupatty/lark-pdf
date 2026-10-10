@@ -51,6 +51,7 @@ import com.larkpdf.app.ui.alat.Gabung
 import com.larkpdf.app.ui.alat.HapusSandi
 import com.larkpdf.app.ui.alat.Kompres
 import com.larkpdf.app.ui.alat.KenaliTeks
+import com.larkpdf.app.ui.alat.PdfKeWord
 import com.larkpdf.app.ui.alat.KunciPdf
 import com.larkpdf.app.ui.alat.LapisanSibuk
 import com.larkpdf.app.ui.alat.Pisah
@@ -73,7 +74,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI, OCR }
+private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI, OCR, WORD }
 
 /** Akar app: layar utama (tab) atau Pembaca. */
 @Composable
@@ -196,6 +197,12 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                         alatUri = uri
                         tab = Tab.ALAT
                         sub = Sub.OCR
+                    },
+                    onKeWord = {
+                        dibuka = null
+                        alatUri = uri
+                        tab = Tab.ALAT
+                        sub = Sub.WORD
                     },
                 )
             }
@@ -322,6 +329,7 @@ private fun LayarUtama(
                 Sub.KUNCI -> alatUri?.let { KunciPdf(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 Sub.HAPUS_SANDI -> alatUri?.let { HapusSandi(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 Sub.OCR -> alatUri?.let { KenaliTeks(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
+                Sub.WORD -> alatUri?.let { PdfKeWord(wadah, ruangBawah, it, onKembali = { onSub(null) }) }
                 null -> when (t) {
                     Tab.BERANDA -> Beranda(
                         wadah, ruangBawah, onBuka, onBukaBerkas, onPindai,
@@ -355,6 +363,10 @@ private fun LayarUtama(
                         },
                         onKenaliTeks = {
                             sasaranSatu = Sub.OCR
+                            pilihSatu.launch(arrayOf("application/pdf"))
+                        },
+                        onKeWord = {
+                            sasaranSatu = Sub.WORD
                             pilihSatu.launch(arrayOf("application/pdf"))
                         },
                         onRedaksi = onRedaksi,

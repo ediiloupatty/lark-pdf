@@ -311,4 +311,10 @@
     <string name="sunting_gambar_isi">This text is part of a scanned image. The old text will be covered with the background colour and the new text written on top.</string>
     <string name="sunting_ttd_judul">Digitally signed PDF</string>
     <string name="sunting_ttd_isi">Changing the text makes its digital signature invalid.</string>
+    <string name="word_ubah">Convert to Word</string>
+    <string name="word_halaman">Reading page %1$d of %2$d</string>
+    <string name="word_pindaian">Recognizing text on page %1$d</string>
+    <string name="word_gambar">Saving image %1$d of %2$d</string>
+    <string name="word_gagal">This PDF couldn\'t be converted</string>
+    <string name="word_tak_ada_app">No app can open Word documents</string>
 </resources>

@@ -7,6 +7,7 @@ import android.net.Uri
 import com.larkpdf.app.data.Brankas
 import com.larkpdf.app.data.Donasi
 import com.larkpdf.app.data.IndeksTeks
+import com.larkpdf.app.data.KeWord
 import com.larkpdf.app.data.RepoTerbaru
 import com.larkpdf.app.data.Pengenal
 import com.larkpdf.app.data.Penerjemah
@@ -47,6 +48,7 @@ class Wadah(private val app: Context) {
     val penyusun = Penyusun(app, engine, brankas)
     val tandaTangan = SimpananTtd(app)
     val pengenal = Pengenal(app, penyusun)
+    val keWord = KeWord(app, penyusun, pengenal)
     val peredaksi = Peredaksi(app, engine, brankas)
     val ttdDigital = TandaTanganDigital(app, engine, KelolaIdentitas(app))
 

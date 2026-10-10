@@ -12,19 +12,25 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * PDF buatan app (pindaian, gabungan, hasil atur halaman, …) disimpan di
+ * Berkas buatan app (PDF pindaian, gabungan, hasil atur halaman, DOCX, …) disimpan di
  * Download/Lark PDF supaya terlihat di app lain. Android 9 (tanpa izin
  * penyimpanan): folder dokumen milik app.
  */
 object Keluaran {
-    /** Membuat [nama].pdf lalu [isi] menulis ke deskriptornya. Berkas setengah jadi dibuang bila gagal. */
-    suspend fun tulis(context: Context, nama: String, isi: suspend (ParcelFileDescriptor) -> Unit): Uri = withContext(Dispatchers.IO) {
-        val namaBerkas = bersihkan(nama) + ".pdf"
+    /** Membuat [nama].[ekstensi] lalu [isi] menulis ke deskriptornya. Berkas setengah jadi dibuang bila gagal. */
+    suspend fun tulis(
+        context: Context,
+        nama: String,
+        ekstensi: String = "pdf",
+        mime: String = "application/pdf",
+        isi: suspend (ParcelFileDescriptor) -> Unit,
+    ): Uri = withContext(Dispatchers.IO) {
+        val namaBerkas = bersihkan(nama) + "." + ekstensi
         val resolver = context.contentResolver
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val nilai = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, namaBerkas)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Lark PDF")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
@@ -43,7 +49,7 @@ object Keluaran {
             val folder = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir
             var berkas = File(folder, namaBerkas)
             var n = 1
-            while (berkas.exists()) berkas = File(folder, bersihkan(nama) + " (${n++}).pdf")
+            while (berkas.exists()) berkas = File(folder, bersihkan(nama) + " (${n++}).$ekstensi")
             try {
                 ParcelFileDescriptor.open(berkas, ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_WRITE_ONLY).use { isi(it) }
             } catch (e: Throwable) {

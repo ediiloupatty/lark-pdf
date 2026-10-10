@@ -126,6 +126,12 @@ internal object NativeMesin {
     /** Tanda tangan digital: "rentang|subfilter|waktu|docmdp|alasan" per tanda tangan. */
     @JvmStatic external fun daftarTtd(pegangan: Long): Array<String>
 
+    /** PDF → Word: catatan struktur halaman (lark_word.h), atau null bila halaman gagal dimuat. */
+    @JvmStatic external fun strukturHalaman(pegangan: Long, halaman: Int): Array<String>?
+
+    /** Gambar objek ke [kanvas] RGBA [lebar] x [tinggi]. */
+    @JvmStatic external fun gambarObjek(pegangan: Long, halaman: Int, indeks: Int, kanvas: ByteBuffer, lebar: Int, tinggi: Int): Boolean
+
     @JvmStatic external fun potonganTeks(pegangan: Long, halaman: Int, fx: Float, fy: Float): String?
 
     @JvmStatic external fun suntingTeks(pegangan: Long, halaman: Int, huruf: IntArray, lama: String, baru: String): IntArray?

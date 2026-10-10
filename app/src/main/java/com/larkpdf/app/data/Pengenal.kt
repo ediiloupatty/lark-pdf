@@ -1,6 +1,7 @@
 package com.larkpdf.app.data
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import com.google.android.gms.common.moduleinstall.InstallStatusListener
 import com.google.android.gms.common.moduleinstall.ModuleInstall
@@ -16,6 +17,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.io.Closeable
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
@@ -89,6 +91,18 @@ class Pengenal(private val context: Context, private val penyusun: Penyusun) {
             val spasi = berikut != null && berikut.left - k.right > maxOf(k.height(), berikut.height()) * CELAH_SPASI
             Kotak(k.left / l, k.top / t, k.right / l, k.bottom / t) to (if (spasi) "$isi " else isi)
         }
+    }
+
+    /** Sesi OCR untuk banyak gambar (PDF → Word): model dipastikan sekali, klien ditutup di akhir. */
+    inner class Sesi : Closeable {
+        private val klien = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+
+        /** Melempar TimeoutCancellationException bila model belum siap selama [batasMs]. */
+        suspend fun siapkan(batasMs: Long) = withTimeout(batasMs) { pastikanModel(klien) }
+
+        suspend fun baca(gambar: Bitmap): Text = klien.process(InputImage.fromBitmap(gambar, 0)).tunggu()
+
+        override fun close() = klien.close()
     }
 
     /** Model teks diunduh Play Services saat pertama dipakai; tunggu sampai siap. */

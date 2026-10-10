@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hanya salinan sementara untuk Bagikan; berkas asli tak pernah diekspos. -->
+<!-- Salinan sementara untuk Bagikan dan berkas buatan app sendiri (Android 9); berkas asli tak pernah diekspos. -->
 <paths>
     <cache-path name="bagikan" path="bagikan/" />
+    <external-files-path name="dokumen" path="Documents/" />
 </paths>
