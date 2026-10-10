@@ -651,7 +651,16 @@ Tinta cariTinta(FPDF_PAGE page, const KotakPdf& perkiraan, double atas, double b
     t.teks = {median(cr), median(cg), median(cb)};
     t.skala = s;
     t.lebarPx = kanan - kiri + 1;
-    t.kepadatan = static_cast<double>(tintaPx.size()) / (static_cast<double>(kanan - kiri + 1) * (bawahPx - atasPx + 1));
+    // Tebal huruf diukur pada ambang 50% kontras: tepi huruf yang kabur (JPEG, pindaian)
+    // tak ikut menebalkan, dan sebanding dengan contoh tajam yang diukur pada 50% juga.
+    const int kontras = std::abs(static_cast<int>(t.teks.r) - static_cast<int>(t.latar.r)) +
+                        std::abs(static_cast<int>(t.teks.g) - static_cast<int>(t.latar.g)) +
+                        std::abs(static_cast<int>(t.teks.b) - static_cast<int>(t.latar.b));
+    long inti50 = 0;
+    for (const Piksel& p : tintaPx) {
+        if (p.beda * 2 >= kontras) ++inti50;
+    }
+    t.kepadatan = static_cast<double>(inti50) / (static_cast<double>(kanan - kiri + 1) * (bawahPx - atasPx + 1));
     FPDFBitmap_Destroy(bmp);
 
     auto keHalaman = [&](int x, int y) {
@@ -698,7 +707,7 @@ std::pair<double, double> ukurTeks(FPDF_DOCUMENT doc, FPDF_FONT font, float ukur
         for (int y = 0; px != nullptr && y < h; ++y) {
             for (int x = 0; x < w; ++x) {
                 const uint8_t* q = px + static_cast<size_t>(y) * static_cast<size_t>(stride) + static_cast<size_t>(x) * 4;
-                const bool tinta = format == FPDFBitmap_BGRA ? q[3] > 40 : (q[0] + q[1] + q[2]) < 3 * 215;
+                const bool tinta = format == FPDFBitmap_BGRA ? q[3] >= 128 : (q[0] + q[1] + q[2]) < 3 * 128;
                 if (!tinta) continue;
                 ++n;
                 kiri = std::min(kiri, x);
@@ -792,24 +801,18 @@ Terapan terapkanGambar(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<FPDF
     // dipilih yang kepadatan tintanya paling dekat dengan gambar. Lebar huruf disamakan dengan
     // meregangkan/merapatkan teks (font gambar tak diketahui; Calibri lebih sempit dari Helvetica).
     const std::vector<FPDF_WCHAR> lama = teksPotongan(huruf, potongan);
-    FPDF_FONT font = nullptr;
-    double regang = 1;
-    double terbaik = 1e9;
-    for (const char* nama : {"Helvetica", "Helvetica-Bold"}) {
-        FPDF_FONT f = FPDFText_LoadStandardFont(doc, nama);
-        if (f == nullptr) continue;
-        const auto [lebar, padat] = ukurTeks(doc, f, tinta.ukuran, lama, tinta.skala);
-        // Sedikit condong ke huruf biasa: gambar buram/pindaian membuat tinta tampak lebih tebal.
-        const double skor = lebar > 0 ? std::fabs(padat * (std::strchr(nama, '-') != nullptr ? 0.92 : 1.0) - tinta.kepadatan) : 1e8;
-        if (skor < terbaik) {
-            if (font != nullptr) FPDFFont_Close(font);
-            font = f;
-            terbaik = skor;
-            regang = lebar > 0 ? std::clamp(tinta.lebarPx / lebar, 0.7, 1.4) : 1.0;
-        } else {
-            FPDFFont_Close(f);
-        }
-    }
+    FPDF_FONT biasa = FPDFText_LoadStandardFont(doc, "Helvetica");
+    FPDF_FONT tebal = FPDFText_LoadStandardFont(doc, "Helvetica-Bold");
+    const auto ukurBiasa = biasa != nullptr ? ukurTeks(doc, biasa, tinta.ukuran, lama, tinta.skala) : std::pair<double, double>{0, 0};
+    const auto ukurTebal = tebal != nullptr ? ukurTeks(doc, tebal, tinta.ukuran, lama, tinta.skala) : std::pair<double, double>{0, 0};
+    // Tebal hanya bila tinta gambar jelas lebih dekat ke contoh tebal (condong ke huruf biasa).
+    const bool pilihTebal = ukurBiasa.first > 0 && ukurTebal.first > 0 &&
+                            tinta.kepadatan > ukurBiasa.second + 0.6 * (ukurTebal.second - ukurBiasa.second);
+    FPDF_FONT font = pilihTebal ? tebal : biasa;
+    if (font == tebal && biasa != nullptr) FPDFFont_Close(biasa);
+    if (font == biasa && tebal != nullptr) FPDFFont_Close(tebal);
+    const double lebarContoh = pilihTebal ? ukurTebal.first : ukurBiasa.first;
+    const double regang = lebarContoh > 0 ? std::clamp(tinta.lebarPx / lebarContoh, 0.7, 1.4) : 1.0;
     if (font == nullptr) {
         FPDFPageObj_Destroy(kotak);
         batal(SUNTING_GAGAL);
