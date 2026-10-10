@@ -6,7 +6,6 @@ import com.google.android.gms.common.moduleinstall.InstallStatusListener
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState
-import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
@@ -111,10 +110,4 @@ class Pengenal(private val context: Context, private val penyusun: Penyusun) {
         const val DPI = 300f
         const val SISI_MAKS = 2200
     }
-}
-
-private suspend fun <T> Task<T>.tunggu(): T = suspendCancellableCoroutine { k ->
-    addOnSuccessListener { k.resume(it) }
-    addOnFailureListener { k.resumeWithException(it) }
-    addOnCanceledListener { k.cancel() }
 }

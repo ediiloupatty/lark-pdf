@@ -79,6 +79,17 @@ object Ikon {
     val tandaTangan = garis("tanda_tangan", "M3 17c3-1 4.5-9 7-9s-1.5 9 1.5 9 3-4 4.5-4 1 3 3 3", "M3 21h18")
     val penghapus = garis("penghapus", "M8 20h12", "M5.6 13.4l7-7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L12 19H8.6l-3-3a1.8 1.8 0 0 1 0-2.6z", "M9.5 9.5l5 5")
     val urung = garis("urung", "M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
+    val bacaKeras = garis("baca_keras", "M4 9.5v5h3.5l4.5 4v-13l-4.5 4z", "M15.5 9a4 4 0 0 1 0 6", "M18.2 6.3a7.8 7.8 0 0 1 0 11.4")
+    val modeBaca = garis(
+        "mode_baca",
+        "M12 6.5C10 5 7.2 4.6 3.5 5v13c3.7-.4 6.5 0 8.5 1.5 2-1.5 4.8-1.9 8.5-1.5V5c-3.7-.4-6.5 0-8.5 1.5z",
+        "M12 6.5v13",
+    )
+    val terjemah = garis("terjemah", "M3.5 5.5h9M8 3.5v2", "M5.5 5.5c.6 3.2 2.6 5.6 5.5 7", "M10.5 5.5c-.8 3.6-3.2 6.4-6.5 8", "M12.5 20.5l4-9.5 4 9.5M14 17h5")
+    val mainkan = isi("mainkan", "M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z")
+    val jeda = isi("jeda", kotak(6.5f, 5f, 4f, 14f, 1.2f), kotak(13.5f, 5f, 4f, 14f, 1.2f))
+    val kalimatSebelumnya = garis("kalimat_sebelumnya", "M6.5 6v12", "M18 6.8v10.4a.6.6 0 0 1-.9.5L9.8 12.5a.6.6 0 0 1 0-1l7.3-5.2a.6.6 0 0 1 .9.5z", tebal = 2f)
+    val kalimatBerikutnya = garis("kalimat_berikutnya", "M17.5 6v12", "M6 6.8v10.4a.6.6 0 0 0 .9.5l7.3-5.2a.6.6 0 0 0 0-1L6.9 6.3a.6.6 0 0 0-.9.5z", tebal = 2f)
 }
 
 private fun garis(nama: String, vararg jalur: String, tebal: Float = 1.8f): ImageVector =

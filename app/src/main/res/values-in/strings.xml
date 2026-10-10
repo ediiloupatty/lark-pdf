@@ -214,4 +214,29 @@
     <plurals name="ocr_dikenali">
         <item quantity="other">%d halaman dikenali</item>
     </plurals>
+
+    <!-- Baca keras, mode baca, terjemah -->
+    <string name="baca_keras">Baca keras</string>
+    <string name="mode_baca">Mode baca</string>
+    <string name="terjemahkan">Terjemahkan</string>
+    <string name="terjemah">Terjemah</string>
+    <string name="terjemahkan_ke">Terjemahkan ke</string>
+    <string name="teks_asli">Asli</string>
+    <string name="mainkan">Putar</string>
+    <string name="jeda">Jeda</string>
+    <string name="kalimat_sebelumnya">Kalimat sebelumnya</string>
+    <string name="kalimat_berikutnya">Kalimat berikutnya</string>
+    <string name="berhenti_membaca">Berhenti membaca</string>
+    <string name="kecepatan_baca">Kecepatan</string>
+    <string name="suara_tak_ada">Mesin suara tak tersedia di perangkat ini</string>
+    <string name="tanpa_teks_baca">Tak ada teks untuk dibacakan. Jalankan Kenali teks (OCR) dulu.</string>
+    <string name="suara_kurang">Suara %1$s belum terpasang. Memakai suara bawaan.</string>
+    <string name="halaman_n">Halaman %1$d</string>
+    <string name="halaman_tanpa_teks">Halaman ini tanpa teks</string>
+    <string name="perkecil_huruf">Perkecil huruf</string>
+    <string name="perbesar_huruf">Perbesar huruf</string>
+    <string name="mengunduh_bahasa">Mengunduh bahasa…</string>
+    <string name="menerjemahkan">Menerjemahkan…</string>
+    <string name="gagal_terjemah">Gagal menerjemahkan. Periksa koneksi.</string>
+    <string name="bahasa_tak_dikenali">Bahasa tak dikenali</string>
 </resources>

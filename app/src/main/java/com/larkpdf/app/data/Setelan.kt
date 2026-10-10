@@ -3,6 +3,7 @@ package com.larkpdf.app.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -22,6 +23,9 @@ class Setelan(private val context: Context) {
     private val kunciMenyala = booleanPreferencesKey("layar_menyala")
     private val kunciStabilo = intPreferencesKey("warna_stabilo")
     private val kunciPena = intPreferencesKey("warna_pena")
+    private val kunciUkuranBaca = intPreferencesKey("ukuran_baca")
+    private val kunciKecepatan = floatPreferencesKey("kecepatan_baca")
+    private val kunciBahasaTerjemah = stringPreferencesKey("bahasa_terjemah")
 
     val tema: Flow<Tema> = context.penyimpanan.data.map { p ->
         p[kunciTema]?.let { nama -> Tema.entries.firstOrNull { it.name == nama } } ?: Tema.GELAP
@@ -37,6 +41,27 @@ class Setelan(private val context: Context) {
     /** Warna stabilo & pena terakhir dipakai (indeks palet). */
     val warnaStabilo: Flow<Int> = context.penyimpanan.data.map { it[kunciStabilo] ?: 0 }
     val warnaPena: Flow<Int> = context.penyimpanan.data.map { it[kunciPena] ?: 0 }
+
+    /** Ukuran huruf mode baca (sp). */
+    val ukuranBaca: Flow<Int> = context.penyimpanan.data.map { it[kunciUkuranBaca] ?: UKURAN_BACA_BAWAAN }
+
+    /** Kecepatan baca keras (1 = normal). */
+    val kecepatanBaca: Flow<Float> = context.penyimpanan.data.map { it[kunciKecepatan] ?: 1f }
+
+    /** Bahasa tujuan terjemahan (kode ML Kit); null = bahasa app. */
+    val bahasaTerjemah: Flow<String?> = context.penyimpanan.data.map { it[kunciBahasaTerjemah] }
+
+    suspend fun aturUkuranBaca(sp: Int) {
+        context.penyimpanan.edit { it[kunciUkuranBaca] = sp.coerceIn(UKURAN_BACA_MIN, UKURAN_BACA_MAKS) }
+    }
+
+    suspend fun aturKecepatanBaca(kali: Float) {
+        context.penyimpanan.edit { it[kunciKecepatan] = kali }
+    }
+
+    suspend fun aturBahasaTerjemah(kode: String) {
+        context.penyimpanan.edit { it[kunciBahasaTerjemah] = kode }
+    }
 
     suspend fun aturWarnaStabilo(indeks: Int) {
         context.penyimpanan.edit { it[kunciStabilo] = indeks }
@@ -56,5 +81,11 @@ class Setelan(private val context: Context) {
 
     suspend fun aturWarnaHalaman(warna: WarnaHalaman) {
         context.penyimpanan.edit { it[kunciWarna] = warna.name }
+    }
+
+    companion object {
+        const val UKURAN_BACA_BAWAAN = 18
+        const val UKURAN_BACA_MIN = 13
+        const val UKURAN_BACA_MAKS = 32
     }
 }

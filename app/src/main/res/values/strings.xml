@@ -225,4 +225,29 @@
         <item quantity="one">%d page recognized</item>
         <item quantity="other">%d pages recognized</item>
     </plurals>
+
+    <!-- Baca keras, mode baca, terjemah -->
+    <string name="baca_keras">Read aloud</string>
+    <string name="mode_baca">Reading mode</string>
+    <string name="terjemahkan">Translate</string>
+    <string name="terjemah">Translate</string>
+    <string name="terjemahkan_ke">Translate to</string>
+    <string name="teks_asli">Original</string>
+    <string name="mainkan">Play</string>
+    <string name="jeda">Pause</string>
+    <string name="kalimat_sebelumnya">Previous sentence</string>
+    <string name="kalimat_berikutnya">Next sentence</string>
+    <string name="berhenti_membaca">Stop reading</string>
+    <string name="kecepatan_baca">Speed</string>
+    <string name="suara_tak_ada">No text-to-speech engine on this device</string>
+    <string name="tanpa_teks_baca">No text to read. Run Recognize text (OCR) first.</string>
+    <string name="suara_kurang">%1$s voice isn’t installed. Using the default voice.</string>
+    <string name="halaman_n">Page %1$d</string>
+    <string name="halaman_tanpa_teks">No text on this page</string>
+    <string name="perkecil_huruf">Smaller text</string>
+    <string name="perbesar_huruf">Larger text</string>
+    <string name="mengunduh_bahasa">Downloading language…</string>
+    <string name="menerjemahkan">Translating…</string>
+    <string name="gagal_terjemah">Couldn’t translate. Check your connection.</string>
+    <string name="bahasa_tak_dikenali">Language not recognized</string>
 </resources>

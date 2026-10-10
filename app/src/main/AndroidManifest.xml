@@ -15,6 +15,13 @@
         android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
 
+    <!-- Baca keras: mesin suara (TextToSpeech) milik app lain harus terlihat sejak Android 11. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".LarkApp"
         android:allowBackup="false"

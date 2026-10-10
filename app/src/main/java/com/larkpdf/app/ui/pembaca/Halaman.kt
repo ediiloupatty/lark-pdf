@@ -236,6 +236,17 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f) {
         }
     }
 
+    /** Baca keras: gulir hanya bila [kotak] keluar dari bagian tengah layar (tak tertutup kepala/kapsul). */
+    suspend fun ikuti(daftar: LazyListState, halaman: Int, kotak: Kotak) {
+        val r = kotakHalaman(daftar, halaman)
+        if (r != null) {
+            val y0 = r.top + kotak.y0 * r.height
+            val y1 = r.top + kotak.y1 * r.height
+            if (y0 >= atasPx && y1 <= tinggiViewport * 0.75f) return
+        }
+        tunjukkan(daftar, halaman, kotak)
+    }
+
     /** Lompat ke [halaman]; [fy] = posisi vertikal tujuan (pecahan), -1 = awal halaman. */
     suspend fun lompat(daftar: LazyListState, halaman: Int, fy: Float = -1f) {
         val b = tata.baris(halaman.coerceIn(0, maxOf(0, tata.jumlah - 1)))

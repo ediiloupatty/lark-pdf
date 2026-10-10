@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,6 +76,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -92,6 +94,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.larkpdf.app.BuildConfig
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
@@ -197,6 +201,25 @@ fun Pembaca(
         alat == Alat.PENA && !menghapus -> ModeSentuh.PENA
         menghapus && (alat == Alat.STABILO || alat == Alat.PENA) -> ModeSentuh.HAPUS
         else -> ModeSentuh.BACA
+    }
+
+    // Baca keras, mode baca, terjemah
+    val bacaKeras = remember(st) { BacaKeras(context, st, wadah.setelan, wadah.penerjemah, lingkup) }
+    DisposableEffect(bacaKeras) { onDispose { bacaKeras.lepas() } }
+    // Tanpa layanan latar depan, app di latar bisa dibekukan sistem: jeda saja.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { bacaKeras.jeda() }
+    var modeBaca by remember { mutableStateOf(false) }
+    var teksTerjemah by remember { mutableStateOf<String?>(null) }
+    val tujuanTersimpan by wadah.setelan.bahasaTerjemah.collectAsState(null)
+    LaunchedEffect(bacaKeras.galat) {
+        val g = bacaKeras.galat ?: return@LaunchedEffect
+        Toast.makeText(context, if (g == GalatSuara.TAK_ADA_MESIN) R.string.suara_tak_ada else R.string.tanpa_teks_baca, Toast.LENGTH_LONG).show()
+        bacaKeras.galat = null
+    }
+    LaunchedEffect(bacaKeras.suaraKurang) {
+        val b = bacaKeras.suaraKurang ?: return@LaunchedEffect
+        Toast.makeText(context, sumberDaya.getString(R.string.suara_kurang, b), Toast.LENGTH_LONG).show()
+        bacaKeras.suaraKurang = null
     }
 
     val keadaan = st.keadaan
@@ -310,6 +333,7 @@ fun Pembaca(
                 cariAktif = false
                 kueri = ""
             }
+            bacaKeras.aktif -> bacaKeras.tutup()
             else -> keluar(onTutup)
         }
     }
@@ -320,7 +344,7 @@ fun Pembaca(
         onDispose { view.keepScreenOn = false }
     }
     // Kepala disembunyikan = layar penuh; bilah sistem muncul sementara dengan usap tepi.
-    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null && alat == null && isianAktif == null
+    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null && alat == null && isianAktif == null && !modeBaca
     DisposableEffect(layarPenuh) {
         val kendali = context.cariActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
         if (kendali != null) {
@@ -421,6 +445,23 @@ fun Pembaca(
                 }
             }
 
+            // Kalimat yang dibacakan disorot dan diikuti, sampai pengguna menggulir sendiri.
+            val bacaan = bacaKeras.kini
+            val sorotanSemua = remember(sorotan, bacaan) {
+                if (bacaan == null || bacaan.kotak.isEmpty()) {
+                    sorotan
+                } else {
+                    sorotan + (bacaan.halaman to sorotan[bacaan.halaman].orEmpty() + bacaan.kotak.map { it to true })
+                }
+            }
+            val diseret by daftar.interactionSource.collectIsDraggedAsState()
+            LaunchedEffect(diseret) { if (diseret) bacaKeras.ikut = false }
+            LaunchedEffect(kamera) {
+                snapshotFlow { bacaKeras.kini }.filterNotNull().collectLatest { b ->
+                    if (bacaKeras.ikut && !modeBaca && b.kotak.isNotEmpty()) kamera.ikuti(daftar, b.halaman, b.kotak.first())
+                }
+            }
+
             // Seret memperluas pilihan, boleh sampai halaman lain. Null = titik tak mengenai teks.
             suspend fun perluas(p: Pilihan, t: TitikHalaman): Pilihan? {
                 val idx = st.karakterDi(t.halaman, t.fx, t.fy)
@@ -485,7 +526,7 @@ fun Pembaca(
             }
 
             DaftarHalaman(
-                st, siap, daftar, kamera, warnaHalaman, sorotan, pilihan,
+                st, siap, daftar, kamera, warnaHalaman, sorotanSemua, pilihan,
                 mode = mode,
                 warnaPilih = if (mode == ModeSentuh.STABILO) warnaStabilo else WARNA_PILIHAN,
                 tertunda = tertunda,
@@ -683,7 +724,7 @@ fun Pembaca(
                         }
                         null -> Unit
                     }
-                    KapsulAlat(alat, onAlat = ::pilihAlat, onMenu = { menu = true })
+                    if (bacaKeras.aktif) KapsulBacaKeras(bacaKeras) else KapsulAlat(alat, onAlat = ::pilihAlat, onMenu = { menu = true })
                 }
             }
             isianAktif?.let { a ->
@@ -728,8 +769,20 @@ fun Pembaca(
                             pilihan = null
                         }
                     },
+                    onTerjemah = {
+                        lingkup.launch {
+                            teksTerjemah = st.teksPilihan(p.awal, p.akhir)
+                            pilihan = null
+                        }
+                    },
                     onBatal = { pilihan = null },
                 )
+            }
+            if (modeBaca) {
+                ModeBaca(wadah, st, siap.jumlah, st.halamanKini, warnaHalaman, bacaKeras, onTutup = { h ->
+                    modeBaca = false
+                    lingkup.launch { kamera.lompat(daftar, h) }
+                })
             }
         } else {
             Kepala(st.nama, null, onKembali = onTutup)
@@ -763,6 +816,23 @@ fun Pembaca(
                 }
             },
             onDuaHalaman = { duaHalaman = !duaHalaman },
+            onModeBaca = {
+                menu = false
+                pilihan = null
+                alat = null
+                tempatTtd = null
+                cariAktif = false
+                modeBaca = true
+            },
+            onBacaKeras = {
+                menu = false
+                pilihan = null
+                alat = null
+                tempatTtd = null
+                menghapus = false
+                chrome = true
+                bacaKeras.mulai(st.halamanKini)
+            },
             onCari = {
                 menu = false
                 pilihan = null
@@ -831,6 +901,16 @@ fun Pembaca(
             }, onBatal = { dialogPenanda = null })
         }
         if (lembarInfo) LembarInfo(st, siap.jumlah, siap.ukuran.firstOrNull(), onTutup = { lembarInfo = false })
+    }
+    teksTerjemah?.let { t ->
+        val tujuanAwal = remember { tujuanBawaan(wadah.penerjemah, context) }
+        LembarTerjemah(
+            t,
+            wadah.penerjemah,
+            tujuan = tujuanTersimpan ?: tujuanAwal,
+            onTujuan = { kode -> lingkup.launch { wadah.setelan.aturBahasaTerjemah(kode) } },
+            onTutup = { teksTerjemah = null },
+        )
     }
     lembarOpsi?.let { a ->
         LembarOpsi(
@@ -1007,7 +1087,7 @@ private fun KepalaCari(
 }
 
 @Composable
-private fun BilahPilihan(modifier: Modifier, onStabilo: () -> Unit, onSalin: () -> Unit, onBatal: () -> Unit) {
+private fun BilahPilihan(modifier: Modifier, onStabilo: () -> Unit, onSalin: () -> Unit, onTerjemah: () -> Unit, onBatal: () -> Unit) {
     Row(
         modifier
             .shadow(12.dp, RoundedCornerShape(24.dp))
@@ -1016,25 +1096,24 @@ private fun BilahPilihan(modifier: Modifier, onStabilo: () -> Unit, onSalin: () 
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onStabilo).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(Ikon.stabilo, contentDescription = null, tint = Lark.warna.aksenTeks, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.stabilo), style = Huruf.tombol, color = Lark.warna.teks)
-        }
-        Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onSalin).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(Ikon.salin, contentDescription = null, tint = Lark.warna.aksenTeks, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.salin), style = Huruf.tombol, color = Lark.warna.teks)
-        }
+        TombolPilihan(Ikon.stabilo, stringResource(R.string.stabilo), onStabilo)
+        TombolPilihan(Ikon.salin, stringResource(R.string.salin), onSalin)
+        TombolPilihan(Ikon.terjemah, stringResource(R.string.terjemah), onTerjemah)
         IconButton(onClick = onBatal) {
             Icon(Ikon.tutup, contentDescription = stringResource(R.string.batal), tint = Lark.warna.teks2, modifier = Modifier.size(18.dp))
         }
+    }
+}
+
+@Composable
+private fun TombolPilihan(ikon: ImageVector, teks: String, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(horizontal = 11.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(ikon, contentDescription = null, tint = Lark.warna.aksenTeks, modifier = Modifier.size(20.dp))
+        Text(teks, style = Huruf.tombol, color = Lark.warna.teks)
     }
 }
 
@@ -1115,6 +1194,8 @@ private fun LembarDokumen(
     kunciRotasi: Boolean,
     duaHalaman: Boolean?,
     onDuaHalaman: () -> Unit,
+    onModeBaca: () -> Unit,
+    onBacaKeras: () -> Unit,
     onAturHalaman: (() -> Unit)?,
     onKenaliTeks: (() -> Unit)?,
     onCari: () -> Unit,
@@ -1140,6 +1221,8 @@ private fun LembarDokumen(
                 val ukuran = st.ukuranBita?.let { " · " + Formatter.formatShortFileSize(context, it) } ?: ""
                 Text(pluralStringResource(R.plurals.jumlah_halaman, jumlah, jumlah) + ukuran, style = Huruf.kecil, color = Lark.warna.teks2, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
                 BarisIkon(Ikon.cari, stringResource(R.string.cari_di_dokumen), onClick = onCari)
+                BarisIkon(Ikon.modeBaca, stringResource(R.string.mode_baca), onClick = onModeBaca)
+                BarisIkon(Ikon.bacaKeras, stringResource(R.string.baca_keras), onClick = onBacaKeras)
                 BarisIkon(Ikon.daftarIsi, stringResource(R.string.daftar_isi), onClick = onNavigasi)
                 BarisIkon(Ikon.keHalaman, stringResource(R.string.ke_halaman), onClick = onLompat)
                 BarisIkon(
