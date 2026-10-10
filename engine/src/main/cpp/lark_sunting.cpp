@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <initializer_list>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -525,6 +526,9 @@ struct Tinta {
     float ukuran = 0;               // ukuran huruf teks baru (poin)
     FS_MATRIX m{1, 0, 0, 1, 0, 0};  // arah teks (satuan) + titik awal garis dasar
     Warna latar{255, 255, 255}, teks{0, 0, 0};
+    float skala = 1;                // piksel per poin gambar yang diperiksa
+    double lebarPx = 0;             // lebar tinta (piksel)
+    double kepadatan = 0;           // pecahan piksel bertinta di kotak tinta: tebal tipisnya huruf
 };
 
 // [perkiraan] = gabungan kotak longgar huruf lapisan OCR (setinggi baris). Kotak OCR bisa
@@ -615,21 +619,39 @@ Tinta cariTinta(FPDF_PAGE page, const KotakPdf& perkiraan, double atas, double b
         }
     }
     int atasPx = -1, bawahPx = -1;
-    cr.clear();
-    cg.clear();
-    cb.clear();
+    // Warna teks: dari piksel paling kontras saja; tepi huruf yang setengah tercampur latar
+    // membuat warnanya pudar (abu-abu) bila ikut dihitung.
+    struct Piksel {
+        int beda;
+        uint8_t r, g, b;
+    };
+    std::vector<Piksel> tintaPx;
     for (int y = y0; y <= y1; ++y) {
         for (int x = kiri; x <= kanan; ++x) {
             if (!bertinta(x, y)) continue;
             if (atasPx < 0) atasPx = y;
             bawahPx = y;
             const uint8_t* q = titik(x, y);
-            cb.push_back(q[0]);
-            cg.push_back(q[1]);
-            cr.push_back(q[2]);
+            const int beda = std::abs(q[2] - static_cast<int>(t.latar.r)) + std::abs(q[1] - static_cast<int>(t.latar.g)) +
+                             std::abs(q[0] - static_cast<int>(t.latar.b));
+            tintaPx.push_back({beda, q[2], q[1], q[0]});
         }
     }
+    const size_t inti = std::max<size_t>(1, tintaPx.size() * 2 / 5);
+    std::nth_element(tintaPx.begin(), tintaPx.begin() + static_cast<long>(inti - 1), tintaPx.end(),
+                     [](const Piksel& a, const Piksel& b) { return a.beda > b.beda; });
+    cr.clear();
+    cg.clear();
+    cb.clear();
+    for (size_t i = 0; i < inti; ++i) {
+        cr.push_back(tintaPx[i].r);
+        cg.push_back(tintaPx[i].g);
+        cb.push_back(tintaPx[i].b);
+    }
     t.teks = {median(cr), median(cg), median(cb)};
+    t.skala = s;
+    t.lebarPx = kanan - kiri + 1;
+    t.kepadatan = static_cast<double>(tintaPx.size()) / (static_cast<double>(kanan - kiri + 1) * (bawahPx - atasPx + 1));
     FPDFBitmap_Destroy(bmp);
 
     auto keHalaman = [&](int x, int y) {
@@ -657,6 +679,42 @@ Tinta cariTinta(FPDF_PAGE page, const KotakPdf& perkiraan, double atas, double b
            static_cast<float>(dasar.first + wx * turun), static_cast<float>(dasar.second + wy * turun)};
     t.ada = true;
     return t;
+}
+
+// Lebar (piksel) dan kepadatan tinta [teks] bila ditulis dengan [font] pada [skala] piksel/poin.
+std::pair<double, double> ukurTeks(FPDF_DOCUMENT doc, FPDF_FONT font, float ukuran, const std::vector<FPDF_WCHAR>& teks, float skala) {
+    std::pair<double, double> hasil{0, 0};
+    FPDF_PAGEOBJECT o = FPDFPageObj_CreateTextObj(doc, font, ukuran);
+    if (o == nullptr) return hasil;
+    std::vector<FPDF_WCHAR> sz = teks;
+    sz.push_back(0);
+    FPDF_BITMAP b = FPDFText_SetText(o, sz.data()) ? FPDFTextObj_GetRenderedBitmap(doc, nullptr, o, skala) : nullptr;
+    if (b != nullptr) {
+        const int w = FPDFBitmap_GetWidth(b), h = FPDFBitmap_GetHeight(b), stride = FPDFBitmap_GetStride(b);
+        const int format = FPDFBitmap_GetFormat(b);
+        const auto* px = static_cast<const uint8_t*>(FPDFBitmap_GetBuffer(b));
+        int kiri = w, kanan = -1, atas = h, bawah = -1;
+        long n = 0;
+        for (int y = 0; px != nullptr && y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* q = px + static_cast<size_t>(y) * static_cast<size_t>(stride) + static_cast<size_t>(x) * 4;
+                const bool tinta = format == FPDFBitmap_BGRA ? q[3] > 40 : (q[0] + q[1] + q[2]) < 3 * 215;
+                if (!tinta) continue;
+                ++n;
+                kiri = std::min(kiri, x);
+                kanan = std::max(kanan, x);
+                atas = std::min(atas, y);
+                bawah = std::max(bawah, y);
+            }
+        }
+        if (kanan >= kiri && bawah >= atas) {
+            hasil.first = kanan - kiri + 1;
+            hasil.second = static_cast<double>(n) / (static_cast<double>(kanan - kiri + 1) * (bawah - atas + 1));
+        }
+        FPDFBitmap_Destroy(b);
+    }
+    FPDFPageObj_Destroy(o);
+    return hasil;
 }
 
 // Lapisan OCR (teks tak terlihat di atas gambar pindaian): yang tampak adalah gambarnya.
@@ -730,7 +788,28 @@ Terapan terapkanGambar(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<FPDF
     FPDFPath_SetDrawMode(kotak, FPDF_FILLMODE_WINDING, 0);
     beriTanda(doc, kotak, {id, PERAN_BARU});
 
-    FPDF_FONT font = FPDFText_LoadStandardFont(doc, "Helvetica");
+    // Tebal tipis huruf ditiru: teks lama ditulis contoh dengan Helvetica dan Helvetica-Bold,
+    // dipilih yang kepadatan tintanya paling dekat dengan gambar. Lebar huruf disamakan dengan
+    // meregangkan/merapatkan teks (font gambar tak diketahui; Calibri lebih sempit dari Helvetica).
+    const std::vector<FPDF_WCHAR> lama = teksPotongan(huruf, potongan);
+    FPDF_FONT font = nullptr;
+    double regang = 1;
+    double terbaik = 1e9;
+    for (const char* nama : {"Helvetica", "Helvetica-Bold"}) {
+        FPDF_FONT f = FPDFText_LoadStandardFont(doc, nama);
+        if (f == nullptr) continue;
+        const auto [lebar, padat] = ukurTeks(doc, f, tinta.ukuran, lama, tinta.skala);
+        // Sedikit condong ke huruf biasa: gambar buram/pindaian membuat tinta tampak lebih tebal.
+        const double skor = lebar > 0 ? std::fabs(padat * (std::strchr(nama, '-') != nullptr ? 0.92 : 1.0) - tinta.kepadatan) : 1e8;
+        if (skor < terbaik) {
+            if (font != nullptr) FPDFFont_Close(font);
+            font = f;
+            terbaik = skor;
+            regang = lebar > 0 ? std::clamp(tinta.lebarPx / lebar, 0.7, 1.4) : 1.0;
+        } else {
+            FPDFFont_Close(f);
+        }
+    }
     if (font == nullptr) {
         FPDFPageObj_Destroy(kotak);
         batal(SUNTING_GAGAL);
@@ -752,9 +831,24 @@ Terapan terapkanGambar(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<FPDF
             if (bagian.empty()) bagian.push_back({{}, 0});
             tambahUtf16(bagian.back().teks, c);
         }
-        x += lebarHuruf(font, c, tinta.ukuran);
+        x += lebarHuruf(font, c, tinta.ukuran) * regang;
     }
-    const FS_MATRIX& mm = tinta.m;
+    // Tinta huruf pertama mulai sedikit di kanan titik asalnya (ruang kiri glif): geser balik
+    // supaya tepi kiri teks baru tepat di tepi kiri tinta lama.
+    double kiriGlif = 0;
+    if (!bagian.empty()) {
+        FPDF_PAGEOBJECT contoh = FPDFPageObj_CreateTextObj(doc, font, tinta.ukuran);
+        std::vector<FPDF_WCHAR> sz = bagian.front().teks;
+        sz.push_back(0);
+        float l = 0, b = 0, rr = 0, a = 0;
+        if (contoh != nullptr && FPDFText_SetText(contoh, sz.data()) && FPDFPageObj_GetBounds(contoh, &l, &b, &rr, &a)) {
+            kiriGlif = std::clamp(static_cast<double>(l), 0.0, 0.3 * tinta.ukuran) * regang;
+        }
+        if (contoh != nullptr) FPDFPageObj_Destroy(contoh);
+    }
+    const FS_MATRIX& m0 = tinta.m;
+    const FS_MATRIX mm{static_cast<float>(m0.a * regang), static_cast<float>(m0.b * regang), m0.c, m0.d,
+                       static_cast<float>(m0.e - kiriGlif * m0.a), static_cast<float>(m0.f - kiriGlif * m0.b)};
     for (const Bagian& bg : bagian) {
         FPDF_PAGEOBJECT o = FPDFPageObj_CreateTextObj(doc, font, tinta.ukuran);
         std::vector<FPDF_WCHAR> sz = bg.teks;
@@ -768,7 +862,7 @@ Terapan terapkanGambar(FPDF_DOCUMENT doc, FPDF_PAGE page, const std::vector<FPDF
             t.huruf = kk.empty() ? 0 : kk.front();
             return t;
         }
-        const FS_MATRIX posisi{mm.a, mm.b, mm.c, mm.d, static_cast<float>(mm.e + bg.x * mm.a), static_cast<float>(mm.f + bg.x * mm.b)};
+        const FS_MATRIX posisi{mm.a, mm.b, mm.c, mm.d, static_cast<float>(mm.e + bg.x * m0.a), static_cast<float>(mm.f + bg.x * m0.b)};
         FPDFPageObj_SetMatrix(o, &posisi);
         FPDFPageObj_SetFillColor(o, tinta.teks.r, tinta.teks.g, tinta.teks.b, 255);
         beriTanda(doc, o, {id, PERAN_BARU});

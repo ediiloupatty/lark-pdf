@@ -116,6 +116,7 @@ import com.larkpdf.engine.Isian
 import com.larkpdf.engine.JenisIsian
 import com.larkpdf.engine.Kotak
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -569,8 +570,22 @@ fun Pembaca(
 
             // Seret memperluas pilihan, boleh sampai halaman lain. Null = titik tak mengenai teks.
             suspend fun perluas(p: Pilihan, t: TitikHalaman): Pilihan? {
-                val idx = st.karakterDi(t.halaman, t.fx, t.fy)
+                var idx = st.karakterDi(t.halaman, t.fx, t.fy)
                 if (idx < 0) return null
+                // Jari yang bergeser sedikit ke atas/bawah tak boleh memindah ujung pilihan ke baris
+                // lain: baris baru dipakai hanya bila jari sudah benar-benar di baris itu.
+                val ujung = if (PosTeks(t.halaman, idx) >= p.jangkarAwal) p.akhir else p.awal
+                if (ujung.halaman == t.halaman && idx != ujung.indeks) {
+                    val lama = st.kotakTeks(t.halaman, ujung.indeks, 1).firstOrNull()
+                    val baru = st.kotakTeks(t.halaman, idx, 1).firstOrNull()
+                    if (lama != null && baru != null && !sebaris(lama, baru)) {
+                        val tengah = (lama.y0 + lama.y1) / 2
+                        if (abs(t.fy - tengah) < (lama.y1 - lama.y0) * 0.9f) {
+                            val tetap = st.karakterDi(t.halaman, t.fx, tengah)
+                            if (tetap >= 0) idx = tetap
+                        }
+                    }
+                }
                 val pos = PosTeks(t.halaman, idx)
                 val (awal, akhir) = if (pos >= p.jangkarAwal) p.jangkarAwal to maxOf(pos, p.jangkarAkhir) else pos to p.jangkarAkhir
                 if (awal == p.awal && akhir == p.akhir) return p
@@ -1645,6 +1660,12 @@ fun namaWarna(warna: WarnaHalaman) = when (warna) {
     WarnaHalaman.ASLI -> R.string.warna_asli
     WarnaHalaman.MALAM -> R.string.warna_malam
     WarnaHalaman.SEPIA -> R.string.warna_sepia
+}
+
+/** Dua kotak huruf di baris yang sama: tumpang tindih tegak lebih dari separuh tinggi. */
+private fun sebaris(a: Kotak, b: Kotak): Boolean {
+    val tumpang = minOf(a.y1, b.y1) - maxOf(a.y0, b.y0)
+    return tumpang > minOf(a.y1 - a.y0, b.y1 - b.y0) * 0.5f
 }
 
 /** Catatan yang sedang ditulis/diubah. [indeks] null = catatan baru di ([fx], [fy]). */

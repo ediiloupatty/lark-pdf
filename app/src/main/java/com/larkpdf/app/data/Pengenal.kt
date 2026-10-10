@@ -7,6 +7,7 @@ import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate.InstallState
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -59,16 +60,7 @@ class Pengenal(private val context: Context, private val penyusun: Penyusun) {
                     val teks = pengenal.process(InputImage.fromBitmap(gambar, 0)).tunggu()
                     val l = gambar.width.toFloat()
                     val t = gambar.height.toFloat()
-                    // Kata dalam satu baris diakhiri spasi: tanpa itu PDFium bisa menyambung kata
-                    // bersebelahan ("NaskahVideo"), dan cari/pilih/salin per kata jadi kacau.
-                    teks.textBlocks.flatMap { it.lines }.flatMap { baris ->
-                        baris.elements.mapIndexedNotNull { i, e ->
-                            val k = e.boundingBox ?: return@mapIndexedNotNull null
-                            val isi = e.text.trim()
-                            if (isi.isEmpty() || k.width() <= 0 || k.height() <= 0) return@mapIndexedNotNull null
-                            Kotak(k.left / l, k.top / t, k.right / l, k.bottom / t) to (if (i < baris.elements.lastIndex) "$isi " else isi)
-                        }
-                    }
+                    teks.textBlocks.flatMap { it.lines }.flatMap { baris -> kataBaris(baris.elements, l, t) }
                 } finally {
                     gambar.recycle()
                 }
@@ -79,6 +71,23 @@ class Pengenal(private val context: Context, private val penyusun: Penyusun) {
         } finally {
             withContext(NonCancellable) { d.tutup() }
             pengenal.close()
+        }
+    }
+
+    /**
+     * Kata satu baris dengan pemisahnya. Kata yang diikuti celah selebar spasi diakhiri spasi:
+     * tanpa itu PDFium bisa menyambung kata bersebelahan ("NaskahVideo") dan cari/pilih/salin
+     * kacau. Sebaliknya ML Kit kadang memecah satu kata ("elektron" + "ik", "12." + "750."):
+     * pecahan yang rapat disambung tanpa spasi.
+     */
+    private fun kataBaris(elemen: List<Text.Element>, l: Float, t: Float): List<Pair<Kotak, String>> {
+        val ada = elemen.filter { e -> e.boundingBox.let { it != null && it.width() > 0 && it.height() > 0 } && e.text.isNotBlank() }
+        return ada.mapIndexed { i, e ->
+            val k = e.boundingBox!!
+            val isi = e.text.trim()
+            val berikut = ada.getOrNull(i + 1)?.boundingBox
+            val spasi = berikut != null && berikut.left - k.right > maxOf(k.height(), berikut.height()) * CELAH_SPASI
+            Kotak(k.left / l, k.top / t, k.right / l, k.bottom / t) to (if (spasi) "$isi " else isi)
         }
     }
 
@@ -115,5 +124,8 @@ class Pengenal(private val context: Context, private val penyusun: Penyusun) {
         /** Resolusi render untuk OCR; sisi dibatasi supaya cepat dan hemat memori. */
         const val DPI = 300f
         const val SISI_MAKS = 2200
+
+        /** Celah antarkata (pecahan tinggi kotak kata) yang dianggap spasi. */
+        const val CELAH_SPASI = 0.18f
     }
 }
