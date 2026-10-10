@@ -37,6 +37,7 @@ fun Alat(
     onKenaliTeks: () -> Unit,
     onRedaksi: () -> Unit,
     onTtdDigital: () -> Unit,
+    onSuntingTeks: () -> Unit,
 ) {
     val kelompok = listOf(
         Kelompok(R.string.alat_buat, listOf(AlatPdf(Ikon.pindai, R.string.alat_pindai, onPindai), AlatPdf(Ikon.gambar, R.string.alat_gambar, onGambar))),
@@ -58,7 +59,7 @@ fun Alat(
                 AlatPdf(Ikon.perisai, R.string.alat_ttd_digital, onTtdDigital),
             ),
         ),
-        Kelompok(R.string.alat_ubah, listOf(AlatPdf(Ikon.word, R.string.alat_word), AlatPdf(Ikon.ocr, R.string.alat_ocr, onKenaliTeks), AlatPdf(Ikon.bandingkan, R.string.alat_bandingkan))),
+        Kelompok(R.string.alat_ubah, listOf(AlatPdf(Ikon.editTeks, R.string.alat_edit_teks, onSuntingTeks), AlatPdf(Ikon.word, R.string.alat_word), AlatPdf(Ikon.ocr, R.string.alat_ocr, onKenaliTeks), AlatPdf(Ikon.bandingkan, R.string.alat_bandingkan))),
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ruangBawah) {
         item {

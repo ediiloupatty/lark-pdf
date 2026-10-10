@@ -297,6 +297,28 @@ abstract class MesinService : Service() {
             NativeMesin.daftarTtd(p)
         }
 
+        override fun potonganTeks(dok: Long, halaman: Int, fx: Float, fy: Float): String? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            NativeMesin.potonganTeks(p, halaman, fx, fy)
+        }
+
+        override fun suntingTeks(dok: Long, halaman: Int, huruf: IntArray?, lama: String?, baru: String?): IntArray? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            if (huruf == null || lama == null || baru == null) return null
+            NativeMesin.suntingTeks(p, halaman, huruf, lama, baru)
+        }
+
+        override fun tambahTeks(dok: Long, halaman: Int, fx: Float, fy: Float, teks: String?): IntArray? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            if (teks.isNullOrBlank()) return null
+            NativeMesin.tambahTeks(p, halaman, fx, fy, teks)
+        }
+
+        override fun urungSunting(dok: Long, id: Int): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            NativeMesin.urungSunting(p, id)
+        }
+
         override fun siapkanTtd(
             masuk: ParcelFileDescriptor,
             keluar: ParcelFileDescriptor,

@@ -23,11 +23,13 @@ import com.larkpdf.engine.ButirIsi
 import com.larkpdf.engine.Catatan
 import com.larkpdf.engine.Dokumen
 import com.larkpdf.engine.Galat
+import com.larkpdf.engine.HasilSuntingTeks
 import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.InfoDokumen
 import com.larkpdf.engine.Isian
 import com.larkpdf.engine.JenisIsian
 import com.larkpdf.engine.Kotak
+import com.larkpdf.engine.PotonganTeks
 import com.larkpdf.engine.Tautan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -246,6 +248,7 @@ class PembacaState(
 
     private fun berubahDi(halaman: Int) {
         cache.snapshot().keys.filter { (it ushr 32).toInt() == halaman }.forEach { cache.remove(it) }
+        cacheTeks.remove(halaman)
         cacheCatatan.remove(halaman)
         cacheIsian.remove(halaman)
         versi[halaman] = (versi[halaman] ?: 0) + 1
@@ -282,12 +285,40 @@ class PembacaState(
     suspend fun tambahCatatan(halaman: Int, fx: Float, fy: Float, teks: String): Boolean =
         tambah(halaman) { d, nama -> d.tambahCatatan(halaman, fx, fy, teks, WARNA_CATATAN, nama) }
 
-    /** Batalkan anotasi terakhir yang ditambahkan. */
+    /** Batalkan anotasi atau suntingan teks terakhir. */
     suspend fun urungkan() {
         val d = dokumen ?: return
         val (h, nama) = riwayat.removeLastOrNull() ?: return
         bisaUrung = riwayat.isNotEmpty()
-        if (runCatching { d.hapusAnotasi(h, nama) }.getOrDefault(false)) berubahDi(h)
+        val ok = if (nama.startsWith(AWALAN_TEKS)) {
+            val id = nama.removePrefix(AWALAN_TEKS).toIntOrNull()
+            id != null && runCatching { d.urungSunting(id) }.getOrDefault(false)
+        } else {
+            runCatching { d.hapusAnotasi(h, nama) }.getOrDefault(false)
+        }
+        if (ok) berubahDi(h)
+    }
+
+    // --- Sunting teks ---
+
+    suspend fun potonganTeks(halaman: Int, fx: Float, fy: Float): PotonganTeks? =
+        dokumen?.let { d -> runCatching { d.potonganTeks(halaman, fx, fy) }.getOrNull() }
+
+    /** Ganti teks [potongan]; berhasil = bisa diurungkan seperti anotasi. Null = mesin gagal. */
+    suspend fun suntingTeks(halaman: Int, potongan: PotonganTeks, baru: String): HasilSuntingTeks? =
+        ubahTeks(halaman) { it.suntingTeks(halaman, potongan, baru) }
+
+    suspend fun tambahTeks(halaman: Int, fx: Float, fy: Float, teks: String): HasilSuntingTeks? =
+        ubahTeks(halaman) { it.tambahTeks(halaman, fx, fy, teks) }
+
+    private suspend fun ubahTeks(halaman: Int, aksi: suspend (Dokumen) -> HasilSuntingTeks): HasilSuntingTeks? {
+        val d = dokumen ?: return null
+        val h = runCatching { aksi(d) }.getOrNull() ?: return null
+        if (h.galat == null && h.id != 0) {
+            catat(halaman, AWALAN_TEKS + h.id)
+            berubahDi(halaman)
+        }
+        return h
     }
 
     /** Penghapus: anotasi di titik dihapus. [radius] pecahan lebar halaman. */
@@ -467,6 +498,9 @@ class PembacaState(
     private companion object {
         const val TAG = "LarkPembaca"
         const val MAKS_RIWAYAT = 200
+
+        /** Riwayat suntingan teks: "teks:<id>" (anotasi memakai /NM "lark-…"). */
+        const val AWALAN_TEKS = "teks:"
 
         /** Kuning seperti catatan tempel. */
         const val WARNA_CATATAN = 0xFFFFC44D.toInt()

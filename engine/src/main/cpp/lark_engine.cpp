@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <memory>
+#include <random>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -32,6 +33,7 @@
 #include "fpdf_text.h"
 #include "fpdfview.h"
 #include "lark_redaksi.h"
+#include "lark_sunting.h"
 
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "LarkMesin", __VA_ARGS__)
 
@@ -59,6 +61,17 @@ struct Dokumen {
     FPDF_PAGE halamanTeksPage = nullptr;
     FPDF_TEXTPAGE teks = nullptr;
 
+    // Suntingan teks yang masih bisa diurungkan; memegang objek teks asli yang dicabut,
+    // jadi harus dilepas sebelum dokumen ditutup. Id acak: tanda suntingan yang
+    // tersimpan di berkas dari sesi lain tak tertukar.
+    std::vector<std::unique_ptr<lark::Suntingan>> suntingan;
+    int idSunting = 0;
+
+    int idBaru() {
+        if (idSunting <= 0 || idSunting >= 0x3FFFFFFF) idSunting = static_cast<int>(std::random_device{}() & 0x1FFFFFFF) + 1;
+        return ++idSunting;
+    }
+
     void lepasTeks() {
         if (teks != nullptr) FPDFText_ClosePage(teks);
         if (halamanTeksPage != nullptr) FPDF_ClosePage(halamanTeksPage);
@@ -68,6 +81,7 @@ struct Dokumen {
     }
 
     ~Dokumen() {
+        suntingan.clear();
         lepasTeks();
         if (form != nullptr) FPDFDOC_ExitFormFillEnvironment(form);
         if (doc != nullptr) FPDF_CloseDocument(doc);
@@ -493,6 +507,32 @@ std::vector<lark::KotakPdf> kotakPdf(JNIEnv* env, FPDF_PAGE page, jfloatArray ko
         if (std::fabs(a.x - b.x) < 0.01f || std::fabs(a.y - b.y) < 0.01f) continue;
         hasil.push_back({std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y)});
     }
+    return hasil;
+}
+
+}  // namespace
+
+namespace {
+
+constexpr size_t MAKS_SUNTINGAN = 256;
+
+std::vector<FPDF_WCHAR> tanpaNul(JNIEnv* env, jstring s) {
+    std::vector<FPDF_WCHAR> v = lebar(env, s);
+    v.pop_back();
+    return v;
+}
+
+// [galat, id, huruf, fontAsli]; id 0 = tak ada yang berubah (atau gagal).
+jintArray hasilSunting(JNIEnv* env, Dokumen* d, lark::HasilSunting& h) {
+    jint id = 0;
+    if (h.galat == lark::SUNTING_OK && h.catatan) {
+        id = h.catatan->id;
+        d->suntingan.push_back(std::move(h.catatan));
+        if (d->suntingan.size() > MAKS_SUNTINGAN) d->suntingan.erase(d->suntingan.begin());
+    }
+    const jint isi[4] = {h.galat, id, static_cast<jint>(h.huruf), h.fontAsli ? 1 : 0};
+    jintArray hasil = env->NewIntArray(4);
+    if (hasil != nullptr) env->SetIntArrayRegion(hasil, 0, 4, isi);
     return hasil;
 }
 
@@ -1326,6 +1366,78 @@ Java_com_larkpdf_engine_NativeMesin_daftarTtd(JNIEnv* env, jclass, jlong peganga
         baris.push_back(b);
     }
     return keArray(env, baris);
+}
+
+// --- Sunting teks (lihat lark_sunting.h) ---------------------------------------
+
+// Potongan teks di titik (pecahan halaman): "galat|x0,y0,x1,y1|i1,i2,...|teks"; null = halaman gagal dimuat.
+JNIEXPORT jstring JNICALL
+Java_com_larkpdf_engine_NativeMesin_potonganTeks(JNIEnv* env, jclass, jlong pegangan, jint halaman, jfloat fx, jfloat fy) {
+    Dokumen* d = dari(pegangan);
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return nullptr;
+    const FS_POINTF t = keHalaman(h.page, fx, fy);
+    const lark::Potongan p = lark::potonganDi(h.page, t.x, t.y);
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    FPDF_PageToDevice(h.page, 0, 0, SKALA, SKALA, 0, p.kotak.kiri, p.kotak.bawah, &x0, &y0);
+    FPDF_PageToDevice(h.page, 0, 0, SKALA, SKALA, 0, p.kotak.kanan, p.kotak.atas, &x1, &y1);
+    char kotak[96];
+    std::snprintf(kotak, sizeof(kotak), "%.6f,%.6f,%.6f,%.6f", static_cast<double>(std::min(x0, x1)) / SKALA,
+                  static_cast<double>(std::min(y0, y1)) / SKALA, static_cast<double>(std::max(x0, x1)) / SKALA,
+                  static_cast<double>(std::max(y0, y1)) / SKALA);
+    std::string kepala = std::to_string(p.galat) + "|" + kotak + "|";
+    for (size_t i = 0; i < p.huruf.size(); ++i) kepala += (i > 0 ? "," : "") + std::to_string(p.huruf[i]);
+    kepala += "|";
+    std::vector<jchar> semua(kepala.begin(), kepala.end());
+    semua.insert(semua.end(), p.teks.begin(), p.teks.end());
+    return env->NewString(semua.data(), static_cast<jsize>(semua.size()));
+}
+
+// Ganti teks potongan [huruf] (dari potonganTeks) dengan [baru]. Lihat hasilSunting.
+JNIEXPORT jintArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_suntingTeks(JNIEnv* env, jclass, jlong pegangan, jint halaman, jintArray huruf, jstring lama, jstring baru) {
+    Dokumen* d = dari(pegangan);
+    d->lepasTeks();
+    const jsize n = huruf != nullptr ? env->GetArrayLength(huruf) : 0;
+    if (n <= 0 || n > 4000) return nullptr;
+    std::vector<int> potongan(static_cast<size_t>(n));
+    env->GetIntArrayRegion(huruf, 0, n, reinterpret_cast<jint*>(potongan.data()));
+    lark::HasilSunting h = lark::sunting(d->doc, halaman, potongan, tanpaNul(env, lama), tanpaNul(env, baru), d->idBaru());
+    return hasilSunting(env, d, h);
+}
+
+// Tambah teks di titik (pecahan; kiri-tengah teks), tegak menurut layar.
+JNIEXPORT jintArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_tambahTeks(JNIEnv* env, jclass, jlong pegangan, jint halaman, jfloat fx, jfloat fy, jstring teks) {
+    Dokumen* d = dari(pegangan);
+    d->lepasTeks();
+    FS_MATRIX m{1, 0, 0, 1, 0, 0};
+    {
+        Halaman h(d->doc, halaman);
+        if (h.page == nullptr) return nullptr;
+        const FS_POINTF o = keHalaman(h.page, fx, fy);
+        const FS_POINTF kanan = keHalaman(h.page, fx + 0.01f, fy);
+        const FS_POINTF atas = keHalaman(h.page, fx, fy - 0.01f);
+        const float vx = kanan.x - o.x, vy = kanan.y - o.y, ux = atas.x - o.x, uy = atas.y - o.y;
+        const float pv = std::hypot(vx, vy), pu = std::hypot(ux, uy);
+        if (pv < 1e-6f || pu < 1e-6f) return nullptr;
+        m = {vx / pv, vy / pv, ux / pu, uy / pu, o.x, o.y};
+    }
+    lark::HasilSunting h = lark::tambahTeks(d->doc, halaman, m, 0, tanpaNul(env, teks), d->idBaru());
+    return hasilSunting(env, d, h);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_urungSunting(JNIEnv*, jclass, jlong pegangan, jint id) {
+    Dokumen* d = dari(pegangan);
+    d->lepasTeks();
+    for (auto it = d->suntingan.begin(); it != d->suntingan.end(); ++it) {
+        if ((*it)->id != id) continue;
+        const bool ok = lark::urungkan(d->doc, **it);
+        d->suntingan.erase(it);
+        return ok ? JNI_TRUE : JNI_FALSE;
+    }
+    return JNI_FALSE;
 }
 
 // Tulis dokumen (beserta perubahannya) ke fd. inkremental: berkas asli + bagian

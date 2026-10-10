@@ -111,6 +111,18 @@ interface IMesin {
     // Tanda tangan digital di dokumen (lihat TtdPdf.kt).
     String[] daftarTtd(long dok);
 
+    // Sunting teks (lihat Sunting.kt). Potongan di titik (pecahan): "galat|x0,y0,x1,y1|i1,i2,...|teks".
+    String potonganTeks(long dok, int halaman, float fx, float fy);
+
+    // [galat, id, huruf, fontAsli]; id 0 = tak ada yang berubah.
+    int[] suntingTeks(long dok, int halaman, in int[] huruf, String lama, String baru);
+
+    // Tambah teks di titik (pecahan, kiri-tengah teks). Hasil seperti suntingTeks.
+    int[] tambahTeks(long dok, int halaman, float fx, float fy, String teks);
+
+    // Batalkan suntingan/tambahan teks [id].
+    boolean urungSunting(long dok, int id);
+
     // qpdf: salinan masuk + pembaruan inkremental tanda tangan digital dengan tempat CMS kosong.
     // kotak = pecahan [x0, y0, x1, y1]; nama/waktu/tampilan UTF-8. [galat, awalIsi, akhirIsi].
     long[] siapkanTtd(in ParcelFileDescriptor masuk, in ParcelFileDescriptor keluar, int halaman, in float[] kotak,

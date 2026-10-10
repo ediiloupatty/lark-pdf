@@ -348,6 +348,21 @@ class Dokumen internal constructor(
     /** Tanda tangan digital di dokumen (belum diperiksa; pemeriksaan di app). */
     suspend fun daftarTtd(): List<TtdPdf> = engine.pakai { it.daftarTtd(id) }.orEmpty().mapNotNull { it?.let(TtdPdf::urai) }
 
+    /** Potongan teks (satu baris, satu gaya) di titik pecahan; null = halaman gagal dimuat. */
+    suspend fun potonganTeks(halaman: Int, fx: Float, fy: Float): PotonganTeks? =
+        engine.pakai { it.potonganTeks(id, halaman, fx, fy) }?.let(PotonganTeks::urai)
+
+    /** Ganti teks [potongan] dengan [baru]; hanya kata yang berubah yang ditulis ulang. */
+    suspend fun suntingTeks(halaman: Int, potongan: PotonganTeks, baru: String): HasilSuntingTeks =
+        engine.pakai { it.suntingTeks(id, halaman, potongan.huruf, potongan.teks, baru) }?.let(HasilSuntingTeks::dari) ?: HasilSuntingTeks.GAGAL
+
+    /** Tambah teks di titik pecahan (kiri-tengah teks). */
+    suspend fun tambahTeks(halaman: Int, fx: Float, fy: Float, teks: String): HasilSuntingTeks =
+        engine.pakai { it.tambahTeks(id, halaman, fx, fy, teks) }?.let(HasilSuntingTeks::dari) ?: HasilSuntingTeks.GAGAL
+
+    /** Batalkan suntingan teks [idSunting]. */
+    suspend fun urungSunting(idSunting: Int): Boolean = engine.pakai { it.urungSunting(id, idSunting) }
+
     /** Redaksi [kotak] (pecahan) di [halaman]; [rata] = paksa diratakan jadi gambar. Null = gagal. */
     suspend fun redaksi(halaman: Int, kotak: List<Kotak>, rata: Boolean = false): HasilRedaksi? =
         engine.pakai { it.redaksi(id, halaman, Anotasi.rataKotak(kotak), rata) }?.let(HasilRedaksi::dari)

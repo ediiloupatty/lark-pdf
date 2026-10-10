@@ -65,7 +65,7 @@
     <string name="alat_buat">Create</string>
     <string name="alat_atur">Organize</string>
     <string name="alat_lindungi">Protect</string>
-    <string name="alat_ubah">Convert</string>
+    <string name="alat_ubah">Edit &amp; convert</string>
     <string name="alat_pindai">Scan document</string>
     <string name="alat_gambar">Images to PDF</string>
     <string name="alat_gabung">Merge</string>
@@ -297,4 +297,14 @@
     <string name="ttd_alasan">Reason: %1$s</string>
     <string name="ttd_sertifikat_tak_berlaku">Certificate wasn’t valid at signing time</string>
     <string name="ttd_tanpa_nama">Unknown signer</string>
+
+    <!-- Edit teks -->
+    <string name="alat_edit_teks">Edit text</string>
+    <string name="sunting_petunjuk">Tap text or empty space</string>
+    <string name="sunting_ubah">Change text</string>
+    <string name="sunting_tambah">New text</string>
+    <string name="sunting_galat_huruf">“%1$s” can’t be written in this PDF</string>
+    <string name="sunting_galat_tak_aman">This part can’t be changed without disturbing the page</string>
+    <string name="sunting_galat_tak_bisa">This text can’t be edited</string>
+    <string name="sunting_galat">Couldn’t change the text</string>
 </resources>

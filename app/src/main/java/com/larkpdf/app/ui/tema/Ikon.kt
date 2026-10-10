@@ -46,6 +46,7 @@ object Ikon {
     val aturHalaman = garis("atur_halaman", kotak(3.5f, 4f, 7f, 9f, 1f), kotak(13.5f, 4f, 7f, 9f, 1f), kotak(3.5f, 15.5f, 7f, 4.5f, 1f), kotak(13.5f, 15.5f, 7f, 4.5f, 1f))
     val kompres = garis("kompres", "M8 3.5v5H3.5M16 3.5v5h4.5M8 20.5v-5H3.5M16 20.5v-5h4.5")
     val redaksi = garis("redaksi", "M4 7h16M4 12h5M4 17h16", kotak(11f, 10f, 9f, 4f, 0.5f))
+    val editTeks = garis("edit_teks", "M4 6h11M4 11h8M4 16h5", "M13.5 20l.8-3.3 5.2-5.2a1.6 1.6 0 0 1 2.3 2.3l-5.2 5.2z")
     val perisai = garis("perisai", "M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6z", "M9 12l2 2 4-4")
     val word = garis("word", KERTAS, "M8.5 11l1.3 5 1.7-4 1.7 4 1.3-5")
     val ocr = garis("ocr", SUDUT, "M9 15.5L12 8l3 7.5M10.2 13h3.6")

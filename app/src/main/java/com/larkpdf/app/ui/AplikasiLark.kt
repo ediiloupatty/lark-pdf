@@ -115,6 +115,9 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     val pilihTtd = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) buka(uri, simpanIzin = true, mode = ModeAwal.TTD)
     }
+    val pilihSunting = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) buka(uri, simpanIzin = true, mode = ModeAwal.SUNTING)
+    }
     val pilihBerkas = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) buka(uri, simpanIzin = true)
     }
@@ -217,6 +220,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 onPindai = pindai,
                 onRedaksi = { pilihRedaksi.launch(arrayOf("application/pdf")) },
                 onTtdDigital = { pilihTtd.launch(arrayOf("application/pdf")) },
+                onSuntingTeks = { pilihSunting.launch(arrayOf("application/pdf")) },
             )
         }
         tahapPindai?.let { LapisanKenaliPindaian(it, onLewati = { kerjaOcr?.cancel() }) }
@@ -244,6 +248,7 @@ private fun LayarUtama(
     onPindai: () -> Unit,
     onRedaksi: () -> Unit,
     onTtdDigital: () -> Unit,
+    onSuntingTeks: () -> Unit,
 ) {
     var folderJalur by rememberSaveable { mutableStateOf<String?>(null) }
     var folderNama by rememberSaveable { mutableStateOf("") }
@@ -331,6 +336,7 @@ private fun LayarUtama(
                         },
                         onRedaksi = onRedaksi,
                         onTtdDigital = onTtdDigital,
+                        onSuntingTeks = onSuntingTeks,
                     )
                     Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })

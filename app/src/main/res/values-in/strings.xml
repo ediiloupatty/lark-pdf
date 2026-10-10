@@ -286,4 +286,14 @@
     <string name="ttd_alasan">Alasan: %1$s</string>
     <string name="ttd_sertifikat_tak_berlaku">Sertifikat tak berlaku saat menandatangani</string>
     <string name="ttd_tanpa_nama">Penanda tangan tak dikenal</string>
+
+    <!-- Edit teks -->
+    <string name="alat_edit_teks">Edit teks</string>
+    <string name="sunting_petunjuk">Ketuk teks atau tempat kosong</string>
+    <string name="sunting_ubah">Ubah teks</string>
+    <string name="sunting_tambah">Teks baru</string>
+    <string name="sunting_galat_huruf">Huruf “%1$s” tak bisa ditulis di PDF ini</string>
+    <string name="sunting_galat_tak_aman">Bagian ini tak bisa diubah tanpa merusak halaman</string>
+    <string name="sunting_galat_tak_bisa">Teks ini tak bisa diubah</string>
+    <string name="sunting_galat">Gagal mengubah teks</string>
 </resources>

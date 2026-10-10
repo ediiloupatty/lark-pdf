@@ -126,6 +126,14 @@ internal object NativeMesin {
     /** Tanda tangan digital: "rentang|subfilter|waktu|docmdp|alasan" per tanda tangan. */
     @JvmStatic external fun daftarTtd(pegangan: Long): Array<String>
 
+    @JvmStatic external fun potonganTeks(pegangan: Long, halaman: Int, fx: Float, fy: Float): String?
+
+    @JvmStatic external fun suntingTeks(pegangan: Long, halaman: Int, huruf: IntArray, lama: String, baru: String): IntArray?
+
+    @JvmStatic external fun tambahTeks(pegangan: Long, halaman: Int, fx: Float, fy: Float, teks: String): IntArray?
+
+    @JvmStatic external fun urungSunting(pegangan: Long, id: Int): Boolean
+
     /** Siapkan tanda tangan digital. [galat, awalIsi, akhirIsi]. */
     @JvmStatic external fun siapkanTtd(
         fdMasuk: Int,

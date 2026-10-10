@@ -110,6 +110,7 @@ import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Galat
+import com.larkpdf.engine.GalatSunting
 import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.Isian
 import com.larkpdf.engine.JenisIsian
@@ -133,7 +134,7 @@ fun Pembaca(
     halamanAwal: Int? = null,
     onAturHalaman: (() -> Unit)? = null,
     onKenaliTeks: (() -> Unit)? = null,
-    /** Dibuka dari Alat (Redaksi / Tanda tangan digital): langsung dalam mode itu. */
+    /** Dibuka dari Alat (Redaksi / Tanda tangan digital / Edit teks): langsung dalam mode itu. */
     modeAwal: ModeAwal? = null,
     /** Anotasi tersimpan sebagai salinan (berkas asli tak bisa ditulis): buka salinannya di halaman ini. */
     onBukaSalinan: (Uri, Int) -> Unit = { _, _ -> },
@@ -219,6 +220,18 @@ fun Pembaca(
 
     fun keluarRedaksi() {
         if (tanda.isEmpty()) redaksi = false else tanyaBuangTanda = true
+    }
+
+    // Edit teks: ketuk teks = ubah, ketuk tempat kosong = tambah. Perubahan masuk ke dokumen
+    // seperti anotasi (bisa diurungkan, ditulis ke berkas lewat Simpan).
+    var suntingTeks by remember { mutableStateOf(modeAwal == ModeAwal.SUNTING) }
+    var suntingAktif by remember { mutableStateOf<SuntingAktif?>(null) }
+    var teksSunting by remember { mutableStateOf(TextFieldValue("")) }
+    var menyunting by remember { mutableStateOf(false) }
+
+    fun keluarSunting() {
+        suntingAktif = null
+        suntingTeks = false
     }
 
     // Tanda tangan digital: pilih identitas → seret kotak tempatnya → konfirmasi → PDF baru.
@@ -307,6 +320,42 @@ fun Pembaca(
         }
     }
 
+    fun mulaiSunting(t: TitikHalaman) {
+        lingkup.launch {
+            val p = st.potonganTeks(t.halaman, t.fx, t.fy)
+            val aktif = when {
+                p == null -> null.also { Toast.makeText(context, R.string.sunting_galat, Toast.LENGTH_SHORT).show() }
+                p.galat == null -> SuntingAktif(t.halaman, p, t.fx, t.fy)
+                p.galat == GalatSunting.TAK_ADA -> SuntingAktif(t.halaman, null, t.fx, t.fy)
+                else -> null.also { Toast.makeText(context, R.string.sunting_galat_tak_bisa, Toast.LENGTH_SHORT).show() }
+            } ?: return@launch
+            suntingAktif = aktif
+            teksSunting = aktif.teksAwal()
+            aksiTunjukkan?.invoke(aktif.halaman, aktif.kotak)
+        }
+    }
+
+    fun terapkanSunting() {
+        val a = suntingAktif ?: return
+        if (menyunting) return
+        val teks = teksSunting.text.trim()
+        if (a.potongan == null && teks.isEmpty()) {
+            suntingAktif = null
+            return
+        }
+        lingkup.launch {
+            menyunting = true
+            try {
+                val h = if (a.potongan != null) st.suntingTeks(a.halaman, a.potongan, teks) else st.tambahTeks(a.halaman, a.fx, a.fy, teks)
+                val pesan = if (h == null) sumberDaya.getString(R.string.sunting_galat) else pesanSunting(sumberDaya, h)
+                if (pesan != null) Toast.makeText(context, pesan, Toast.LENGTH_LONG).show()
+                else if (suntingAktif === a) suntingAktif = null
+            } finally {
+                menyunting = false
+            }
+        }
+    }
+
     // Meninggalkan dokumen dengan anotasi belum disimpan: tanya dulu.
     fun keluar(aksi: () -> Unit) {
         val tulis = gantiIsian(null)
@@ -365,6 +414,7 @@ fun Pembaca(
 
     BackHandler {
         when {
+            suntingAktif != null -> suntingAktif = null
             isianAktif != null -> gantiIsian(null)
             pilihan != null -> pilihan = null
             alat != null -> {
@@ -377,6 +427,7 @@ fun Pembaca(
                 kueri = ""
             }
             ttdDigital != null -> ttdDigital = null
+            suntingTeks -> keluarSunting()
             redaksi -> keluarRedaksi()
             bacaKeras.aktif -> bacaKeras.tutup()
             else -> keluar(onTutup)
@@ -389,7 +440,7 @@ fun Pembaca(
         onDispose { view.keepScreenOn = false }
     }
     // Kepala disembunyikan = layar penuh; bilah sistem muncul sementara dengan usap tepi.
-    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null && alat == null && isianAktif == null && !modeBaca && !redaksi && ttdDigital == null
+    val layarPenuh = siap != null && !chrome && !cariAktif && pilihan == null && alat == null && isianAktif == null && !modeBaca && !redaksi && ttdDigital == null && !suntingTeks
     DisposableEffect(layarPenuh) {
         val kendali = context.cariActivity()?.window?.let { WindowCompat.getInsetsController(it, view) }
         if (kendali != null) {
@@ -618,7 +669,7 @@ fun Pembaca(
                     targetPilih = null
                 },
                 onTergambar = { h, v -> tertunda.removeAll { it.halaman == h && it.versi <= v } },
-                fokus = isianAktif?.let { it.halaman to it.isian.kotak },
+                fokus = isianAktif?.let { it.halaman to it.isian.kotak } ?: suntingAktif?.let { it.halaman to it.kotak },
                 tandaRedaksi = if (redaksi) petaTanda else emptyMap(),
                 onKotak = { h, k -> if (ttdDigital != null) kotakTtd = h to k else tanda += TandaRedaksi(h, k) },
                 gayaKotakTtd = ttdDigital != null,
@@ -626,6 +677,8 @@ fun Pembaca(
                     // Kelonggaran ±8 dp di sekitar kotak tautan/catatan, dalam pecahan lebar halaman.
                     val longgar = titik?.let { 8f * kepadatan / kamera.lebarHalamanPx(it.halaman).coerceAtLeast(1f) } ?: 0f
                     when {
+                        // Edit teks: ketuk teks lain = pindah ke situ; ketuk di luar halaman = tutup panel.
+                        suntingTeks -> if (titik == null) suntingAktif = null else if (!menyunting) mulaiSunting(titik)
                         pilihan != null -> if (SystemClock.uptimeMillis() - waktuPilih > 600) pilihan = null
                         // Ketuk tanda redaksi = buang tanda itu.
                         redaksi -> if (titik != null) {
@@ -682,6 +735,7 @@ fun Pembaca(
                 },
                 onPilihMulai = { t ->
                     targetPilih = null
+                    if (suntingTeks) return@DaftarHalaman
                     lingkup.launch {
                         val idx = st.karakterDi(t.halaman, t.fx, t.fy)
                         if (idx < 0) return@launch
@@ -701,7 +755,7 @@ fun Pembaca(
             AnimatedVisibility(chrome && siap.jumlah > 3 && pilihan == null && mode == ModeSentuh.BACA && isianAktif == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
                 Penggeser(daftar, tata)
             }
-            AnimatedVisibility(chrome || cariAktif || redaksi || ttdDigital != null, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(chrome || cariAktif || redaksi || ttdDigital != null || suntingTeks, enter = fadeIn(), exit = fadeOut()) {
                 if (cariAktif) {
                     KepalaCari(
                         kueri = kueri,
@@ -722,6 +776,8 @@ fun Pembaca(
                     )
                 } else if (ttdDigital != null) {
                     KepalaTtd(ttdDigital?.nama.orEmpty(), onTutup = { ttdDigital = null })
+                } else if (suntingTeks) {
+                    KepalaSunting(st.berubah, onTutup = ::keluarSunting, onSimpan = { simpan(null) })
                 } else if (redaksi) {
                     KepalaRedaksi(tanda.size, onTutup = ::keluarRedaksi, onTerapkan = { tanyaRedaksi = true })
                 } else {
@@ -744,7 +800,8 @@ fun Pembaca(
                 }
             }
             AnimatedVisibility(
-                (chrome || alat != null || redaksi || ttdDigital != null) && !cariAktif && (pilihan == null || alat != null || redaksi) && isianAktif == null,
+                (chrome || alat != null || redaksi || ttdDigital != null || suntingTeks) && !cariAktif && (pilihan == null || alat != null || redaksi) &&
+                    isianAktif == null && suntingAktif == null,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -796,6 +853,12 @@ fun Pembaca(
                             bisaUrung = false,
                             onUrung = {},
                         )
+                        suntingTeks -> PaletAlat(
+                            palet = null, dipilih = 0, onWarna = {}, menghapus = false, onPenghapus = null,
+                            petunjuk = stringResource(R.string.sunting_petunjuk),
+                            bisaUrung = st.bisaUrung,
+                            onUrung = { lingkup.launch { st.urungkan() } },
+                        )
                         redaksi -> KapsulRedaksi(
                             caraRedaksi,
                             onCara = {
@@ -813,6 +876,17 @@ fun Pembaca(
                         else -> KapsulAlat(alat, onAlat = ::pilihAlat, onMenu = { menu = true })
                     }
                 }
+            }
+            suntingAktif?.let { a ->
+                PanelSunting(
+                    aktif = a,
+                    teks = teksSunting,
+                    onTeks = { teksSunting = it },
+                    sibuk = menyunting,
+                    onTerapkan = ::terapkanSunting,
+                    onBatal = { suntingAktif = null },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
             isianAktif?.let { a ->
                 PanelIsian(
@@ -916,6 +990,7 @@ fun Pembaca(
                 menghapus = false
                 cariAktif = false
                 redaksi = false
+                keluarSunting()
                 if (bacaKeras.aktif) bacaKeras.tutup()
                 lembarIdentitas = true
             },
@@ -926,8 +1001,22 @@ fun Pembaca(
                 tempatTtd = null
                 menghapus = false
                 cariAktif = false
+                keluarSunting()
                 if (bacaKeras.aktif) bacaKeras.tutup()
                 redaksi = true
+                chrome = true
+            },
+            onSuntingTeks = {
+                menu = false
+                pilihan = null
+                alat = null
+                tempatTtd = null
+                menghapus = false
+                cariAktif = false
+                redaksi = false
+                gantiIsian(null)
+                if (bacaKeras.aktif) bacaKeras.tutup()
+                suntingTeks = true
                 chrome = true
             },
             onKenaliTeks = onKenaliTeks?.let { aksi ->
@@ -1429,6 +1518,7 @@ private fun LembarDokumen(
     onAturHalaman: (() -> Unit)?,
     onKenaliTeks: (() -> Unit)?,
     onRedaksi: () -> Unit,
+    onSuntingTeks: () -> Unit,
     onTtdDigital: () -> Unit,
     onCari: () -> Unit,
     onNavigasi: () -> Unit,
@@ -1488,6 +1578,7 @@ private fun LembarDokumen(
                 }
                 if (onAturHalaman != null) BarisIkon(Ikon.aturHalaman, stringResource(R.string.alat_atur_halaman), onClick = onAturHalaman)
                 if (onKenaliTeks != null) BarisIkon(Ikon.ocr, stringResource(R.string.alat_ocr), onClick = onKenaliTeks)
+                BarisIkon(Ikon.editTeks, stringResource(R.string.alat_edit_teks), onClick = onSuntingTeks)
                 BarisIkon(Ikon.redaksi, stringResource(R.string.alat_redaksi), onClick = onRedaksi)
                 BarisIkon(Ikon.perisai, stringResource(R.string.alat_ttd_digital), onClick = onTtdDigital)
                 BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = onBagikan)
