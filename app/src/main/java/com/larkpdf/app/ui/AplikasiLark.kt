@@ -2,7 +2,9 @@ package com.larkpdf.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +40,7 @@ import com.larkpdf.app.data.BerkasPdf
 import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.HasilDokumen
 import com.larkpdf.app.data.Pindaian
+import com.larkpdf.app.data.TahapOcr
 import com.larkpdf.app.ui.alat.Alat
 import com.larkpdf.app.ui.alat.AturHalaman
 import com.larkpdf.app.ui.alat.Gabung
@@ -59,6 +62,8 @@ import com.larkpdf.app.ui.setelan.Lisensi
 import com.larkpdf.app.ui.setelan.Setelan
 import com.larkpdf.app.ui.tema.Lark
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -104,12 +109,35 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         if (uri != null) buka(uri, simpanIzin = true)
     }
     val labelPindaian = stringResource(R.string.sumber_pindaian)
+    // Hasil pindai dikenali teksnya dulu (bisa dilewati); gagal/tanpa model = disimpan apa adanya.
+    var tahapPindai by remember { mutableStateOf<TahapOcr?>(null) }
+    var kerjaOcr by remember { mutableStateOf<Job?>(null) }
     val pindai = rememberPemindai { hasil ->
         lingkup.launch {
-            val tersimpan = runCatching { Pindaian.simpan(context, hasil) }.getOrNull() ?: return@launch
-            buka(tersimpan, simpanIzin = false, sumber = labelPindaian)
+            val nama = Pindaian.namaBaru()
+            var tersimpan: Uri? = null
+            if (wadah.setelan.ocrPindai.first()) {
+                tahapPindai = TahapOcr.Unduh
+                val kerja = launch {
+                    try {
+                        tersimpan = wadah.pengenal.kenali(hasil.toString(), nama, batasUnduhMs = BATAS_UNDUH_OCR) { tahapPindai = it }.uri
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("LarkPindai", "OCR pindaian dilewati", e)
+                    }
+                }
+                kerjaOcr = kerja
+                kerja.join()
+                kerjaOcr = null
+                tahapPindai = null
+            }
+            val akhir = tersimpan ?: runCatching { Pindaian.simpan(context, hasil, nama) }.getOrNull() ?: return@launch
+            wadah.semuaPdf.muat()
+            buka(akhir, simpanIzin = false, sumber = labelPindaian)
         }
     }
+    BackHandler(enabled = tahapPindai != null) { kerjaOcr?.cancel() }
     val bukaEntri: (Entri) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false) }
     val bukaBerkasPdf: (BerkasPdf) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false, sumber = it.namaFolder) }
     val bukaHasil: (HasilDokumen, String, Int?) -> Unit = { h, kueri, halaman ->
@@ -178,8 +206,12 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 onPindai = pindai,
             )
         }
+        tahapPindai?.let { LapisanKenaliPindaian(it, onLewati = { kerjaOcr?.cancel() }) }
     }
 }
+
+/** Model OCR belum terunduh lebih lama dari ini (mis. tanpa internet): simpan pindaian tanpa OCR. */
+private const val BATAS_UNDUH_OCR = 20_000L
 
 @Composable
 private fun LayarUtama(

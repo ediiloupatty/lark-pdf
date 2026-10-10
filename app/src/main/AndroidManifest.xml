@@ -15,6 +15,11 @@
         android:name="com.google.android.gms.permission.AD_ID"
         tools:node="remove" />
 
+    <!-- Baca keras tetap jalan saat layar mati / app ditinggal: layanan latar depan pemutar. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- Baca keras: mesin suara (TextToSpeech) milik app lain harus terlihat sejak Android 11. -->
     <queries>
         <intent>
@@ -56,6 +61,11 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="ocr" />
+
+        <service
+            android:name=".LayananBaca"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

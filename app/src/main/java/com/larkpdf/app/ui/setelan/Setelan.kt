@@ -78,6 +78,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
     val tema by wadah.setelan.tema.collectAsState(Tema.GELAP)
     val warna by wadah.setelan.warnaHalaman.collectAsState(WarnaHalaman.ASLI)
     val menyala by wadah.setelan.layarMenyala.collectAsState(true)
+    val ocrPindai by wadah.setelan.ocrPindai.collectAsState(true)
     var lembar by remember { mutableStateOf<Lembar?>(null) }
     var tanyaHapus by remember { mutableStateOf(false) }
     var semuaAktif by remember { mutableStateOf(AksesSemuaFile.diizinkan(context)) }
@@ -133,6 +134,12 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                         mintaIzinSemuaFile(context, mintaBaca::launch)
                     }
                 }, stringResource(if (semuaAktif) R.string.aktif else R.string.mati))
+                BarisNilai(
+                    stringResource(R.string.ocr_setelah_pindai),
+                    { lingkup.launch { wadah.setelan.aturOcrPindai(!ocrPindai) } },
+                    stringResource(if (ocrPindai) R.string.aktif else R.string.mati),
+                    panah = false,
+                )
 
                 LabelBagian(stringResource(R.string.privasi), Modifier.padding(top = 18.dp))
                 BarisNilai(stringResource(R.string.hapus_jejak), { tanyaHapus = true }, warnaJudul = Lark.warna.merah, panah = false)

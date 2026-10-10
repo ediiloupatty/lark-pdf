@@ -250,4 +250,6 @@
     <string name="menerjemahkan">Translating…</string>
     <string name="gagal_terjemah">Couldn’t translate. Check your connection.</string>
     <string name="bahasa_tak_dikenali">Language not recognized</string>
+    <string name="ocr_setelah_pindai">Recognize text after scan</string>
+    <string name="lewati">Skip</string>
 </resources>

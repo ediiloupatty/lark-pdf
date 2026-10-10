@@ -9,8 +9,9 @@ import java.util.Locale
 
 /** Menyimpan PDF hasil pemindai ML Kit ke Download/Lark PDF agar terlihat di app lain. */
 object Pindaian {
-    suspend fun simpan(context: Context, sumber: Uri): Uri {
-        val nama = "Pindaian " + SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(Date())
+    fun namaBaru(): String = "Pindaian " + SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(Date())
+
+    suspend fun simpan(context: Context, sumber: Uri, nama: String = namaBaru()): Uri {
         return Keluaran.tulis(context, nama) { pfd ->
             val masuk = context.contentResolver.openInputStream(sumber) ?: error("hasil pindai tak terbaca")
             masuk.use { input -> ParcelFileDescriptor.AutoCloseOutputStream(pfd.dup()).use { input.copyTo(it) } }

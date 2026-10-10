@@ -206,8 +206,9 @@ fun Pembaca(
     // Baca keras, mode baca, terjemah
     val bacaKeras = remember(st) { BacaKeras(context, st, wadah.setelan, wadah.penerjemah, lingkup) }
     DisposableEffect(bacaKeras) { onDispose { bacaKeras.lepas() } }
-    // Tanpa layanan latar depan, app di latar bisa dibekukan sistem: jeda saja.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { bacaKeras.jeda() }
+    // Biasanya LayananBaca menjaga baca keras tetap jalan di latar. Bila sistem menolaknya,
+    // app di latar bisa dibekukan: jeda saja.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (!bacaKeras.dilayani) bacaKeras.jeda() }
     var modeBaca by remember { mutableStateOf(false) }
     var teksTerjemah by remember { mutableStateOf<String?>(null) }
     val tujuanTersimpan by wadah.setelan.bahasaTerjemah.collectAsState(null)

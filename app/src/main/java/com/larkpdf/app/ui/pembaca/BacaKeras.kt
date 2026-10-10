@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.larkpdf.app.LayananBaca
 import com.larkpdf.app.R
 import com.larkpdf.app.data.Alir
 import com.larkpdf.app.data.Kalimat
@@ -90,16 +91,54 @@ class BacaKeras(
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
+    // Perubahan keadaan diteruskan ke LayananBaca (notifikasi pemutar) lewat [pengamat],
+    // bukan snapshotFlow: saat app di latar tak ada bingkai Compose yang berjalan.
+    private val aktifState = mutableStateOf(false)
+    private val jalanState = mutableStateOf(false)
+    private val kiniState = mutableStateOf<Bacaan?>(null)
+
     /** Kapsul baca keras tampil. */
-    var aktif by mutableStateOf(false)
-        private set
+    var aktif: Boolean
+        get() = aktifState.value
+        private set(v) {
+            if (aktifState.value != v) {
+                aktifState.value = v
+                kabari()
+            }
+        }
 
     /** Sedang bersuara (bukan dijeda). */
-    var jalan by mutableStateOf(false)
-        private set
-    var kini by mutableStateOf<Bacaan?>(null)
-        private set
+    var jalan: Boolean
+        get() = jalanState.value
+        private set(v) {
+            if (jalanState.value != v) {
+                jalanState.value = v
+                kabari()
+            }
+        }
+
+    var kini: Bacaan?
+        get() = kiniState.value
+        private set(v) {
+            val lama = kiniState.value
+            kiniState.value = v
+            if (lama?.halaman != v?.halaman) kabari()
+        }
+
     var kecepatan by mutableFloatStateOf(1f)
+        private set
+
+    /** Judul untuk notifikasi pemutar. */
+    val judul: String get() = st.nama
+
+    /** Halaman yang sedang (atau akan) dibacakan. */
+    val halamanBaca: Int get() = kini?.halaman ?: halaman
+
+    /** Dipanggil LayananBaca tiap aktif/jalan/halaman/kecepatan berubah. */
+    var pengamat: (() -> Unit)? = null
+
+    /** Layanan latar depan berjalan: baca keras boleh lanjut saat app di latar atau layar mati. */
+    var dilayani = false
         private set
 
     /** Galat untuk ditampilkan sekali; layar mengosongkannya setelah tampil. */
@@ -139,6 +178,7 @@ class BacaKeras(
 
     fun mulai(dari: Int) {
         aktif = true
+        dilayani = LayananBaca.mulai(app, this)
         tugas?.cancel()
         tugas = null
         halaman = dari.coerceIn(0, maxOf(0, jumlahHalaman - 1))
@@ -168,8 +208,10 @@ class BacaKeras(
 
     fun tutup() {
         jeda()
-        aktif = false
         kini = null
+        aktif = false
+        dilayani = false
+        LayananBaca.lepas(this)
     }
 
     /** Layar Pembaca ditutup: mesin suara dilepas. */
@@ -183,6 +225,7 @@ class BacaKeras(
     fun aturKecepatan(kali: Float) {
         kecepatan = kali
         kecepatanDimuat = true
+        kabari()
         lingkup.launch { setelan.aturKecepatanBaca(kali) }
         if (jalan) {
             tugas?.cancel()
@@ -192,6 +235,10 @@ class BacaKeras(
 
     /** Kecepatan berikutnya untuk tombol kecepatan (berputar). */
     fun kecepatanBerikutnya(): Float = KECEPATAN.firstOrNull { it > kecepatan + 0.01f } ?: KECEPATAN.first()
+
+    private fun kabari() {
+        pengamat?.invoke()
+    }
 
     private fun geser(arah: Int) {
         val lanjut = jalan

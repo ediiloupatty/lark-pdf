@@ -26,6 +26,7 @@ class Setelan(private val context: Context) {
     private val kunciUkuranBaca = intPreferencesKey("ukuran_baca")
     private val kunciKecepatan = floatPreferencesKey("kecepatan_baca")
     private val kunciBahasaTerjemah = stringPreferencesKey("bahasa_terjemah")
+    private val kunciOcrPindai = booleanPreferencesKey("ocr_pindai")
 
     val tema: Flow<Tema> = context.penyimpanan.data.map { p ->
         p[kunciTema]?.let { nama -> Tema.entries.firstOrNull { it.name == nama } } ?: Tema.GELAP
@@ -50,6 +51,13 @@ class Setelan(private val context: Context) {
 
     /** Bahasa tujuan terjemahan (kode ML Kit); null = bahasa app. */
     val bahasaTerjemah: Flow<String?> = context.penyimpanan.data.map { it[kunciBahasaTerjemah] }
+
+    /** Hasil pindai langsung dikenali teksnya (OCR) sebelum dibuka. Bawaan aktif. */
+    val ocrPindai: Flow<Boolean> = context.penyimpanan.data.map { it[kunciOcrPindai] ?: true }
+
+    suspend fun aturOcrPindai(aktif: Boolean) {
+        context.penyimpanan.edit { it[kunciOcrPindai] = aktif }
+    }
 
     suspend fun aturUkuranBaca(sp: Int) {
         context.penyimpanan.edit { it[kunciUkuranBaca] = sp.coerceIn(UKURAN_BACA_MIN, UKURAN_BACA_MAKS) }

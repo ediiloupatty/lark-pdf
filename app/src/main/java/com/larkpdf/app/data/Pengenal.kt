@@ -14,6 +14,7 @@ import com.larkpdf.engine.Kotak
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
@@ -35,12 +36,13 @@ sealed interface TahapOcr {
  */
 class Pengenal(private val context: Context, private val penyusun: Penyusun) {
 
-    suspend fun kenali(uri: String, nama: String, tahap: (TahapOcr) -> Unit): HasilOcr {
+    /** [batasUnduhMs] = berhenti (TimeoutCancellationException) bila model belum siap selama itu. */
+    suspend fun kenali(uri: String, nama: String, batasUnduhMs: Long? = null, tahap: (TahapOcr) -> Unit): HasilOcr {
         val pengenal = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val d = penyusun.buka(uri)
         try {
             tahap(TahapOcr.Unduh)
-            pastikanModel(pengenal)
+            if (batasUnduhMs == null) pastikanModel(pengenal) else withTimeout(batasUnduhMs) { pastikanModel(pengenal) }
             var dikenali = 0
             var berteks = 0
             for (h in 0 until d.jumlahHalaman) {

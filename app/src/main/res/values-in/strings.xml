@@ -239,4 +239,6 @@
     <string name="menerjemahkan">Menerjemahkan…</string>
     <string name="gagal_terjemah">Gagal menerjemahkan. Periksa koneksi.</string>
     <string name="bahasa_tak_dikenali">Bahasa tak dikenali</string>
+    <string name="ocr_setelah_pindai">Kenali teks setelah pindai</string>
+    <string name="lewati">Lewati</string>
 </resources>
