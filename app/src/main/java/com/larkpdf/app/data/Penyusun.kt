@@ -8,10 +8,10 @@ import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import com.larkpdf.engine.Dokumen
-import com.larkpdf.engine.Galat
-import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.HalamanSusun
 import com.larkpdf.engine.LarkEngine
+import com.larkpdf.engine.bacaBerkas
+import com.larkpdf.engine.bukaBerkas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -115,13 +115,13 @@ class Penyusun(private val context: Context, private val engine: LarkEngine, pri
     /** Deskriptor berkas biasa untuk qpdf; penyedia yang memberi pipa disalin dulu ke cache. */
     private suspend fun <T> denganBerkas(uri: String, blok: suspend (ParcelFileDescriptor) -> T): T = withContext(Dispatchers.IO) {
         val u = Uri.parse(uri)
-        val berkas = context.contentResolver.openFileDescriptor(u, "r") ?: throw GalatMesin(Galat.BERKAS)
+        val berkas = context.contentResolver.bukaBerkas(u)
         berkas.use {
             if (runCatching { OsConstants.S_ISREG(Os.fstat(it.fileDescriptor).st_mode) }.getOrDefault(false)) return@withContext blok(it)
         }
         val salinan = File(File(context.cacheDir, "masuk").apply { mkdirs() }, UUID.randomUUID().toString())
         try {
-            val masuk = context.contentResolver.openInputStream(u) ?: throw GalatMesin(Galat.BERKAS)
+            val masuk = context.contentResolver.bacaBerkas(u)
             masuk.use { input -> salinan.outputStream().use { input.copyTo(it) } }
             ParcelFileDescriptor.open(salinan, ParcelFileDescriptor.MODE_READ_ONLY).use { blok(it) }
         } finally {

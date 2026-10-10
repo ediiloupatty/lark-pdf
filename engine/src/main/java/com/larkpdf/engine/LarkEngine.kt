@@ -44,8 +44,7 @@ class LarkEngine(
         val m = sambung()
         val bitaSandi = sandi?.encodeToByteArray()
         try {
-            val pfd = app.contentResolver.openFileDescriptor(uri, "r")
-                ?: throw GalatMesin(Galat.BERKAS)
+            val pfd = app.contentResolver.bukaBerkas(uri)
             var hasil = pfd.use { panggil { m.buka(it, bitaSandi) } }
             if (hasil <= 0 && Galat.dari(hasil) in GALAT_COBA_SALINAN) {
                 // Penyedia memberi pipa, atau deskriptornya tak terbaca dari proses
@@ -69,7 +68,7 @@ class LarkEngine(
         val folder = File(app.cacheDir, "masuk").apply { mkdirs() }
         val salinan = File(folder, UUID.randomUUID().toString())
         try {
-            val masuk = app.contentResolver.openInputStream(uri) ?: throw GalatMesin(Galat.BERKAS)
+            val masuk = app.contentResolver.bacaBerkas(uri)
             masuk.use { input -> salinan.outputStream().use { input.copyTo(it) } }
             return ParcelFileDescriptor.open(salinan, ParcelFileDescriptor.MODE_READ_ONLY).use {
                 panggil { m.buka(it, sandi) }

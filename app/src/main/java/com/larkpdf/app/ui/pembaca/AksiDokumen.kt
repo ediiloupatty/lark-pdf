@@ -31,7 +31,8 @@ object AksiDokumen {
                 mkdirs()
             }
             val berkas = File(folder, namaAman(nama) + ".pdf")
-            context.contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
+            // Izin dari app asal bisa sudah habis: batal diam-diam, bukan menjatuhkan app.
+            runCatching { context.contentResolver.openInputStream(Uri.parse(uri)) }.getOrNull()?.use { input ->
                 berkas.outputStream().use { input.copyTo(it) }
             } ?: return@withContext null
             berkas

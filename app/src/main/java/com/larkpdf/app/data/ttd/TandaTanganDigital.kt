@@ -5,11 +5,10 @@ import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.larkpdf.app.data.Keluaran
-import com.larkpdf.engine.Galat
-import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.Kotak
 import com.larkpdf.engine.LarkEngine
 import com.larkpdf.engine.TtdPdf
+import com.larkpdf.engine.bukaBerkas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -123,9 +122,8 @@ class TandaTanganDigital(private val context: Context, private val engine: LarkE
     }
 
     // Pabrik PFD: pemanggil menutupnya dengan use {}.
-    @SuppressLint("Recycle")
     private suspend fun bukaSumber(uri: String): ParcelFileDescriptor = withContext(Dispatchers.IO) {
-        context.contentResolver.openFileDescriptor(Uri.parse(uri), "r") ?: throw GalatMesin(Galat.BERKAS)
+        context.contentResolver.bukaBerkas(Uri.parse(uri))
     }
 
     private suspend fun buka(berkas: File): ParcelFileDescriptor = withContext(Dispatchers.IO) {
