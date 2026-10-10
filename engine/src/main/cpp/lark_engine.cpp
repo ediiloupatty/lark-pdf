@@ -28,6 +28,7 @@
 #include "fpdf_formfill.h"
 #include "fpdf_ppo.h"
 #include "fpdf_save.h"
+#include "fpdf_signature.h"
 #include "fpdf_text.h"
 #include "fpdfview.h"
 #include "lark_redaksi.h"
@@ -212,6 +213,28 @@ jobjectArray keArray(JNIEnv* env, const std::vector<std::string>& baris) {
         env->DeleteLocalRef(j);
     }
     return hasil;
+}
+
+// UTF-16LE (dengan NUL) → UTF-8 untuk NewStringUTF; di luar BMP diganti '?'.
+std::string utf8Dari16(const std::vector<unsigned short>& buf, unsigned long bita) {
+    std::string s;
+    const size_t n = bita >= 2 ? bita / 2 - 1 : 0;
+    for (size_t i = 0; i < n && i < buf.size(); ++i) {
+        unsigned int c = buf[i];
+        if (c == 0) break;
+        if (c >= 0xD800 && c <= 0xDFFF) c = '?';
+        if (c < 0x80) {
+            s += static_cast<char>(c);
+        } else if (c < 0x800) {
+            s += static_cast<char>(0xC0 | (c >> 6));
+            s += static_cast<char>(0x80 | (c & 0x3F));
+        } else {
+            s += static_cast<char>(0xE0 | (c >> 12));
+            s += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+            s += static_cast<char>(0x80 | (c & 0x3F));
+        }
+    }
+    return s;
 }
 
 std::string rupa(float v) {
@@ -1256,6 +1279,53 @@ Java_com_larkpdf_engine_NativeMesin_simpanBersih(JNIEnv*, jclass, jlong pegangan
     Dokumen* d = dari(pegangan);
     if (d->form != nullptr) FORM_ForceToKillFocus(d->form);
     return simpanKe(d->doc, fd, FPDF_REMOVE_SECURITY) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Tanda tangan digital di dokumen: "rentang|subfilter|waktu|docmdp|alasan" per tanda tangan;
+// rentang = ByteRange dipisah koma. Pemeriksaan kriptografi dilakukan app.
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_daftarTtd(JNIEnv* env, jclass, jlong pegangan) {
+    Dokumen* d = dari(pegangan);
+    std::vector<std::string> baris;
+    const int n = FPDF_GetSignatureCount(d->doc);
+    for (int i = 0; i < n && i < 256; ++i) {
+        FPDF_SIGNATURE s = FPDF_GetSignatureObject(d->doc, i);
+        if (s == nullptr) continue;
+        std::string b;
+        const unsigned long jumlah = FPDFSignatureObj_GetByteRange(s, nullptr, 0);
+        if (jumlah > 0 && jumlah <= 64) {
+            std::vector<int> r(jumlah);
+            FPDFSignatureObj_GetByteRange(s, r.data(), jumlah);
+            for (unsigned long k = 0; k < jumlah; ++k) b += (k > 0 ? "," : "") + std::to_string(r[k]);
+        }
+        b += "|";
+        const unsigned long panjangSub = FPDFSignatureObj_GetSubFilter(s, nullptr, 0);
+        if (panjangSub > 1 && panjangSub < 256) {
+            std::string sub(panjangSub, '\0');
+            FPDFSignatureObj_GetSubFilter(s, sub.data(), panjangSub);
+            b += sub.c_str();
+        }
+        b += "|";
+        const unsigned long panjangWaktu = FPDFSignatureObj_GetTime(s, nullptr, 0);
+        if (panjangWaktu > 1 && panjangWaktu < 128) {
+            std::string w(panjangWaktu, '\0');
+            FPDFSignatureObj_GetTime(s, w.data(), panjangWaktu);
+            b += w.c_str();
+        }
+        b += "|" + std::to_string(FPDFSignatureObj_GetDocMDPPermission(s)) + "|";
+        const unsigned long bitaAlasan = FPDFSignatureObj_GetReason(s, nullptr, 0);
+        if (bitaAlasan > 2 && bitaAlasan < 4096) {
+            std::vector<unsigned short> a(bitaAlasan / 2 + 1, 0);
+            FPDFSignatureObj_GetReason(s, a.data(), bitaAlasan);
+            std::string alasan = utf8Dari16(a, bitaAlasan);
+            for (char& c : alasan) {
+                if (c == '\n' || c == '\r') c = ' ';
+            }
+            b += alasan;
+        }
+        baris.push_back(b);
+    }
+    return keArray(env, baris);
 }
 
 // Tulis dokumen (beserta perubahannya) ke fd. inkremental: berkas asli + bagian

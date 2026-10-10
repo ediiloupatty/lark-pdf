@@ -292,6 +292,11 @@ abstract class MesinService : Service() {
             }
         }
 
+        override fun daftarTtd(dok: Long): Array<String> = synchronized(kunci) {
+            val p = pegangan(dok) ?: return emptyArray()
+            NativeMesin.daftarTtd(p)
+        }
+
         override fun siapkanTtd(
             masuk: ParcelFileDescriptor,
             keluar: ParcelFileDescriptor,

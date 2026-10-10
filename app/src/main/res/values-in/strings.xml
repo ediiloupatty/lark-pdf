@@ -273,4 +273,17 @@
     <string name="ttd_berpassword">Hapus password dulu (Alat › Hapus password)</string>
     <string name="ttd_kunci_ditolak">Akses ke sertifikat itu ditolak</string>
     <string name="nama_ditandatangani">%1$s (ditandatangani)</string>
+
+    <!-- Periksa tanda tangan -->
+    <string name="ttd_status_utuh">Utuh sejak ditandatangani</string>
+    <string name="ttd_status_ada_perubahan">Sah untuk versi yang ditandatangani; ada perubahan sesudahnya</string>
+    <string name="ttd_status_rusak">Diubah setelah ditandatangani — tanda tangan tak sah</string>
+    <string name="ttd_status_tak_didukung">Format tanda tangan tak didukung</string>
+    <string name="ttd_penerbit_dikenal">Penerbit: %1$s · tepercaya</string>
+    <string name="ttd_penerbit_tak_dikenal">Penerbit: %1$s · identitas tak terverifikasi</string>
+    <string name="ttd_buatan_sendiri">Sertifikat buatan sendiri · identitas tak terverifikasi</string>
+    <string name="ttd_ditandatangani_pada">Ditandatangani %1$s</string>
+    <string name="ttd_alasan">Alasan: %1$s</string>
+    <string name="ttd_sertifikat_tak_berlaku">Sertifikat tak berlaku saat menandatangani</string>
+    <string name="ttd_tanpa_nama">Penanda tangan tak dikenal</string>
 </resources>

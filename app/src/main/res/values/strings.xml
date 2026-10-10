@@ -284,4 +284,17 @@
     <string name="ttd_berpassword">Remove the password first (Tools › Remove password)</string>
     <string name="ttd_kunci_ditolak">No access to that certificate</string>
     <string name="nama_ditandatangani">%1$s (signed)</string>
+
+    <!-- Periksa tanda tangan -->
+    <string name="ttd_status_utuh">Unchanged since signing</string>
+    <string name="ttd_status_ada_perubahan">Valid for the signed version; changed afterwards</string>
+    <string name="ttd_status_rusak">Changed after signing — signature invalid</string>
+    <string name="ttd_status_tak_didukung">Signature format not supported</string>
+    <string name="ttd_penerbit_dikenal">Issuer: %1$s · trusted</string>
+    <string name="ttd_penerbit_tak_dikenal">Issuer: %1$s · identity not verified</string>
+    <string name="ttd_buatan_sendiri">Self-signed certificate · identity not verified</string>
+    <string name="ttd_ditandatangani_pada">Signed %1$s</string>
+    <string name="ttd_alasan">Reason: %1$s</string>
+    <string name="ttd_sertifikat_tak_berlaku">Certificate wasn’t valid at signing time</string>
+    <string name="ttd_tanpa_nama">Unknown signer</string>
 </resources>

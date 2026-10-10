@@ -123,6 +123,9 @@ internal object NativeMesin {
     /** qpdf: rapikan hasil redaksi + tulis ulang penuh. 0 = berhasil. */
     @JvmStatic external fun rapikanRedaksi(fdMasuk: Int, fdKeluar: Int): Int
 
+    /** Tanda tangan digital: "rentang|subfilter|waktu|docmdp|alasan" per tanda tangan. */
+    @JvmStatic external fun daftarTtd(pegangan: Long): Array<String>
+
     /** Siapkan tanda tangan digital. [galat, awalIsi, akhirIsi]. */
     @JvmStatic external fun siapkanTtd(
         fdMasuk: Int,

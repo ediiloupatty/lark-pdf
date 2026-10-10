@@ -345,6 +345,9 @@ class Dokumen internal constructor(
         if (!engine.pakai { it.simpan(id, keluar, inkremental) }) throw GalatMesin(Galat.SIMPAN)
     }
 
+    /** Tanda tangan digital di dokumen (belum diperiksa; pemeriksaan di app). */
+    suspend fun daftarTtd(): List<TtdPdf> = engine.pakai { it.daftarTtd(id) }.orEmpty().mapNotNull { it?.let(TtdPdf::urai) }
+
     /** Redaksi [kotak] (pecahan) di [halaman]; [rata] = paksa diratakan jadi gambar. Null = gagal. */
     suspend fun redaksi(halaman: Int, kotak: List<Kotak>, rata: Boolean = false): HasilRedaksi? =
         engine.pakai { it.redaksi(id, halaman, Anotasi.rataKotak(kotak), rata) }?.let(HasilRedaksi::dari)

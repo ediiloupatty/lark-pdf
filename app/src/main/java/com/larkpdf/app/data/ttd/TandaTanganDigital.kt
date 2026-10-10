@@ -9,10 +9,18 @@ import com.larkpdf.engine.Galat
 import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.Kotak
 import com.larkpdf.engine.LarkEngine
+import com.larkpdf.engine.TtdPdf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.security.KeyStore
+import java.security.cert.CertPathValidator
+import java.security.cert.CertificateFactory
+import java.security.cert.PKIXParameters
+import java.security.cert.X509Certificate
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -79,6 +87,39 @@ class TandaTanganDigital(private val context: Context, private val engine: LarkE
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { sementara.delete() }
         }
+    }
+
+    /**
+     * Periksa tanda tangan [daftar] (dari mesin) pada berkas [uri]. Kepercayaan penerbit:
+     * rantai sampai CA tepercaya perangkat (sistem + yang dipasang pengguna), tanpa cek pencabutan.
+     */
+    suspend fun periksa(uri: String, daftar: List<TtdPdf>): List<HasilTtd> = withContext(Dispatchers.IO) {
+        if (daftar.isEmpty()) return@withContext emptyList()
+        bukaSumber(uri).use { pfd ->
+            FileInputStream(pfd.fileDescriptor).channel.use { kanal ->
+                val berkas = BerkasAcak(kanal.size()) { pos, buf, mulai, n -> kanal.read(ByteBuffer.wrap(buf, mulai, n), pos) }
+                daftar.map { PemeriksaTtd.periksa(it, berkas, ::percaya) }
+            }
+        }
+    }
+
+    private fun percaya(semua: List<X509Certificate>, penanda: X509Certificate, saat: Date): Boolean {
+        val ca = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
+        // Jalur: penanda → perantara (urut penerbit), tanpa akar yang menandatangani dirinya sendiri.
+        val jalur = mutableListOf(penanda)
+        while (jalur.size < 10) {
+            val kini = jalur.last()
+            val induk = semua.firstOrNull { c ->
+                c !in jalur && c.subjectX500Principal == kini.issuerX500Principal && c.subjectX500Principal != c.issuerX500Principal
+            } ?: break
+            jalur += induk
+        }
+        val param = PKIXParameters(ca).apply {
+            isRevocationEnabled = false
+            date = saat
+        }
+        CertPathValidator.getInstance("PKIX").validate(CertificateFactory.getInstance("X.509").generateCertPath(jalur), param)
+        return true
     }
 
     // Pabrik PFD: pemanggil menutupnya dengan use {}.

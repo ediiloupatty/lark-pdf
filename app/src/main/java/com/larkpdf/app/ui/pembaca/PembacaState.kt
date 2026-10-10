@@ -18,6 +18,7 @@ import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.InfoBerkas
 import com.larkpdf.app.data.Keluaran
 import com.larkpdf.app.data.Penanda
+import com.larkpdf.app.data.ttd.HasilTtd
 import com.larkpdf.engine.ButirIsi
 import com.larkpdf.engine.Catatan
 import com.larkpdf.engine.Dokumen
@@ -423,6 +424,13 @@ class PembacaState(
         if (keluar == null) return@withContext false
         keluar.use { out -> hasil.inputStream().use { it.copyTo(out) } }
         true
+    }
+
+    /** Tanda tangan digital di dokumen ini, sudah diperiksa; kosong bila tak ada. */
+    suspend fun periksaTtd(): List<HasilTtd> {
+        val d = dokumen ?: return emptyList()
+        val daftar = runCatching { d.daftarTtd() }.getOrDefault(emptyList())
+        return if (daftar.isEmpty()) emptyList() else wadah.ttdDigital.periksa(uri, daftar)
     }
 
     /** Redaksi [area] dari berkas [sumber] (berkas ini atau salinan tersimpannya) ke PDF baru [nama]. */

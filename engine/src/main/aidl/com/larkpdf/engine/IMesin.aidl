@@ -108,6 +108,9 @@ interface IMesin {
     // qpdf: rapikan hasil redaksi lalu tulis ulang penuh. 0 = berhasil.
     int rapikanRedaksi(in ParcelFileDescriptor masuk, in ParcelFileDescriptor keluar);
 
+    // Tanda tangan digital di dokumen (lihat TtdPdf.kt).
+    String[] daftarTtd(long dok);
+
     // qpdf: salinan masuk + pembaruan inkremental tanda tangan digital dengan tempat CMS kosong.
     // kotak = pecahan [x0, y0, x1, y1]; nama/waktu/tampilan UTF-8. [galat, awalIsi, akhirIsi].
     long[] siapkanTtd(in ParcelFileDescriptor masuk, in ParcelFileDescriptor keluar, int halaman, in float[] kotak,

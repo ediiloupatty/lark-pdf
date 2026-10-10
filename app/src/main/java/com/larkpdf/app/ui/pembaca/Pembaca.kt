@@ -102,6 +102,7 @@ import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.TandaTangan
 import com.larkpdf.app.data.WarnaHalaman
+import com.larkpdf.app.data.ttd.HasilTtd
 import com.larkpdf.app.data.ttd.InfoIdentitas
 import com.larkpdf.app.ui.BarisIkon
 import com.larkpdf.app.ui.alat.LapisanSibuk
@@ -246,6 +247,13 @@ fun Pembaca(
     var modeBaca by remember { mutableStateOf(false) }
     var teksTerjemah by remember { mutableStateOf<String?>(null) }
     val tujuanTersimpan by wadah.setelan.bahasaTerjemah.collectAsState(null)
+    // Tanda tangan digital di PDF ini: diperiksa sekali setelah dibuka (dan setelah disimpan ulang).
+    var hasilTtd by remember { mutableStateOf<List<HasilTtd>>(emptyList()) }
+    var lembarPeriksaTtd by remember { mutableStateOf(false) }
+    LaunchedEffect(st.keadaan is Keadaan.Siap, st.ukuranBita) {
+        if (st.keadaan is Keadaan.Siap) hasilTtd = runCatching { st.periksaTtd() }.getOrDefault(emptyList())
+    }
+
     LaunchedEffect(bacaKeras.galat) {
         val g = bacaKeras.galat ?: return@LaunchedEffect
         Toast.makeText(context, if (g == GalatSuara.TAK_ADA_MESIN) R.string.suara_tak_ada else R.string.tanpa_teks_baca, Toast.LENGTH_LONG).show()
@@ -723,6 +731,8 @@ fun Pembaca(
                         onKembali = { keluar(onTutup) },
                         onPosisi = { dialogLompat = true },
                         onSimpan = if (st.berubah) ({ simpan(null) }) else null,
+                        ttd = hasilTtd,
+                        onTtd = { lembarPeriksaTtd = true },
                     )
                 }
             }
@@ -1064,6 +1074,9 @@ fun Pembaca(
             },
         )
     }
+    if (lembarPeriksaTtd && hasilTtd.isNotEmpty()) {
+        LembarPeriksaTtd(hasilTtd, onTutup = { lembarPeriksaTtd = false })
+    }
     if (lembarIdentitas) {
         LembarIdentitas(
             wadah,
@@ -1215,7 +1228,15 @@ private fun ChipKembali(halaman: Int, onClick: () -> Unit, onTutup: () -> Unit) 
 }
 
 @Composable
-private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onPosisi: (() -> Unit)? = null, onSimpan: (() -> Unit)? = null) {
+private fun Kepala(
+    nama: String,
+    posisi: String?,
+    onKembali: () -> Unit,
+    onPosisi: (() -> Unit)? = null,
+    onSimpan: (() -> Unit)? = null,
+    ttd: List<HasilTtd> = emptyList(),
+    onTtd: () -> Unit = {},
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1229,6 +1250,11 @@ private fun Kepala(nama: String, posisi: String?, onKembali: () -> Unit, onPosis
             Icon(Ikon.kembali, contentDescription = stringResource(R.string.kembali), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
         }
         Text(nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (ttd.isNotEmpty()) {
+            IconButton(onClick = onTtd) {
+                Icon(Ikon.perisai, contentDescription = stringResource(R.string.alat_ttd_digital), tint = warnaSemuaTtd(ttd), modifier = Modifier.size(20.dp))
+            }
+        }
         if (posisi != null) {
             Text(
                 posisi,
