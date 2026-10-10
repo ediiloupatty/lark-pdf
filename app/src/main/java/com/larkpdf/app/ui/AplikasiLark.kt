@@ -29,9 +29,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.R
@@ -280,7 +284,26 @@ private fun LayarUtama(
             }
         }
     }
-    Box(Modifier.fillMaxSize()) {
+    // Gulir daftar ke bawah = bilah navigasi menyusut; ke atas (atau pindah layar) = penuh lagi.
+    // Hanya gulir yang benar-benar terjadi yang dihitung: daftar pendek tak mengubahnya.
+    var navKecil by remember { mutableStateOf(false) }
+    LaunchedEffect(sub, tab) { navKecil = false }
+    val ambang = with(LocalDensity.current) { 24.dp.toPx() }
+    val gulirNav = remember(ambang) {
+        object : NestedScrollConnection {
+            var jumlah = 0f
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (consumed.y == 0f) return Offset.Zero
+                if (jumlah * consumed.y < 0) jumlah = 0f
+                jumlah += consumed.y
+                if (jumlah < -ambang) navKecil = true
+                if (jumlah > ambang) navKecil = false
+                return Offset.Zero
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize().nestedScroll(gulirNav)) {
         Crossfade(targetState = sub to tab, animationSpec = tween(180), label = "tab") { (s, t) ->
             when (s) {
                 Sub.FAVORIT -> Favorit(wadah, ruangBawah, onBuka, onKembali = { onSub(null) })
@@ -347,6 +370,7 @@ private fun LayarUtama(
             aktif = tab,
             onPilih = onTab,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 22.dp),
+            kecil = navKecil,
         )
         if (membuatGambar) LapisanSibuk()
     }
