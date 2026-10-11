@@ -27,7 +27,12 @@
         "nav": {
           "privacy": "Privasi",
           "terms": "Ketentuan",
-          "help": "Bantuan"
+          "help": "Bantuan",
+          "home": "Beranda",
+          "features": "Fitur",
+          "tech": "Teknologi",
+          "about": "Tentang",
+          "donate": "Donasi"
         },
         "updatedLabel": "Berlaku sejak",
         "dateFormat": "9 Oktober 2026",
@@ -41,10 +46,19 @@
           "desc": "Pembaca dan editor PDF Android yang 100% gratis: tanpa iklan, tanpa akun, tanpa langganan.",
           "eyebrow": "Pembaca PDF untuk Android",
           "lead": "Buka PDF dari WhatsApp, email, atau Drive dalam sekejap. Semua fitur gratis, tanpa iklan, tanpa akun.",
+          "heroLead": "Pembaca dan editor PDF lengkap untuk Android, cepat, aman, dan ringan.",
+          "badgeText": "100% Gratis • Tanpa Iklan",
           "soon": "Segera di Google Play",
+          "playBtn": "Download di Play Store",
           "playAlt": "Temukan di Google Play",
           "privacyLink": "Kebijakan privasi",
+          "learnMore": "Pelajari lebih lanjut",
+          "learnMoreBtn": "Pelajari Lebih Lanjut",
           "iconAlt": "Ikon Lark PDF Reader: halaman dengan petir",
+          "navRead": "Baca",
+          "navEdit": "Sunting",
+          "navTools": "Alat",
+          "navMore": "Lainnya",
           "whyLabel": "Kenapa",
           "why": [
             {
@@ -60,6 +74,48 @@
               "v": "Semua fitur terbuka. Tanpa iklan, tanpa langganan."
             }
           ],
+          "featSectionLabel": "Fitur Utama",
+          "featTitle": "Semua yang Anda Butuhkan dalam Satu Aplikasi",
+          "featDesc": "Baca, sunting, kelola, dan amankan dokumen PDF dengan mudah dan efisien.",
+          "featureIcons": [
+            { "emoji": "📖", "label": "Baca" },
+            { "emoji": "✏️", "label": "Sunting" },
+            { "emoji": "🛡️", "label": "Keamanan" },
+            { "emoji": "🔧", "label": "Alat" },
+            { "emoji": "🔍", "label": "OCR" },
+            { "emoji": "🌐", "label": "Terjemah" },
+            { "emoji": "🔊", "label": "TTS" },
+            { "emoji": "📷", "label": "Pindai" }
+          ],
+          "featureList": [
+            "Render halaman, mode baca, navigasi lengkap",
+            "Sunting teks, anotasi, dan isi formulir",
+            "Redaksi & lindungi PDF dengan enkripsi",
+            "Konversi PDF ke Word, pisah & gabung file",
+            "OCR & terjemahan on-device",
+            "Baca keras (TTS) dan pindai dokumen"
+          ],
+          "toolsTitle": "Alat PDF",
+          "toolItems": [
+            { "emoji": "✂️", "label": "Pisah PDF" },
+            { "emoji": "📄", "label": "Ubah ke Word" },
+            { "emoji": "📑", "label": "Atur Halaman" },
+            { "emoji": "🔒", "label": "Lindungi PDF" }
+          ],
+          "translateTitle": "Terjemah",
+          "translateBtn": "Terjemahkan",
+          "techSectionLabel": "Arsitektur & Teknologi",
+          "techTitle": "Mesin PDF Andal dengan Teknologi Modern",
+          "techDesc": "Ditenagai oleh Lark Engine, mesin PDF native buatan sendiri yang aman, stabil, dan cepat.",
+          "archInput": "Input",
+          "archFeatures": "Fitur",
+          "archModules": "Modul",
+          "archAppDesc": "Aplikasi Android",
+          "archEngineDesc": "Lark Engine",
+          "archIsolated": "Proses Terisolasi",
+          "archDeps": "Dependensi",
+          "archDonation": "Donasi",
+          "footerDesc": "Proyek open-source dari Larkon Technologies, untuk produktivitas yang lebih baik.",
           "featLabel": "Fitur",
           "feats": [
             "Buka dari WhatsApp, Gmail, Drive, dan Files",
@@ -239,7 +295,12 @@
         "nav": {
           "privacy": "Privacy",
           "terms": "Terms",
-          "help": "Help"
+          "help": "Help",
+          "home": "Home",
+          "features": "Features",
+          "tech": "Technology",
+          "about": "About",
+          "donate": "Donate"
         },
         "updatedLabel": "Effective",
         "dateFormat": "October 9, 2026",
@@ -253,10 +314,19 @@
           "desc": "A 100% free PDF reader and editor for Android: no ads, no account, no subscription.",
           "eyebrow": "PDF reader for Android",
           "lead": "Open PDFs from WhatsApp, email, or Drive in a blink. Every feature free, no ads, no account.",
+          "heroLead": "A complete PDF reader and editor for Android, fast, secure, and lightweight.",
+          "badgeText": "100% Free • No Ads",
           "soon": "Coming soon to Google Play",
+          "playBtn": "Download on Play Store",
           "playAlt": "Get it on Google Play",
           "privacyLink": "Privacy policy",
+          "learnMore": "Learn more",
+          "learnMoreBtn": "Learn More",
           "iconAlt": "Lark PDF Reader icon: a page with a lightning bolt",
+          "navRead": "Read",
+          "navEdit": "Edit",
+          "navTools": "Tools",
+          "navMore": "More",
           "whyLabel": "Why",
           "why": [
             {
@@ -272,6 +342,48 @@
               "v": "Every feature unlocked. No ads, no subscription."
             }
           ],
+          "featSectionLabel": "Key Features",
+          "featTitle": "Everything You Need in One App",
+          "featDesc": "Read, edit, manage, and secure PDF documents easily and efficiently.",
+          "featureIcons": [
+            { "emoji": "📖", "label": "Read" },
+            { "emoji": "✏️", "label": "Edit" },
+            { "emoji": "🛡️", "label": "Security" },
+            { "emoji": "🔧", "label": "Tools" },
+            { "emoji": "🔍", "label": "OCR" },
+            { "emoji": "🌐", "label": "Translate" },
+            { "emoji": "🔊", "label": "TTS" },
+            { "emoji": "📷", "label": "Scan" }
+          ],
+          "featureList": [
+            "Page rendering, reading modes, full navigation",
+            "Text editing, annotations, and form filling",
+            "Redact & protect PDFs with encryption",
+            "Convert PDF to Word, split & merge files",
+            "OCR & on-device translation",
+            "Read aloud (TTS) and document scanning"
+          ],
+          "toolsTitle": "PDF Tools",
+          "toolItems": [
+            { "emoji": "✂️", "label": "Split PDF" },
+            { "emoji": "📄", "label": "Convert to Word" },
+            { "emoji": "📑", "label": "Organize Pages" },
+            { "emoji": "🔒", "label": "Protect PDF" }
+          ],
+          "translateTitle": "Translate",
+          "translateBtn": "Translate",
+          "techSectionLabel": "Architecture & Technology",
+          "techTitle": "Reliable PDF Engine with Modern Technology",
+          "techDesc": "Powered by Lark Engine, a custom-built native PDF engine that is secure, stable, and fast.",
+          "archInput": "Input",
+          "archFeatures": "Features",
+          "archModules": "Modules",
+          "archAppDesc": "Android App",
+          "archEngineDesc": "Lark Engine",
+          "archIsolated": "Isolated Process",
+          "archDeps": "Dependencies",
+          "archDonation": "Donations",
+          "footerDesc": "An open-source project from Larkon Technologies, for better productivity.",
           "featLabel": "Features",
           "feats": [
             "Open from WhatsApp, Gmail, Drive, and Files",
