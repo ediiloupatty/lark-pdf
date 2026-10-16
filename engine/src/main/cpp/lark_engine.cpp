@@ -32,6 +32,7 @@
 #include "fpdf_signature.h"
 #include "fpdf_text.h"
 #include "fpdfview.h"
+#include "lark_banding.h"
 #include "lark_redaksi.h"
 #include "lark_sunting.h"
 #include "lark_word.h"
@@ -1411,6 +1412,24 @@ Java_com_larkpdf_engine_NativeMesin_strukturHalaman(JNIEnv* env, jclass, jlong p
     while (n < catatan.size() && total + catatan[n].size() <= MAKS_HURUF) total += catatan[n++].size();
     jobjectArray hasil = env->NewObjectArray(static_cast<jsize>(n), env->FindClass("java/lang/String"), nullptr);
     for (size_t i = 0; i < n && hasil != nullptr; ++i) {
+        jstring j = env->NewString(reinterpret_cast<const jchar*>(catatan[i].data()), static_cast<jsize>(catatan[i].size()));
+        env->SetObjectArrayElement(hasil, static_cast<jsize>(i), j);
+        env->DeleteLocalRef(j);
+    }
+    return hasil;
+}
+
+// Bandingkan: token bergaya + gambar bersidik mulai token [mulai] (lark_banding.h); null bila
+// halaman gagal dimuat.
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_isiBanding(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint mulai) {
+    constexpr size_t MAKS_HURUF = 300000;  // ±600 KB UTF-16, di bawah batas transaksi binder 1 MB
+    Dokumen* d = dari(pegangan);
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return nullptr;
+    const std::vector<std::u16string> catatan = lark::isiBanding(d->doc, h.page, mulai, MAKS_HURUF);
+    jobjectArray hasil = env->NewObjectArray(static_cast<jsize>(catatan.size()), env->FindClass("java/lang/String"), nullptr);
+    for (size_t i = 0; i < catatan.size() && hasil != nullptr; ++i) {
         jstring j = env->NewString(reinterpret_cast<const jchar*>(catatan[i].data()), static_cast<jsize>(catatan[i].size()));
         env->SetObjectArrayElement(hasil, static_cast<jsize>(i), j);
         env->DeleteLocalRef(j);

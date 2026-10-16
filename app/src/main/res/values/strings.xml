@@ -317,4 +317,77 @@
     <string name="word_gambar">Saving image %1$d of %2$d</string>
     <string name="word_gagal">This PDF couldn\'t be converted</string>
     <string name="word_tak_ada_app">No app can open Word documents</string>
+    <!-- Bandingkan -->
+    <string name="banding_lama">Old</string>
+    <string name="banding_baru">New</string>
+    <string name="banding_pilih_pdf">Choose PDF</string>
+    <string name="banding_tukar">Swap</string>
+    <string name="banding_beda_berkas">Choose two different PDFs</string>
+    <string name="banding_membaca">Reading page %1$d of %2$d</string>
+    <string name="banding_mencocokkan">Matching…</string>
+    <plurals name="banding_n_perubahan">
+        <item quantity="one">%1$d change</item>
+        <item quantity="other">%1$d changes</item>
+    </plurals>
+    <string name="banding_tak_ada">No differences</string>
+    <string name="banding_semua">All</string>
+    <string name="banding_ditambah">Added</string>
+    <string name="banding_dihapus">Deleted</string>
+    <string name="banding_diubah">Changed</string>
+    <string name="banding_format">Formatting</string>
+    <string name="banding_gambar">Images</string>
+    <string name="banding_gambar_ditambah">Image added</string>
+    <string name="banding_gambar_dihapus">Image removed</string>
+    <string name="banding_gambar_diganti">Image replaced</string>
+    <plurals name="banding_halaman_ditambah">
+        <item quantity="one">Page %1$s added</item>
+        <item quantity="other">Pages %1$s added</item>
+    </plurals>
+    <plurals name="banding_halaman_dihapus">
+        <item quantity="one">Page %1$s deleted</item>
+        <item quantity="other">Pages %1$s deleted</item>
+    </plurals>
+    <string name="banding_hlm">p. %1$d</string>
+    <string name="banding_hlm_ke">p. %1$d → %2$d</string>
+    <string name="banding_tebal">Bold</string>
+    <string name="banding_tak_tebal">Not bold</string>
+    <string name="banding_miring">Italic</string>
+    <string name="banding_tak_miring">Not italic</string>
+    <string name="banding_ukuran">Size %1$s → %2$s pt</string>
+    <string name="banding_font">Font %1$s → %2$s</string>
+    <string name="banding_warna">Color</string>
+    <string name="banding_seluruh">Changed throughout: %1$s</string>
+    <string name="banding_aspek_font">font</string>
+    <string name="banding_aspek_ukuran">text size</string>
+    <string name="banding_aspek_tebal">bold</string>
+    <string name="banding_aspek_miring">italic</string>
+    <string name="banding_aspek_warna">color</string>
+    <plurals name="banding_tepi">
+        <item quantity="one">%1$d change in headers and footers</item>
+        <item quantity="other">%1$d changes in headers and footers</item>
+    </plurals>
+    <string name="banding_tampilkan">Show</string>
+    <string name="banding_sembunyikan">Hide</string>
+    <plurals name="banding_tanpa_teks_lama">
+        <item quantity="one">%1$d page of the old PDF has no text</item>
+        <item quantity="other">%1$d pages of the old PDF have no text</item>
+    </plurals>
+    <plurals name="banding_tanpa_teks_baru">
+        <item quantity="one">%1$d page of the new PDF has no text</item>
+        <item quantity="other">%1$d pages of the new PDF have no text</item>
+    </plurals>
+    <string name="banding_tumpuk">Overlay</string>
+    <string name="banding_berdampingan">Side by side</string>
+    <string name="banding_gulir_bersama">Scroll together</string>
+    <string name="banding_sebelumnya">Previous change</string>
+    <string name="banding_berikutnya">Next change</string>
+    <string name="banding_halaman_sebelumnya">Previous page</string>
+    <string name="banding_halaman_berikutnya">Next page</string>
+    <string name="banding_ke">%1$d of %2$d</string>
+    <string name="banding_simpan">Save marked PDF</string>
+    <string name="nama_banding">%1$s (compared)</string>
+    <string name="banding_cat_dihapus">Deleted: %1$s</string>
+    <string name="banding_cat_sebelumnya">Was: %1$s</string>
+    <string name="banding_cat_format">Formatting: %1$s</string>
+    <string name="banding_gagal">These PDFs couldn’t be compared</string>
 </resources>

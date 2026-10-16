@@ -14,6 +14,25 @@
 #include "fpdf_text.h"
 
 namespace lark {
+
+Peta::Peta(FPDF_PAGE page) {
+    lebar = FPDF_GetPageWidthF(page);
+    tinggi = FPDF_GetPageHeightF(page);
+    constexpr int S = 1000000;
+    constexpr double JAUH = 10000;
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+    FPDF_PageToDevice(page, 0, 0, S, S, 0, 0, 0, &x0, &y0);
+    FPDF_PageToDevice(page, 0, 0, S, S, 0, JAUH, 0, &x1, &y1);
+    FPDF_PageToDevice(page, 0, 0, S, S, 0, 0, JAUH, &x2, &y2);
+    const double sx = lebar / S, sy = tinggi / S;
+    e = x0 * sx;
+    f = y0 * sy;
+    a = (x1 - x0) * sx / JAUH;
+    b = (y1 - y0) * sy / JAUH;
+    c = (x2 - x0) * sx / JAUH;
+    d = (y2 - y0) * sy / JAUH;
+}
+
 namespace {
 
 constexpr int MAKS_GARIS = 4000;   // catatan garis + arsir per halaman (peta, gambar vektor rumit)
@@ -22,36 +41,6 @@ constexpr int MAKS_VEKTOR = 3000;  // catatan gambar vektor (rumus, grafik) per 
 constexpr int SISI_GAMBAR_MAKS = 2000;
 constexpr double DPI_GAMBAR_MAKS = 300;
 constexpr int KEDALAMAN_MAKS = 8;
-
-// Halaman (poin PDF) → tampilan (poin, kiri-atas, rotasi diterapkan). Dihitung sekali sebagai
-// matriks dari FPDF_PageToDevice yang hanya memberi bilangan bulat.
-struct Peta {
-    double lebar = 0, tinggi = 0;
-    double a = 1, b = 0, c = 0, d = 1, e = 0, f = 0;  // x' = a*x + c*y + e, y' = b*x + d*y + f
-
-    explicit Peta(FPDF_PAGE page) {
-        lebar = FPDF_GetPageWidthF(page);
-        tinggi = FPDF_GetPageHeightF(page);
-        constexpr int S = 1000000;
-        constexpr double JAUH = 10000;
-        int x0 = 0, y0 = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-        FPDF_PageToDevice(page, 0, 0, S, S, 0, 0, 0, &x0, &y0);
-        FPDF_PageToDevice(page, 0, 0, S, S, 0, JAUH, 0, &x1, &y1);
-        FPDF_PageToDevice(page, 0, 0, S, S, 0, 0, JAUH, &x2, &y2);
-        const double sx = lebar / S, sy = tinggi / S;
-        e = x0 * sx;
-        f = y0 * sy;
-        a = (x1 - x0) * sx / JAUH;
-        b = (y1 - y0) * sy / JAUH;
-        c = (x2 - x0) * sx / JAUH;
-        d = (y2 - y0) * sy / JAUH;
-    }
-
-    void titik(double x, double y, double& tx, double& ty) const {
-        tx = a * x + c * y + e;
-        ty = b * x + d * y + f;
-    }
-};
 
 FS_MATRIX kali(const FS_MATRIX& p, const FS_MATRIX& q) {  // p lalu q
     return {p.a * q.a + p.b * q.c, p.a * q.b + p.b * q.d, p.c * q.a + p.d * q.c,
@@ -352,6 +341,8 @@ struct Potong {
     std::u16string teks;
 };
 
+}  // namespace
+
 int tandaFont(FPDF_FONT f, const std::string& basis) {
     int t = 0;
     const int berat = FPDFFont_GetWeight(f);
@@ -371,8 +362,6 @@ std::string namaFont(FPDF_FONT f, bool keluarga) {
     if (n == 0 || n > sizeof(buf)) return "";
     return namaAman(buf);
 }
-
-}  // namespace
 
 std::vector<std::u16string> strukturHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page) {
     std::vector<std::u16string> keluar;
@@ -529,12 +518,23 @@ std::vector<std::u16string> strukturHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page) {
     return keluar;
 }
 
+std::vector<GambarTampil> gambarTampil(FPDF_PAGE page) {
+    const Peta peta(page);
+    std::vector<GambarTampil> hasil;
+    for (const Gambar& g : daftarGambar(page, peta)) hasil.push_back({g.objek, g.kotak.x0, g.kotak.y0, g.kotak.x1, g.kotak.y1});
+    return hasil;
+}
+
 bool gambarObjek(FPDF_DOCUMENT doc, FPDF_PAGE page, int indeks, int lebar, int tinggi, uint8_t* rgba) {
     if (lebar <= 0 || tinggi <= 0 || rgba == nullptr) return false;
     const Peta peta(page);
     const std::vector<Gambar> gambar = daftarGambar(page, peta);
     if (indeks < 0 || indeks >= static_cast<int>(gambar.size())) return false;
-    FPDF_PAGEOBJECT o = gambar[static_cast<size_t>(indeks)].objek;
+    return gambarObjek(doc, page, gambar[static_cast<size_t>(indeks)].objek, lebar, tinggi, rgba);
+}
+
+bool gambarObjek(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_PAGEOBJECT o, int lebar, int tinggi, uint8_t* rgba) {
+    if (lebar <= 0 || tinggi <= 0 || rgba == nullptr || o == nullptr) return false;
     // GetRenderedBitmap merender seukuran matriks gambar (dalam poin): matriks dipinjam supaya
     // keluarannya tepat lebar x tinggi piksel, tegak, lalu dikembalikan.
     FS_MATRIX asal{};

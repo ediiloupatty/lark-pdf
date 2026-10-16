@@ -19,9 +19,11 @@ import com.larkpdf.app.data.SemuaPdf
 import com.larkpdf.app.data.SimpananTtd
 import com.larkpdf.app.data.Sampul
 import com.larkpdf.app.data.Setelan
+import com.larkpdf.app.data.banding.Pembanding
 import com.larkpdf.app.data.SumberIndeks
 import com.larkpdf.engine.LarkEngine
 import com.larkpdf.engine.Mesin2Service
+import com.larkpdf.engine.Mesin3Service
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -54,6 +56,9 @@ class Wadah(private val app: Context) {
 
     /** Terjemahan & pengenal bahasa: pustakanya baru dimuat saat pertama dipakai. */
     val penerjemah by lazy { Penerjemah() }
+
+    /** Bandingkan: PDF baru dibaca proses mesin ketiga, paralel dengan yang lama di proses mesin app. */
+    val pembanding by lazy { Pembanding(app, engine, LarkEngine(app, Mesin3Service::class.java), brankas) }
 
     /** Isi semua PDF untuk layar Cari, diambil lewat proses mesin kedua. */
     val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java), brankas)

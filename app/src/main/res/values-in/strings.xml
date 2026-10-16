@@ -306,4 +306,71 @@
     <string name="word_gambar">Menyimpan gambar %1$d dari %2$d</string>
     <string name="word_gagal">PDF ini tak bisa diubah</string>
     <string name="word_tak_ada_app">Tak ada aplikasi untuk membuka dokumen Word</string>
+    <!-- Bandingkan -->
+    <string name="banding_lama">Lama</string>
+    <string name="banding_baru">Baru</string>
+    <string name="banding_pilih_pdf">Pilih PDF</string>
+    <string name="banding_tukar">Tukar</string>
+    <string name="banding_beda_berkas">Pilih dua PDF yang berbeda</string>
+    <string name="banding_membaca">Membaca halaman %1$d dari %2$d</string>
+    <string name="banding_mencocokkan">Mencocokkan…</string>
+    <plurals name="banding_n_perubahan">
+        <item quantity="other">%1$d perubahan</item>
+    </plurals>
+    <string name="banding_tak_ada">Tak ada perbedaan</string>
+    <string name="banding_semua">Semua</string>
+    <string name="banding_ditambah">Ditambah</string>
+    <string name="banding_dihapus">Dihapus</string>
+    <string name="banding_diubah">Diubah</string>
+    <string name="banding_format">Format</string>
+    <string name="banding_gambar">Gambar</string>
+    <string name="banding_gambar_ditambah">Gambar ditambah</string>
+    <string name="banding_gambar_dihapus">Gambar dihapus</string>
+    <string name="banding_gambar_diganti">Gambar diganti</string>
+    <plurals name="banding_halaman_ditambah">
+        <item quantity="other">Halaman %1$s ditambah</item>
+    </plurals>
+    <plurals name="banding_halaman_dihapus">
+        <item quantity="other">Halaman %1$s dihapus</item>
+    </plurals>
+    <string name="banding_hlm">hlm %1$d</string>
+    <string name="banding_hlm_ke">hlm %1$d → %2$d</string>
+    <string name="banding_tebal">Tebal</string>
+    <string name="banding_tak_tebal">Tak tebal</string>
+    <string name="banding_miring">Miring</string>
+    <string name="banding_tak_miring">Tak miring</string>
+    <string name="banding_ukuran">Ukuran %1$s → %2$s pt</string>
+    <string name="banding_font">Font %1$s → %2$s</string>
+    <string name="banding_warna">Warna</string>
+    <string name="banding_seluruh">Berubah di seluruh dokumen: %1$s</string>
+    <string name="banding_aspek_font">font</string>
+    <string name="banding_aspek_ukuran">ukuran teks</string>
+    <string name="banding_aspek_tebal">tebal</string>
+    <string name="banding_aspek_miring">miring</string>
+    <string name="banding_aspek_warna">warna</string>
+    <plurals name="banding_tepi">
+        <item quantity="other">%1$d perubahan di kepala/kaki halaman</item>
+    </plurals>
+    <string name="banding_tampilkan">Tampilkan</string>
+    <string name="banding_sembunyikan">Sembunyikan</string>
+    <plurals name="banding_tanpa_teks_lama">
+        <item quantity="other">%1$d halaman PDF lama tanpa teks</item>
+    </plurals>
+    <plurals name="banding_tanpa_teks_baru">
+        <item quantity="other">%1$d halaman PDF baru tanpa teks</item>
+    </plurals>
+    <string name="banding_tumpuk">Tumpuk</string>
+    <string name="banding_berdampingan">Berdampingan</string>
+    <string name="banding_gulir_bersama">Gulir bersama</string>
+    <string name="banding_sebelumnya">Perubahan sebelumnya</string>
+    <string name="banding_berikutnya">Perubahan berikutnya</string>
+    <string name="banding_halaman_sebelumnya">Halaman sebelumnya</string>
+    <string name="banding_halaman_berikutnya">Halaman berikutnya</string>
+    <string name="banding_ke">%1$d dari %2$d</string>
+    <string name="banding_simpan">Simpan PDF bertanda</string>
+    <string name="nama_banding">%1$s (dibandingkan)</string>
+    <string name="banding_cat_dihapus">Dihapus: %1$s</string>
+    <string name="banding_cat_sebelumnya">Sebelumnya: %1$s</string>
+    <string name="banding_cat_format">Format: %1$s</string>
+    <string name="banding_gagal">PDF ini tak bisa dibandingkan</string>
 </resources>

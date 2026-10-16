@@ -117,6 +117,10 @@ interface IMesin {
     // Gambar objek [indeks] dari strukturHalaman ke kanvas RGBA lebar x tinggi.
     boolean gambarObjek(long dok, int halaman, int indeks, in SharedMemory kanvas, int lebar, int tinggi);
 
+    // Bandingkan: token bergaya + gambar bersidik mulai token [mulai] (lihat Banding.kt / lark_banding.h).
+    // null bila halaman gagal dimuat; catatan "M|berikut" = panggil lagi mulai berikut.
+    String[] isiBanding(long dok, int halaman, int mulai);
+
     // Sunting teks (lihat Sunting.kt). Potongan di titik (pecahan): "galat|x0,y0,x1,y1|i1,i2,...|gambar|teks".
     String potonganTeks(long dok, int halaman, float fx, float fy);
 

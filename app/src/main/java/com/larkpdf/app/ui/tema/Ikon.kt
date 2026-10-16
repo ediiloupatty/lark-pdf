@@ -74,6 +74,10 @@ object Ikon {
         "M10.6 11V9.9a1.4 1.4 0 0 1 2.8 0V11",
     )
     val bandingkan = garis("bandingkan", kotak(3f, 4f, 8f, 16f, 1.5f), kotak(13f, 4f, 8f, 16f, 1.5f), "M5.5 9h3M15.5 9h3M15.5 13h3")
+    val tukar = garis("tukar", "M8 19V5M4.5 8.5L8 5l3.5 3.5", "M16 5v14M12.5 15.5L16 19l3.5-3.5", tebal = 2f)
+    val tumpuk = garis("tumpuk", kotak(3.5f, 3.5f, 12f, 12f, 2f), kotak(8.5f, 8.5f, 12f, 12f, 2f))
+    val tautan = garis("tautan", "M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1", "M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1")
+    val unduh = garis("unduh", "M12 4v11M7.5 10.5L12 15l4.5-4.5", "M5 19.5h14", tebal = 2f)
     val stabilo = garis("stabilo", "M9 15l-3 3v2h5l3-3", "M9 15l7.5-7.5a2.1 2.1 0 0 1 3 3L12 18", "M4 21h16")
     val pena = garis("pena", "M4 20l1.5-5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 18z", "M14 6.5l3 3")
     val catatan = garis("catatan", "M5 4h14a1 1 0 0 1 1 1v10l-5 5H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M15 20v-5h5", "M8 9h8M8 12.5h5")

@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +60,8 @@ import com.larkpdf.app.ui.alat.LapisanSibuk
 import com.larkpdf.app.ui.alat.Pisah
 import com.larkpdf.app.ui.alat.capWaktu
 import com.larkpdf.app.ui.alat.pesanGalat
+import com.larkpdf.app.ui.banding.Bandingkan
+import com.larkpdf.app.ui.banding.TinjauBanding
 import com.larkpdf.app.ui.beranda.Beranda
 import com.larkpdf.app.ui.beranda.Favorit
 import com.larkpdf.app.ui.beranda.FolderLayar
@@ -74,7 +79,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI, OCR, WORD }
+private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI, OCR, WORD, BANDINGKAN }
+
+/** Tinjau Bandingkan: perubahan [daftar] (indeks hasil), mulai dari posisi [ke]. */
+private data class ArgTinjau(val daftar: List<Int>, val ke: Int, val tumpuk: Boolean)
 
 /** Akar app: layar utama (tab) atau Pembaca. */
 @Composable
@@ -91,6 +99,11 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     // Masukan layar alat (Pisah/Atur halaman: satu PDF; Gabung: beberapa).
     var alatUri by rememberSaveable { mutableStateOf<String?>(null) }
     var gabungUri by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
+    // Tinjau Bandingkan tampil layar penuh (tanpa bilah navigasi), di atas layar Bandingkan.
+    var tinjau by remember { mutableStateOf<ArgTinjau?>(null) }
+    var terakhirDitinjau by remember { mutableStateOf<Int?>(null) }
+    val gulirBanding = rememberLazyListState()
+    val sesiBanding by wadah.pembanding.sesi.collectAsState()
 
     fun buka(uri: Uri, simpanIzin: Boolean, sumber: String? = null, kueri: String? = null, halaman: Int? = null, mode: ModeAwal? = null) {
         if (simpanIzin) {
@@ -169,6 +182,11 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         lingkup.launch { wadah.semuaPdf.muat() }
         buka(u, simpanIzin = false, sumber = labelLark)
     }
+    // PDF bertanda dari Bandingkan: tutup pembaca = kembali ke hasil Bandingkan.
+    val bukaHasilBanding: (Uri) -> Unit = { u ->
+        lingkup.launch { wadah.semuaPdf.muat() }
+        buka(u, simpanIzin = false, sumber = labelLark)
+    }
 
     // Tanpa transisi: PDF langsung tampil begitu diketuk (permintaan user 9 Okt).
     Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
@@ -204,7 +222,24 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                         tab = Tab.ALAT
                         sub = Sub.WORD
                     },
+                    onBandingkan = {
+                        // Dokumen yang sedang dibaca = versi baru; versi lama dipilih di layar Bandingkan.
+                        val p = wadah.pembanding
+                        if (p.lama.value == uri) p.lama.value = null
+                        p.baru.value = uri
+                        dibuka = null
+                        tab = Tab.ALAT
+                        sub = Sub.BANDINGKAN
+                    },
                 )
+            }
+        } else if (tinjau != null && sesiBanding != null) {
+            val t = tinjau!!
+            key(t) {
+                TinjauBanding(sesiBanding!!, t.daftar, t.ke, t.tumpuk, onKembali = {
+                    terakhirDitinjau = it
+                    tinjau = null
+                })
             }
         } else {
             LayarUtama(
@@ -232,6 +267,11 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 onRedaksi = { pilihRedaksi.launch(arrayOf("application/pdf")) },
                 onTtdDigital = { pilihTtd.launch(arrayOf("application/pdf")) },
                 onSuntingTeks = { pilihSunting.launch(arrayOf("application/pdf")) },
+                onTinjauBanding = { daftar, ke, tumpuk -> tinjau = ArgTinjau(daftar, ke, tumpuk) },
+                onHasilBanding = bukaHasilBanding,
+                gulirBanding = gulirBanding,
+                terakhirDitinjau = terakhirDitinjau,
+                onTerakhirDipakai = { terakhirDitinjau = null },
             )
         }
         tahapPindai?.let { LapisanKenaliPindaian(it, onLewati = { kerjaOcr?.cancel() }) }
@@ -260,6 +300,11 @@ private fun LayarUtama(
     onRedaksi: () -> Unit,
     onTtdDigital: () -> Unit,
     onSuntingTeks: () -> Unit,
+    onTinjauBanding: (List<Int>, Int, Boolean) -> Unit,
+    onHasilBanding: (Uri) -> Unit,
+    gulirBanding: LazyListState,
+    terakhirDitinjau: Int?,
+    onTerakhirDipakai: () -> Unit,
 ) {
     var folderJalur by rememberSaveable { mutableStateOf<String?>(null) }
     var folderNama by rememberSaveable { mutableStateOf("") }
@@ -330,6 +375,10 @@ private fun LayarUtama(
                 Sub.HAPUS_SANDI -> alatUri?.let { HapusSandi(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 Sub.OCR -> alatUri?.let { KenaliTeks(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 Sub.WORD -> alatUri?.let { PdfKeWord(wadah, ruangBawah, it, onKembali = { onSub(null) }) }
+                Sub.BANDINGKAN -> Bandingkan(
+                    wadah, ruangBawah, gulirBanding, terakhirDitinjau, onTerakhirDipakai,
+                    onTinjau = onTinjauBanding, onBuka = onHasilBanding, onKembali = { onSub(null) },
+                )
                 null -> when (t) {
                     Tab.BERANDA -> Beranda(
                         wadah, ruangBawah, onBuka, onBukaBerkas, onPindai,
@@ -372,6 +421,7 @@ private fun LayarUtama(
                         onRedaksi = onRedaksi,
                         onTtdDigital = onTtdDigital,
                         onSuntingTeks = onSuntingTeks,
+                        onBandingkan = { onSub(Sub.BANDINGKAN) },
                     )
                     Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })

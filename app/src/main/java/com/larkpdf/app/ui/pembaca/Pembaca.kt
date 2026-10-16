@@ -136,6 +136,7 @@ fun Pembaca(
     onAturHalaman: (() -> Unit)? = null,
     onKenaliTeks: (() -> Unit)? = null,
     onKeWord: (() -> Unit)? = null,
+    onBandingkan: (() -> Unit)? = null,
     /** Dibuka dari Alat (Redaksi / Tanda tangan digital / Edit teks): langsung dalam mode itu. */
     modeAwal: ModeAwal? = null,
     /** Anotasi tersimpan sebagai salinan (berkas asli tak bisa ditulis): buka salinannya di halaman ini. */
@@ -1056,6 +1057,12 @@ fun Pembaca(
                     keluar(aksi)
                 }
             },
+            onBandingkan = onBandingkan?.let { aksi ->
+                {
+                    menu = false
+                    keluar(aksi)
+                }
+            },
             onDuaHalaman = { duaHalaman = !duaHalaman },
             onModeBaca = {
                 menu = false
@@ -1572,6 +1579,7 @@ private fun LembarDokumen(
     onAturHalaman: (() -> Unit)?,
     onKenaliTeks: (() -> Unit)?,
     onKeWord: (() -> Unit)?,
+    onBandingkan: (() -> Unit)?,
     onRedaksi: () -> Unit,
     onSuntingTeks: () -> Unit,
     onTtdDigital: () -> Unit,
@@ -1634,6 +1642,7 @@ private fun LembarDokumen(
                 if (onAturHalaman != null) BarisIkon(Ikon.aturHalaman, stringResource(R.string.alat_atur_halaman), onClick = onAturHalaman)
                 if (onKenaliTeks != null) BarisIkon(Ikon.ocr, stringResource(R.string.alat_ocr), onClick = onKenaliTeks)
                 if (onKeWord != null) BarisIkon(Ikon.word, stringResource(R.string.alat_word), onClick = onKeWord)
+                if (onBandingkan != null) BarisIkon(Ikon.bandingkan, stringResource(R.string.alat_bandingkan), onClick = onBandingkan)
                 BarisIkon(Ikon.editTeks, stringResource(R.string.alat_edit_teks), onClick = onSuntingTeks)
                 BarisIkon(Ikon.redaksi, stringResource(R.string.alat_redaksi), onClick = onRedaksi)
                 BarisIkon(Ikon.perisai, stringResource(R.string.alat_ttd_digital), onClick = onTtdDigital)

@@ -354,6 +354,23 @@ class Dokumen internal constructor(
         return StrukturHalaman.urai(lebar, tinggi, catatan)
     }
 
+    /** Bandingkan: semua token bergaya + gambar bersidik di [halaman]; null = halaman gagal dimuat. */
+    suspend fun isiBanding(halaman: Int): IsiBanding? {
+        val token = ArrayList<TokenPdf>()
+        var gambar = emptyList<GambarSidik>()
+        var mulai = 0
+        while (true) {
+            // Halaman padat dikirim bertahap (batas transaksi binder); tiap tahap pasti maju.
+            val catatan = engine.pakai { it.isiBanding(id, halaman, mulai) } ?: return if (mulai == 0) null else IsiBanding(token, gambar)
+            val (isi, berikut) = IsiBanding.urai(catatan)
+            token += isi.token
+            if (mulai == 0) gambar = isi.gambar
+            if (berikut <= mulai) break
+            mulai = berikut
+        }
+        return IsiBanding(token, gambar)
+    }
+
     /** Piksel gambar [g] seukuran [GambarPdf.lebarPx] x [GambarPdf.tinggiPx], tegak (belum diputar); null = gagal. */
     suspend fun gambar(halaman: Int, g: GambarPdf): Bitmap? = withContext(Dispatchers.IO) {
         val kanvas = SharedMemory.create("lark-gambar", g.lebarPx * g.tinggiPx * 4)

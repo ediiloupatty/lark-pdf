@@ -24,7 +24,7 @@ add_library(jpeg STATIC IMPORTED)
 set_target_properties(jpeg PROPERTIES IMPORTED_LOCATION ${QPDF_DIR}/${ANDROID_ABI}/lib/libjpeg.a)
 
 add_library(larkengine SHARED lark_engine.cpp lark_qpdf.cpp lark_redaksi.cpp lark_rapikan.cpp lark_tandatangan.cpp lark_sunting.cpp
-        lark_word.cpp)
+        lark_word.cpp lark_banding.cpp)
 target_include_directories(larkengine PRIVATE ${PDFIUM_DIR}/include)
 # SYSTEM: peringatan dari header pihak ketiga tak ikut -Werror.
 target_include_directories(larkengine SYSTEM PRIVATE ${QPDF_DIR}/include ${QPDF_DIR}/${ANDROID_ABI}/include-jpeg)

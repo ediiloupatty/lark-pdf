@@ -27,4 +27,34 @@ std::vector<std::u16string> strukturHalaman(FPDF_DOCUMENT doc, FPDF_PAGE page);
 // transparansi ikut diterapkan. false = tak ada / gagal.
 bool gambarObjek(FPDF_DOCUMENT doc, FPDF_PAGE page, int indeks, int lebar, int tinggi, uint8_t* rgba);
 
+// ---- Dipakai bersama lark_banding.cpp ------------------------------------------------------
+
+// Halaman (poin PDF) → tampilan (poin, kiri-atas, rotasi diterapkan). Dihitung sekali sebagai
+// matriks dari FPDF_PageToDevice yang hanya memberi bilangan bulat.
+struct Peta {
+    double lebar = 0, tinggi = 0;
+    double a = 1, b = 0, c = 0, d = 1, e = 0, f = 0;  // x' = a*x + c*y + e, y' = b*x + d*y + f
+
+    explicit Peta(FPDF_PAGE page);
+
+    void titik(double x, double y, double& tx, double& ty) const {
+        tx = a * x + c * y + e;
+        ty = b * x + d * y + f;
+    }
+};
+
+// Gambar di halaman dengan kotak tampilnya (poin), urut seperti catatan G.
+struct GambarTampil {
+    FPDF_PAGEOBJECT objek;
+    double x0, y0, x1, y1;
+};
+std::vector<GambarTampil> gambarTampil(FPDF_PAGE page);
+
+// Gambar objek [o] sebagai RGBA [lebar] x [tinggi] tegak (seperti gambarObjek).
+bool gambarObjek(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_PAGEOBJECT o, int lebar, int tinggi, uint8_t* rgba);
+
+// Tanda font (1 tebal, 2 miring, 4 serif, 8 lebar tetap) dan nama ASCII aman (basis/keluarga).
+int tandaFont(FPDF_FONT f, const std::string& basis);
+std::string namaFont(FPDF_FONT f, bool keluarga);
+
 }  // namespace lark

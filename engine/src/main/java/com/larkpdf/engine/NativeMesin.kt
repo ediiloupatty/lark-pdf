@@ -129,6 +129,9 @@ internal object NativeMesin {
     /** PDF → Word: catatan struktur halaman (lark_word.h), atau null bila halaman gagal dimuat. */
     @JvmStatic external fun strukturHalaman(pegangan: Long, halaman: Int): Array<String>?
 
+    /** Bandingkan: catatan isi halaman mulai token [mulai] (lark_banding.h), atau null bila halaman gagal dimuat. */
+    @JvmStatic external fun isiBanding(pegangan: Long, halaman: Int, mulai: Int): Array<String>?
+
     /** Gambar objek ke [kanvas] RGBA [lebar] x [tinggi]. */
     @JvmStatic external fun gambarObjek(pegangan: Long, halaman: Int, indeks: Int, kanvas: ByteBuffer, lebar: Int, tinggi: Int): Boolean
 

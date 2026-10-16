@@ -302,6 +302,11 @@ abstract class MesinService : Service() {
             NativeMesin.strukturHalaman(p, halaman)
         }
 
+        override fun isiBanding(dok: Long, halaman: Int, mulai: Int): Array<String>? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            NativeMesin.isiBanding(p, halaman, mulai)
+        }
+
         override fun gambarObjek(dok: Long, halaman: Int, indeks: Int, kanvas: SharedMemory, lebar: Int, tinggi: Int): Boolean = synchronized(kunci) {
             try {
                 val p = pegangan(dok) ?: return false
