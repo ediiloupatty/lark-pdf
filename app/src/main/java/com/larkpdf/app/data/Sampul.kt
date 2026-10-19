@@ -60,6 +60,17 @@ class Sampul(context: Context, private val engine: LarkEngine, private val brank
         folder.deleteRecursively()
     }
 
-    private fun sidik(teks: String): String =
-        MessageDigest.getInstance("SHA-1").digest(teks.toByteArray()).joinToString("") { "%02x".format(it) }
+    companion object {
+        /**
+         * Sampul yang sudah ada di cache disk saja, tanpa merender: widget yang dibangunkan sistem
+         * saat UI app belum dibuka tak boleh menghidupkan proses mesin.
+         */
+        fun dariCache(context: Context, uri: String, lebarPx: Int): Bitmap? {
+            val berkas = File(File(context.cacheDir, "sampul"), sidik(uri) + "-" + lebarPx + ".jpg")
+            return if (berkas.exists()) BitmapFactory.decodeFile(berkas.path) else null
+        }
+
+        private fun sidik(teks: String): String =
+            MessageDigest.getInstance("SHA-1").digest(teks.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
 }

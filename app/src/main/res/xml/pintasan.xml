@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pintasan statis (tekan lama ikon app). Dua dokumen terakhir ditambahkan data/Pintasan.kt,
+     jadi totalnya empat. Aksi = MainActivity.AKSI_*. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_pintasan_pindai"
+        android:shortcutId="pindai"
+        android:shortcutLongLabel="@string/alat_pindai"
+        android:shortcutShortLabel="@string/pindai">
+        <intent
+            android:action="com.larkpdf.app.aksi.PINDAI"
+            android:targetClass="com.larkpdf.app.MainActivity"
+            android:targetPackage="com.larkpdf.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_pintasan_cari"
+        android:shortcutId="cari"
+        android:shortcutLongLabel="@string/cari_petunjuk"
+        android:shortcutShortLabel="@string/nav_cari">
+        <intent
+            android:action="com.larkpdf.app.aksi.CARI"
+            android:targetClass="com.larkpdf.app.MainActivity"
+            android:targetPackage="com.larkpdf.app" />
+    </shortcut>
+</shortcuts>

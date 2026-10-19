@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -16,6 +17,7 @@
 #include "fpdf_edit.h"
 #include "fpdf_ppo.h"
 #include "fpdf_text.h"
+#include "fpdf_transformpage.h"
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -371,24 +373,44 @@ struct Rencana {
     bool gambar = false;     // potongan = lapisan OCR: teks lama ditutup, teks baru ditulis tampak
 };
 
-// Tanda suntingan pada objek: (id, peran), atau (0, 0) bila tak bertanda.
-std::pair<int, int> bacaTanda(FPDF_PAGEOBJECT o) {
+bool namaTanda(FPDF_PAGEOBJECTMARK t, const char* dicari) {
+    FPDF_WCHAR nama[32] = {0};
+    unsigned long panjang = 0;
+    if (t == nullptr || !FPDFPageObjMark_GetName(t, nama, sizeof(nama), &panjang)) return false;
+    std::string s;
+    for (size_t k = 0; k < sizeof(nama) / sizeof(nama[0]) && nama[k] != 0; ++k) s.push_back(static_cast<char>(nama[k]));
+    return s == dicari;
+}
+
+// Tanda isi bernama [dicari] pada objek, atau null.
+FPDF_PAGEOBJECTMARK cariTanda(FPDF_PAGEOBJECT o, const char* dicari) {
     const int n = FPDFPageObj_CountMarks(o);
     for (int i = 0; i < n; ++i) {
         FPDF_PAGEOBJECTMARK t = FPDFPageObj_GetMark(o, static_cast<unsigned long>(i));
-        if (t == nullptr) continue;
-        FPDF_WCHAR nama[32] = {0};
-        unsigned long panjang = 0;
-        if (!FPDFPageObjMark_GetName(t, nama, sizeof(nama), &panjang)) continue;
-        std::string s;
-        for (size_t k = 0; k < sizeof(nama) / sizeof(nama[0]) && nama[k] != 0; ++k) s.push_back(static_cast<char>(nama[k]));
-        if (s != TANDA) continue;
-        int id = 0, peran = 0;
-        FPDFPageObjMark_GetParamIntValue(t, "id", &id);
-        FPDFPageObjMark_GetParamIntValue(t, "peran", &peran);
-        return {id, peran};
+        if (namaTanda(t, dicari)) return t;
     }
-    return {0, 0};
+    return nullptr;
+}
+
+// Tanda suntingan pada objek: (id, peran), atau (0, 0) bila tak bertanda.
+std::pair<int, int> bacaTanda(FPDF_PAGEOBJECT o) {
+    FPDF_PAGEOBJECTMARK t = cariTanda(o, TANDA);
+    if (t == nullptr) return {0, 0};
+    int id = 0, peran = 0;
+    FPDFPageObjMark_GetParamIntValue(t, "id", &id);
+    FPDFPageObjMark_GetParamIntValue(t, "peran", &peran);
+    return {id, peran};
+}
+
+// Huruf yang dikembalikan saat suntingan [id] diurungkan diberi tanda kedua ini (tanda
+// suntingannya sendiri tetap tanda aslinya), supaya bisa dicabut lagi saat diulang.
+constexpr char TANDA_KEMBALI[] = "LarkKembali";
+
+int idKembali(FPDF_PAGEOBJECT o) {
+    FPDF_PAGEOBJECTMARK t = cariTanda(o, TANDA_KEMBALI);
+    int id = 0;
+    if (t != nullptr) FPDFPageObjMark_GetParamIntValue(t, "id", &id);
+    return id;
 }
 
 void beriTanda(FPDF_DOCUMENT doc, FPDF_PAGEOBJECT o, std::pair<int, int> tanda) {
@@ -449,6 +471,9 @@ struct Terapan {
     int dibangun = 0;
     std::vector<KotakPdf> topeng;          // area yang memang berubah
     std::vector<Suntingan::HurufAsal> diganti;
+    // Edit gambar: gambar asli yang dicabut (GANTI/HAPUS; milik pemanggil) dan letak aslinya.
+    FPDF_PAGEOBJECT gambarAsal = nullptr;
+    FS_MATRIX mAsal{1, 0, 0, 1, 0, 0};
 };
 
 // Kata dalam potongan: huruf berurutan tanpa spasi.
@@ -1283,9 +1308,11 @@ struct HasilUji {
     int dibangun = 0;
 };
 
+// Perubahan yang diuji: diterapkan pada [page] milik [doc] menurut rencana (objek yang ditulis ulang per huruf).
+using Penerap = std::function<Terapan(FPDF_DOCUMENT doc, FPDF_PAGE page, const Rencana& r)>;
+
 // Coba [r] pada salinan halaman di dokumen sementara: dokumen asli tak disentuh.
-HasilUji uji(FPDF_DOCUMENT doc, int halaman, const std::vector<int>& potongan, const Rencana& r, const Gaya& gaya,
-             const std::vector<unsigned int>& kode, int id, Gambar& asli) {
+HasilUji uji(FPDF_DOCUMENT doc, int halaman, const Rencana& r, const Penerap& penerap, Gambar& asli) {
     HasilUji u;
     FPDF_DOCUMENT tmp = FPDF_CreateNewDocument();
     if (tmp == nullptr) {
@@ -1304,10 +1331,12 @@ HasilUji uji(FPDF_DOCUMENT doc, int halaman, const std::vector<int>& potongan, c
     }
     if (asli.w == 0) asli = render(p);
     const std::unordered_map<FPDF_PAGEOBJECT, int> peta = petaIndeks(objekHalaman(p));
-    Terapan t = terapkan(tmp, p, potongan, r, gaya, kode, id);
+    Terapan t = penerap(tmp, p, r);
     auto selesai = [&]() {
         for (FPDF_PAGEOBJECT o : t.dicabut) FPDFPageObj_Destroy(o);
         t.dicabut.clear();
+        if (t.gambarAsal != nullptr) FPDFPageObj_Destroy(t.gambarAsal);
+        t.gambarAsal = nullptr;
         if (p != nullptr) FPDF_ClosePage(p);
         p = nullptr;
     };
@@ -1323,9 +1352,9 @@ HasilUji uji(FPDF_DOCUMENT doc, int halaman, const std::vector<int>& potongan, c
         if (!peta.count(o)) buatan.insert(o);
     }
 
-    // Teks baru harus terbaca persis (font sanggup menulis semua hurufnya).
-    FPDF_TEXTPAGE tp = FPDFText_LoadPage(p);
-    for (size_t i = 0; tp != nullptr && i < t.baru.size(); ++i) {
+    // Teks baru harus terbaca persis (font sanggup menulis semua hurufnya). Objek baru edit gambar tanpa harapan.
+    FPDF_TEXTPAGE tp = t.harapan.empty() ? nullptr : FPDFText_LoadPage(p);
+    for (size_t i = 0; tp != nullptr && i < t.baru.size() && i < t.harapan.size(); ++i) {
         const unsigned long bita = FPDFTextObj_GetText(t.baru[i], tp, nullptr, 0);
         std::vector<FPDF_WCHAR> buf(bita / sizeof(FPDF_WCHAR) + 1, 0);
         FPDFTextObj_GetText(t.baru[i], tp, buf.data(), static_cast<unsigned long>(buf.size() * sizeof(FPDF_WCHAR)));
@@ -1407,8 +1436,9 @@ HasilSunting jalankan(FPDF_DOCUMENT doc, int halaman, const std::vector<int>& po
                       const std::vector<unsigned int>& kode, const std::vector<unsigned int>& perlu, int id) {
     HasilSunting hasil;
     Gambar asli;
+    const Penerap penerap = [&](FPDF_DOCUMENT d, FPDF_PAGE p, const Rencana& rr) { return terapkan(d, p, potongan, rr, gaya, kode, id); };
     for (int putaran = 0; putaran < MAKS_PUTARAN; ++putaran) {
-        HasilUji u = uji(doc, halaman, potongan, r, gaya, kode, id, asli);
+        HasilUji u = uji(doc, halaman, r, penerap, asli);
         if (u.galat == SUNTING_HURUF && caraAsli(r.cara)) u.bacaGagal = true;
         else if (u.galat != SUNTING_OK) {
             hasil.galat = u.galat;
@@ -1535,10 +1565,420 @@ std::vector<unsigned int> rapikan(const std::vector<FPDF_WCHAR>& baru) {
     return kode;
 }
 
+// --- Gambar -------------------------------------------------------------------
+
+// Peran tanda suntingan pada gambar asli yang letaknya diubah di tempat.
+constexpr int PERAN_UBAH = 2;
+constexpr int KEDALAMAN_FORM = 8;
+constexpr double SELISIH_LETAK = 0.5;   // poin: letak yang dikirim app vs di halaman
+constexpr double LETAK_TETAP = 0.01;    // poin: letak baru dianggap sama dengan yang lama
+constexpr double SISI_GAMBAR_MIN = 0.5; // poin: gambar lebih kecil dari ini tak bisa dipilih
+
+// p lalu q (vektor baris: titik · p · q).
+FS_MATRIX kaliM(const FS_MATRIX& p, const FS_MATRIX& q) {
+    return {p.a * q.a + p.b * q.c, p.a * q.b + p.b * q.d, p.c * q.a + p.d * q.c,
+            p.c * q.b + p.d * q.d, p.e * q.a + p.f * q.c + q.e, p.e * q.b + p.f * q.d + q.f};
+}
+
+bool balikM(const FS_MATRIX& m, FS_MATRIX& h) {
+    const double det = static_cast<double>(m.a) * m.d - static_cast<double>(m.b) * m.c;
+    if (std::fabs(det) < 1e-9) return false;
+    h.a = static_cast<float>(m.d / det);
+    h.b = static_cast<float>(-m.b / det);
+    h.c = static_cast<float>(-m.c / det);
+    h.d = static_cast<float>(m.a / det);
+    h.e = static_cast<float>((static_cast<double>(m.c) * m.f - static_cast<double>(m.d) * m.e) / det);
+    h.f = static_cast<float>((static_cast<double>(m.b) * m.e - static_cast<double>(m.a) * m.f) / det);
+    return true;
+}
+
+// Titik (u, v) ruang gambar di halaman.
+std::pair<double, double> titikM(const FS_MATRIX& m, double u, double v) {
+    return {m.a * u + m.c * v + m.e, m.b * u + m.d * v + m.f};
+}
+
+// Dua letak sama bila tiga sudut gambarnya berjarak paling jauh [toleransi] poin.
+bool letakSama(const FS_MATRIX& p, const FS_MATRIX& q, double toleransi) {
+    for (const auto& uv : {std::pair<double, double>{0, 0}, {1, 0}, {0, 1}}) {
+        const auto a = titikM(p, uv.first, uv.second), b = titikM(q, uv.first, uv.second);
+        if (std::hypot(a.first - b.first, a.second - b.second) > toleransi) return false;
+    }
+    return true;
+}
+
+bool letakWajar(const FS_MATRIX& m) {
+    const double det = static_cast<double>(m.a) * m.d - static_cast<double>(m.b) * m.c;
+    return std::isfinite(det) && std::hypot(m.a, m.b) >= SISI_GAMBAR_MIN && std::hypot(m.c, m.d) >= SISI_GAMBAR_MIN &&
+           std::fabs(det) > 1e-6 && std::fabs(m.e) < 1e6 && std::fabs(m.f) < 1e6;
+}
+
+// Objek memuat tanda suntingan (id, peran), di antara tanda lain (gambar bisa diubah berkali-kali).
+bool bertanda(FPDF_PAGEOBJECT o, const char* nama, int id, int peran) {
+    const int n = FPDFPageObj_CountMarks(o);
+    for (int i = 0; i < n; ++i) {
+        FPDF_PAGEOBJECTMARK t = FPDFPageObj_GetMark(o, static_cast<unsigned long>(i));
+        if (!namaTanda(t, nama)) continue;
+        int a = 0, b = 0;
+        FPDFPageObjMark_GetParamIntValue(t, "id", &a);
+        if (peran < 0) {
+            if (a == id) return true;
+            continue;
+        }
+        FPDFPageObjMark_GetParamIntValue(t, "peran", &b);
+        if (a == id && b == peran) return true;
+    }
+    return false;
+}
+
+// Urutan objek pertama yang bertanda (id, peran) di halaman; -1 bila tak ada. peran < 0 = TANDA_KEMBALI.
+int cariBertanda(FPDF_PAGE page, int id, int peran) {
+    const int n = FPDFPage_CountObjects(page);
+    for (int i = 0; i < n; ++i) {
+        FPDF_PAGEOBJECT o = FPDFPage_GetObject(page, i);
+        if (peran < 0 ? bertanda(o, TANDA_KEMBALI, id, -1) : bertanda(o, TANDA, id, peran)) return i;
+    }
+    return -1;
+}
+
+int urutanDi(FPDF_PAGE page, FPDF_PAGEOBJECT o) {
+    const int n = FPDFPage_CountObjects(page);
+    for (int i = 0; i < n; ++i) {
+        if (FPDFPage_GetObject(page, i) == o) return i;
+    }
+    return -1;
+}
+
+void tandaiKembali(FPDF_DOCUMENT doc, FPDF_PAGEOBJECT o, int id) {
+    if (bertanda(o, TANDA_KEMBALI, id, -1)) return;
+    if (FPDF_PAGEOBJECTMARK t = FPDFPageObj_AddMark(o, TANDA_KEMBALI); t != nullptr) FPDFPageObjMark_SetIntParam(doc, o, t, "id", id);
+}
+
+// Letak baru + jepit (clip) gambarnya ikut berpindah: jepit tersimpan dalam koordinat halaman.
+void aturLetak(FPDF_PAGEOBJECT o, const FS_MATRIX& dari, const FS_MATRIX& ke) {
+    FS_MATRIX balik{};
+    if (FPDFPageObj_GetClipPath(o) != nullptr && balikM(dari, balik)) {
+        const FS_MATRIX t = kaliM(balik, ke);
+        FPDFPageObj_TransformClipPath(o, t.a, t.b, t.c, t.d, t.e, t.f);
+    }
+    FPDFPageObj_SetMatrix(o, &ke);
+}
+
+// Pengganti gambar yang dihapus: persegi tembus pandang di luar halaman. Gambar yang
+// dikembalikan (urung) masuk lagi tepat di urutan jangkarnya, jadi tumpukan isi halaman
+// sama seperti semula walau teks di sekitarnya sempat ditulis ulang.
+FPDF_PAGEOBJECT buatJangkar(FPDF_PAGE page) {
+    FS_RECTF r{};
+    float x = -100, y = -100;
+    if (FPDF_GetPageBoundingBox(page, &r)) {
+        x = std::min(r.left, r.right) - 100;
+        y = std::min(r.top, r.bottom) - 100;
+    }
+    FPDF_PAGEOBJECT o = FPDFPageObj_CreateNewRect(x, y, 1, 1);
+    if (o == nullptr) return nullptr;
+    FPDFPageObj_SetFillColor(o, 255, 255, 255, 0);
+    FPDFPath_SetDrawMode(o, FPDF_FILLMODE_WINDING, 0);
+    return o;
+}
+
+FPDF_PAGEOBJECT buatGambar(FPDF_DOCUMENT doc, const IsiGambar& isi) {
+    FPDF_PAGEOBJECT o = FPDFPageObj_NewImageObj(doc);
+    if (o == nullptr) return nullptr;
+    bool ok = false;
+    if (isi.jpeg != nullptr) {
+        ok = FPDFImageObj_LoadJpegFileInline(nullptr, 0, o, isi.jpeg);
+    } else if (isi.bgra != nullptr && isi.lebar > 0 && isi.tinggi > 0) {
+        // Bitmap meminjam piksel pemanggil; SetBitmap menyalinnya ke aliran gambar baru.
+        FPDF_BITMAP b = FPDFBitmap_CreateEx(isi.lebar, isi.tinggi, FPDFBitmap_BGRA, const_cast<uint8_t*>(isi.bgra), isi.lebar * 4);
+        if (b != nullptr) {
+            ok = FPDFImageObj_SetBitmap(nullptr, 0, o, b);
+            FPDFBitmap_Destroy(b);
+        }
+    }
+    if (!ok) {
+        FPDFPageObj_Destroy(o);
+        return nullptr;
+    }
+    return o;
+}
+
+void kumpulkanGambar(FPDF_PAGEOBJECT o, const FS_MATRIX& luar, int indeks, int kedalaman, std::vector<InfoGambar>& hasil) {
+    const int jenis = FPDFPageObj_GetType(o);
+    FS_MATRIX m{};
+    if (!FPDFPageObj_GetMatrix(o, &m)) return;
+    const FS_MATRIX semua = kaliM(m, luar);
+    if (jenis == FPDF_PAGEOBJ_IMAGE) {
+        InfoGambar g;
+        g.indeks = indeks;
+        g.m = semua;
+        if (!letakWajar(g.m)) return;
+        FPDFImageObj_GetImagePixelSize(o, &g.lebarPx, &g.tinggiPx);
+        hasil.push_back(g);
+    } else if (jenis == FPDF_PAGEOBJ_FORM && kedalaman < KEDALAMAN_FORM) {
+        const int n = FPDFFormObj_CountObjects(o);
+        for (int i = 0; i < n; ++i) {
+            FPDF_PAGEOBJECT anak = FPDFFormObj_GetObject(o, static_cast<unsigned long>(i));
+            if (anak != nullptr) kumpulkanGambar(anak, semua, -1, kedalaman + 1, hasil);
+        }
+    }
+}
+
+struct OpGambar {
+    int jenis = GAMBAR_UBAH;
+    int indeks = -1;
+    FS_MATRIX lama{1, 0, 0, 1, 0, 0}, baru{1, 0, 0, 1, 0, 0};
+    const IsiGambar* isi = nullptr;
+};
+
+// Terapkan [op] pada [page] (belum ditulis ke aliran isi). Teks [r.ganti] yang akan bergeser bila
+// alirannya ditulis ulang (ditemukan oleh uji) ditulis ulang per huruf di posisi aslinya.
+Terapan terapkanGambarObjek(FPDF_DOCUMENT doc, FPDF_PAGE page, const OpGambar& op, const Rencana& r, int id) {
+    Terapan t;
+    const std::vector<FPDF_PAGEOBJECT> objek = objekHalaman(page);
+    FPDF_PAGEOBJECT x = nullptr;
+    if (op.jenis != GAMBAR_TAMBAH) {
+        if (op.indeks < 0 || op.indeks >= static_cast<int>(objek.size())) {
+            t.galat = SUNTING_TAK_ADA;
+            return t;
+        }
+        x = objek[static_cast<size_t>(op.indeks)];
+        // Halaman berubah sejak gambarnya dipilih: tolak.
+        if (FPDFPageObj_GetType(x) != FPDF_PAGEOBJ_IMAGE || !FPDFPageObj_GetMatrix(x, &t.mAsal) || !letakSama(t.mAsal, op.lama, SELISIH_LETAK)) {
+            t.galat = SUNTING_TAK_BISA;
+            return t;
+        }
+    }
+    std::unordered_set<FPDF_PAGEOBJECT> ganti;
+    for (int i : r.ganti) {
+        if (i < 0 || i >= static_cast<int>(objek.size()) || FPDFPageObj_GetType(objek[static_cast<size_t>(i)]) != FPDF_PAGEOBJ_TEXT) {
+            t.galat = SUNTING_TAK_BISA;
+            return t;
+        }
+        ganti.insert(objek[static_cast<size_t>(i)]);
+    }
+
+    std::vector<FPDF_PAGEOBJECT> bangun;
+    FPDF_PAGEOBJECT y = nullptr;
+    auto batal = [&](int galat) {
+        for (FPDF_PAGEOBJECT o : bangun) FPDFPageObj_Destroy(o);
+        bangun.clear();
+        if (y != nullptr) FPDFPageObj_Destroy(y);
+        y = nullptr;
+        t.baru.clear();
+        t.galat = galat;
+    };
+    // 1. Huruf teks yang ditulis ulang (dibaca sebelum objeknya dicabut: halaman teks jadi tak sah).
+    if (!ganti.empty()) {
+        FPDF_TEXTPAGE tp = FPDFText_LoadPage(page);
+        if (tp == nullptr) {
+            t.galat = SUNTING_GAGAL;
+            return t;
+        }
+        const std::vector<Huruf> huruf = bacaHuruf(tp);
+        FPDFText_ClosePage(tp);
+        for (const Huruf& h : huruf) {
+            if (h.objek == nullptr || !ganti.count(h.objek) || h.buatan || spasi(h.kode)) continue;
+            FPDF_PAGEOBJECT o = tanpaUnicode(h.kode) || h.galatUnicode ? nullptr : salinHuruf(doc, h.objek, h.kode, h.ox, h.oy, h.m);
+            if (o == nullptr) {
+                batal(SUNTING_TAK_BISA);
+                return t;
+            }
+            bangun.push_back(o);
+        }
+    }
+    // 2. Objek baru: gambar pengganti/tambahan, atau jangkar gambar yang dihapus.
+    if (op.jenis == GAMBAR_GANTI || op.jenis == GAMBAR_TAMBAH) {
+        y = op.isi != nullptr ? buatGambar(doc, *op.isi) : nullptr;
+        if (y == nullptr) {
+            batal(SUNTING_FORMAT);
+            return t;
+        }
+        FPDFPageObj_SetMatrix(y, &op.baru);
+    } else if (op.jenis == GAMBAR_HAPUS) {
+        y = buatJangkar(page);
+        if (y == nullptr) {
+            batal(SUNTING_GAGAL);
+            return t;
+        }
+    }
+    if (y != nullptr) {
+        beriTanda(doc, y, {id, PERAN_BARU});
+        t.baru.push_back(y);
+    }
+    float l = 0, b = 0, rr = 0, a = 0;
+    if (x != nullptr && FPDFPageObj_GetBounds(x, &l, &b, &rr, &a)) t.topeng.push_back({l, b, rr, a});
+
+    // 3. Cabut teks yang ditulis ulang, lalu ubah gambarnya.
+    for (FPDF_PAGEOBJECT o : objek) {
+        if (!ganti.count(o)) continue;
+        if (!FPDFPage_RemoveObject(page, o)) {
+            for (FPDF_PAGEOBJECT d : t.dicabut) FPDFPage_InsertObject(page, d);
+            t.dicabut.clear();
+            batal(SUNTING_GAGAL);
+            return t;
+        }
+        t.dicabut.push_back(o);
+    }
+    if (op.jenis == GAMBAR_UBAH) {
+        aturLetak(x, t.mAsal, op.baru);
+        if (!bertanda(x, TANDA, id, PERAN_UBAH)) beriTanda(doc, x, {id, PERAN_UBAH});
+    } else if (op.jenis == GAMBAR_GANTI || op.jenis == GAMBAR_HAPUS) {
+        const int k = urutanDi(page, x);
+        if (k < 0 || !FPDFPage_RemoveObject(page, x)) {
+            for (FPDF_PAGEOBJECT d : t.dicabut) FPDFPage_InsertObject(page, d);
+            t.dicabut.clear();
+            batal(SUNTING_GAGAL);
+            return t;
+        }
+        t.gambarAsal = x;
+        // Objek baru di urutan gambar lama: yang di atasnya (teks keterangan, cap) tetap di atas.
+        // Sisip yang gagal membuang objeknya sendiri (kepemilikan sudah pindah ke PDFium).
+        if (!FPDFPage_InsertObjectAtIndex(page, y, static_cast<size_t>(k))) {
+            y = nullptr;
+            FPDFPage_InsertObjectAtIndex(page, x, static_cast<size_t>(k));
+            t.gambarAsal = nullptr;
+            for (FPDF_PAGEOBJECT d : t.dicabut) FPDFPage_InsertObject(page, d);
+            t.dicabut.clear();
+            batal(SUNTING_GAGAL);
+            return t;
+        }
+    }
+    for (FPDF_PAGEOBJECT o : bangun) FPDFPage_InsertObject(page, o);
+    if (op.jenis == GAMBAR_TAMBAH) FPDFPage_InsertObject(page, y);
+    FPDF_PAGEOBJECT kini = op.jenis == GAMBAR_UBAH ? x : op.jenis == GAMBAR_HAPUS ? nullptr : y;
+    if (kini != nullptr && FPDFPageObj_GetBounds(kini, &l, &b, &rr, &a)) t.topeng.push_back({l, b, rr, a});
+    t.dibangun = static_cast<int>(bangun.size());
+    return t;
+}
+
+// Seperti jalankan(), untuk edit gambar: uji di dokumen sementara, tulis ulang teks yang bergeser, ulangi.
+HasilSunting jalankanGambar(FPDF_DOCUMENT doc, int halaman, const OpGambar& op, int id) {
+    HasilSunting hasil;
+    Rencana r;
+    Gambar asli;
+    const Penerap penerap = [&](FPDF_DOCUMENT d, FPDF_PAGE p, const Rencana& rr) { return terapkanGambarObjek(d, p, op, rr, id); };
+    for (int putaran = 0; putaran < MAKS_PUTARAN; ++putaran) {
+        HasilUji u = uji(doc, halaman, r, penerap, asli);
+        if (u.galat != SUNTING_OK) {
+            hasil.galat = u.galat;
+            return hasil;
+        }
+        // Huruf yang sudah ditulis ulang per huruf tetap bergeser: tak ada cara lain yang lebih aman.
+        if (u.kamiBergeser) {
+            hasil.galat = SUNTING_TAK_AMAN;
+            return hasil;
+        }
+        bool ubah = false;
+        for (int i : u.pelaku) {
+            if (std::find(r.ganti.begin(), r.ganti.end(), i) == r.ganti.end()) {
+                r.ganti.push_back(i);
+                ubah = true;
+            }
+        }
+        if (ubah) continue;
+        if (!u.pelaku.empty()) {
+            hasil.galat = SUNTING_TAK_AMAN;
+            return hasil;
+        }
+
+        FPDF_PAGE page = FPDF_LoadPage(doc, halaman);
+        if (page == nullptr) return hasil;
+        Terapan t = terapkanGambarObjek(doc, page, op, r, id);
+        if (t.galat != SUNTING_OK || !FPDFPage_GenerateContent(page)) {
+            // Belum tertulis ke aliran isi: menutup halaman membuang perubahan di memori.
+            for (FPDF_PAGEOBJECT o : t.dicabut) FPDFPageObj_Destroy(o);
+            if (t.gambarAsal != nullptr) FPDFPageObj_Destroy(t.gambarAsal);
+            FPDF_ClosePage(page);
+            hasil.galat = t.galat != SUNTING_OK ? t.galat : SUNTING_GAGAL;
+            return hasil;
+        }
+        FPDF_ClosePage(page);
+        auto catatan = std::make_unique<Suntingan>();
+        catatan->id = id;
+        catatan->halaman = halaman;
+        catatan->asal = std::move(t.dicabut);
+        catatan->jenisGambar = op.jenis;
+        catatan->lama = t.mAsal;
+        catatan->letakBaru = op.baru;
+        catatan->gambarAsal = t.gambarAsal;
+        hasil.galat = SUNTING_OK;
+        hasil.dibangun = t.dibangun;
+        hasil.catatan = std::move(catatan);
+        return hasil;
+    }
+    hasil.galat = SUNTING_TAK_AMAN;
+    return hasil;
+}
+
+bool urungGambar(FPDF_DOCUMENT doc, Suntingan& s) {
+    FPDF_PAGE page = FPDF_LoadPage(doc, s.halaman);
+    if (page == nullptr) return false;
+    bool ok = true;
+    if (s.jenisGambar == GAMBAR_UBAH) {
+        const int i = cariBertanda(page, s.id, PERAN_UBAH);
+        if (i < 0) ok = false;
+        else aturLetak(FPDFPage_GetObject(page, i), s.letakBaru, s.lama);
+    } else {
+        // Objek baru dicabut (dipegang untuk diulang); gambar asli kembali ke urutannya.
+        const int i = cariBertanda(page, s.id, PERAN_BARU);
+        FPDF_PAGEOBJECT y = i >= 0 ? FPDFPage_GetObject(page, i) : nullptr;
+        if (y == nullptr || !FPDFPage_RemoveObject(page, y)) {
+            ok = false;
+        } else {
+            s.baru.push_back(y);
+            if (s.gambarAsal != nullptr) {
+                tandaiKembali(doc, s.gambarAsal, s.id);
+                // Berhasil = milik halaman; gagal = sudah dibuang PDFium.
+                ok = FPDFPage_InsertObjectAtIndex(page, s.gambarAsal, static_cast<size_t>(i));
+                s.gambarAsal = nullptr;
+            }
+        }
+    }
+    ok = ok && FPDFPage_GenerateContent(page);
+    FPDF_ClosePage(page);
+    s.diurung = true;
+    return ok;
+}
+
+bool ulangGambar(FPDF_DOCUMENT doc, Suntingan& s) {
+    FPDF_PAGE page = FPDF_LoadPage(doc, s.halaman);
+    if (page == nullptr) return false;
+    bool ok = true;
+    if (s.jenisGambar == GAMBAR_UBAH) {
+        const int i = cariBertanda(page, s.id, PERAN_UBAH);
+        if (i < 0) ok = false;
+        else aturLetak(FPDFPage_GetObject(page, i), s.lama, s.letakBaru);
+    } else if (s.baru.empty()) {
+        ok = false;
+    } else {
+        FPDF_PAGEOBJECT y = s.baru.front();
+        size_t k = static_cast<size_t>(FPDFPage_CountObjects(page));  // TAMBAH: paling atas
+        if (s.jenisGambar != GAMBAR_TAMBAH) {
+            const int i = cariBertanda(page, s.id, -1);
+            FPDF_PAGEOBJECT x = i >= 0 ? FPDFPage_GetObject(page, i) : nullptr;
+            if (x == nullptr || !FPDFPage_RemoveObject(page, x)) {
+                ok = false;
+            } else {
+                s.gambarAsal = x;
+                k = static_cast<size_t>(i);
+            }
+        }
+        if (ok) {
+            ok = FPDFPage_InsertObjectAtIndex(page, y, k);
+            s.baru.clear();
+        }
+    }
+    ok = ok && FPDFPage_GenerateContent(page);
+    FPDF_ClosePage(page);
+    s.diurung = false;
+    return ok;
+}
+
 }  // namespace
 
 Suntingan::~Suntingan() {
     for (FPDF_PAGEOBJECT o : asal) FPDFPageObj_Destroy(o);
+    for (FPDF_PAGEOBJECT o : baru) FPDFPageObj_Destroy(o);
+    if (gambarAsal != nullptr) FPDFPageObj_Destroy(gambarAsal);
 }
 
 HasilSunting sunting(FPDF_DOCUMENT doc, int halaman, const std::vector<int>& potongan, const std::vector<FPDF_WCHAR>& lama,
@@ -1689,21 +2129,100 @@ HasilSunting tambahTeks(FPDF_DOCUMENT doc, int halaman, const FS_MATRIX& m, floa
     return jalankan(doc, halaman, {}, r, gaya, kode, kode, id);
 }
 
-bool urungkan(FPDF_DOCUMENT doc, const Suntingan& s) {
+bool urungkan(FPDF_DOCUMENT doc, Suntingan& s) {
+    if (s.diurung) return false;
+    if (s.jenisGambar >= 0) return urungGambar(doc, s);
+    FPDF_PAGE page = FPDF_LoadPage(doc, s.halaman);
+    if (page == nullptr) return false;
+    // Objek baru dicabut tetapi tidak dibuang: dipasang lagi bila diulang.
+    for (int i = FPDFPage_CountObjects(page) - 1; i >= 0; --i) {
+        FPDF_PAGEOBJECT o = FPDFPage_GetObject(page, i);
+        const auto tanda = bacaTanda(o);
+        if (tanda.first == s.id && tanda.second == PERAN_BARU && FPDFPage_RemoveObject(page, o)) s.baru.push_back(o);
+    }
+    std::reverse(s.baru.begin(), s.baru.end());  // urutan gambar semula
+    for (const Suntingan::HurufAsal& h : s.diganti) {
+        FPDF_PAGEOBJECT o = salinHuruf(doc, h.objek, h.kode, h.ox, h.oy, h.m);
+        if (o == nullptr) continue;
+        if (FPDF_PAGEOBJECTMARK t = FPDFPageObj_AddMark(o, TANDA_KEMBALI); t != nullptr) FPDFPageObjMark_SetIntParam(doc, o, t, "id", s.id);
+        FPDFPage_InsertObject(page, o);
+    }
+    const bool ok = FPDFPage_GenerateContent(page);
+    FPDF_ClosePage(page);
+    s.diurung = true;
+    return ok;
+}
+
+bool ulangi(FPDF_DOCUMENT doc, Suntingan& s) {
+    if (!s.diurung) return false;
+    if (s.jenisGambar >= 0) return ulangGambar(doc, s);
     FPDF_PAGE page = FPDF_LoadPage(doc, s.halaman);
     if (page == nullptr) return false;
     for (int i = FPDFPage_CountObjects(page) - 1; i >= 0; --i) {
         FPDF_PAGEOBJECT o = FPDFPage_GetObject(page, i);
-        const auto tanda = bacaTanda(o);
-        if (tanda.first == s.id && tanda.second == PERAN_BARU && FPDFPage_RemoveObject(page, o)) FPDFPageObj_Destroy(o);
+        if (idKembali(o) == s.id && FPDFPage_RemoveObject(page, o)) FPDFPageObj_Destroy(o);
     }
-    for (const Suntingan::HurufAsal& h : s.diganti) {
-        FPDF_PAGEOBJECT o = salinHuruf(doc, h.objek, h.kode, h.ox, h.oy, h.m);
-        if (o != nullptr) FPDFPage_InsertObject(page, o);
-    }
+    for (FPDF_PAGEOBJECT o : s.baru) FPDFPage_InsertObject(page, o);  // kini milik halaman
+    s.baru.clear();
     const bool ok = FPDFPage_GenerateContent(page);
     FPDF_ClosePage(page);
+    s.diurung = false;
     return ok;
+}
+
+std::vector<InfoGambar> daftarGambar(FPDF_PAGE page) {
+    std::vector<InfoGambar> hasil;
+    const FS_MATRIX satuan{1, 0, 0, 1, 0, 0};
+    const int n = FPDFPage_CountObjects(page);
+    for (int i = 0; i < n; ++i) {
+        FPDF_PAGEOBJECT o = FPDFPage_GetObject(page, i);
+        if (o != nullptr) kumpulkanGambar(o, satuan, i, 0, hasil);
+    }
+    return hasil;
+}
+
+HasilSunting ubahGambar(FPDF_DOCUMENT doc, int halaman, int jenis, int indeks, const FS_MATRIX& lama, const FS_MATRIX& baru,
+                        const IsiGambar* isi, int id) {
+    HasilSunting hasil;
+    if (jenis < GAMBAR_UBAH || jenis > GAMBAR_TAMBAH) return hasil;
+    if (jenis != GAMBAR_HAPUS && !letakWajar(baru)) {
+        hasil.galat = SUNTING_TAK_BISA;
+        return hasil;
+    }
+    if ((jenis == GAMBAR_GANTI || jenis == GAMBAR_TAMBAH) && (isi == nullptr || (isi->jpeg == nullptr && isi->bgra == nullptr))) {
+        hasil.galat = SUNTING_FORMAT;
+        return hasil;
+    }
+    if (jenis == GAMBAR_UBAH && letakSama(lama, baru, LETAK_TETAP)) {
+        hasil.galat = SUNTING_OK;
+        return hasil;
+    }
+    OpGambar op;
+    op.jenis = jenis;
+    op.indeks = indeks;
+    op.lama = lama;
+    op.baru = baru;
+    op.isi = isi;
+    return jalankanGambar(doc, halaman, op, id);
+}
+
+std::vector<uint8_t> jpegAsli(FPDF_PAGE page, FPDF_PAGEOBJECT o) {
+    std::vector<uint8_t> data;
+    if (o == nullptr || FPDFPageObj_GetType(o) != FPDF_PAGEOBJ_IMAGE || FPDFImageObj_GetImageFilterCount(o) != 1) return data;
+    char filter[32] = {0};
+    const unsigned long n = FPDFImageObj_GetImageFilter(o, 0, filter, sizeof(filter));
+    if (n == 0 || n > sizeof(filter) || std::strcmp(filter, "DCTDecode") != 0) return data;
+    // CMYK (sering terbalik di PDF), Lab, berpalet, atau bertopeng/transparan: JPEG apa adanya akan tampil lain.
+    FPDF_IMAGEOBJ_METADATA md{};
+    if (!FPDFImageObj_GetImageMetadata(o, page, &md) || FPDFPageObj_HasTransparency(o)) return data;
+    const bool warna = md.colorspace == FPDF_COLORSPACE_DEVICERGB || md.colorspace == FPDF_COLORSPACE_DEVICEGRAY ||
+                       (md.colorspace == FPDF_COLORSPACE_ICCBASED && (md.bits_per_pixel == 24 || md.bits_per_pixel == 8));
+    if (!warna) return data;
+    const unsigned long panjang = FPDFImageObj_GetImageDataRaw(o, nullptr, 0);
+    if (panjang < 4 || panjang > 200UL * 1024 * 1024) return data;
+    data.resize(panjang);
+    if (FPDFImageObj_GetImageDataRaw(o, data.data(), panjang) != panjang || data[0] != 0xFF || data[1] != 0xD8) data.clear();
+    return data;
 }
 
 }  // namespace lark

@@ -66,6 +66,7 @@ import com.larkpdf.app.data.Alir
 import com.larkpdf.app.data.Paragraf
 import com.larkpdf.app.data.Setelan
 import com.larkpdf.app.data.WarnaHalaman
+import com.larkpdf.app.ui.kapital
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
@@ -276,7 +277,7 @@ private fun HalamanAlir(
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
         Text(
-            stringResource(R.string.halaman_n, halaman + 1).uppercase(),
+            stringResource(R.string.halaman_n, halaman + 1).kapital(),
             style = Huruf.label,
             color = w.redup,
             modifier = Modifier.padding(top = 28.dp, bottom = 14.dp),

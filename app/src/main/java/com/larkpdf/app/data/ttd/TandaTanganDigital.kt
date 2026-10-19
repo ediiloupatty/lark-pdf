@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.larkpdf.app.data.Keluaran
+import com.larkpdf.app.data.TandaTangan
 import com.larkpdf.engine.Kotak
 import com.larkpdf.engine.LarkEngine
 import com.larkpdf.engine.TtdPdf
@@ -37,8 +38,8 @@ class TandaTanganDigital(private val context: Context, private val engine: LarkE
 
     /**
      * [kotak] = pecahan halaman (dari kiri-atas); [ukuranHalaman] = (lebar, tinggi) halaman
-     * di layar dalam poin. [label] = baris pertama tampilan. Melempar GalatMesin(SANDI)
-     * untuk PDF berpassword.
+     * di layar dalam poin. [label] = baris pertama tampilan; [coretan] = tanda tangan tersimpan
+     * yang ikut tampil (bila dipilih). Melempar GalatMesin(SANDI) untuk PDF berpassword.
      */
     suspend fun tandatangani(
         sumber: String,
@@ -46,8 +47,7 @@ class TandaTanganDigital(private val context: Context, private val engine: LarkE
         kotak: Kotak,
         ukuranHalaman: Pair<Float, Float>,
         id: Identitas,
-        coretan: List<FloatArray>?,
-        rasioCoretan: Float,
+        coretan: TandaTangan?,
         label: String,
         namaBerkas: String,
     ): Uri {
@@ -56,8 +56,16 @@ class TandaTanganDigital(private val context: Context, private val engine: LarkE
         val sekarang = Date()
         val lebar = (kotak.x1 - kotak.x0) * ukuranHalaman.first
         val tinggi = (kotak.y1 - kotak.y0) * ukuranHalaman.second
-        val waktuTampil = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(sekarang)
-        val tampilan = Tampilan.buat(lebar, tinggi, label, nama, waktuTampil, coretan, rasioCoretan)
+        // Waktu menurut bahasa app bila aksaranya termuat Helvetica (WinAnsi); selain itu format Inggris.
+        // Spasi sempit (U+202F, mis. "10:05 AM" di ICU baru) tak ada di WinAnsi: jadi spasi biasa.
+        fun waktu(locale: Locale) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(sekarang)
+            .replace(' ', ' ').replace(' ', ' ')
+        val waktuTampil = waktu(Locale.getDefault()).takeIf(Tampilan::bisaDitulis) ?: waktu(Locale.US)
+        val tampilan = if (coretan == null) {
+            Tampilan.buat(lebar, tinggi, label, nama, waktuTampil, null, 0f)
+        } else {
+            Tampilan.buat(lebar, tinggi, label, nama, waktuTampil, coretan.garis, coretan.rasio, coretan.isi, coretan.warna)
+        }
         val folder = File(context.cacheDir, "ttd").apply { mkdirs() }
         val sementara = File(folder, UUID.randomUUID().toString() + ".pdf")
         try {

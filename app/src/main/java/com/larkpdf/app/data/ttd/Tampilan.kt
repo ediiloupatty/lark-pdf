@@ -12,15 +12,28 @@ import kotlin.math.min
  * Helvetica, /F2 Helvetica-Bold (WinAnsi), dan /GS1 disediakan mesin di /Resources.
  */
 object Tampilan {
-    /** [coretan] = goresan dinormalkan 0–1 (y ke bawah) dengan [rasio] lebar/tinggi. */
-    fun buat(lebar: Float, tinggi: Float, label: String, nama: String, waktu: String, coretan: List<FloatArray>?, rasio: Float): ByteArray {
+    /**
+     * [coretan] = goresan dinormalkan 0–1 (y ke bawah) dengan [rasio] lebar/tinggi; [isi] = bentuk
+     * tertutup (tanda tangan diketik/dari foto) di kotak yang sama, diisi aturan nonzero. [warna] = ARGB tinta.
+     */
+    fun buat(
+        lebar: Float,
+        tinggi: Float,
+        label: String,
+        nama: String,
+        waktu: String,
+        coretan: List<FloatArray>?,
+        rasio: Float,
+        isi: List<FloatArray>? = null,
+        warna: Int = WARNA_TINTA,
+    ): ByteArray {
         val s = StringBuilder()
         val tepi = min(lebar, tinggi) * 0.08f
         s.append("q 0 0 ${a(lebar)} ${a(tinggi)} re W n\n")
         // Latar putih 85%: tetap terbaca walau ditaruh di atas tulisan halaman.
         s.append("q /GS1 gs 1 g 0 0 ${a(lebar)} ${a(tinggi)} re f Q\n")
         var xTeks = tepi
-        if (!coretan.isNullOrEmpty() && rasio > 0f) {
+        if ((!coretan.isNullOrEmpty() || !isi.isNullOrEmpty()) && rasio > 0f) {
             var hC = tinggi - 2 * tepi
             var wC = hC * rasio
             val maks = lebar * 0.42f
@@ -30,8 +43,20 @@ object Tampilan {
             }
             val ox = tepi
             val oy = (tinggi - hC) / 2
-            s.append("0.1 0.2 0.5 RG ${a(max(0.6f, hC * 0.025f))} w 1 J 1 j\n")
-            for (g in coretan) {
+            val rgb = "${a(((warna shr 16) and 0xFF) / 255f)} ${a(((warna shr 8) and 0xFF) / 255f)} ${a((warna and 0xFF) / 255f)}"
+            if (!isi.isNullOrEmpty()) {
+                s.append("$rgb rg\n")
+                for (g in isi) {
+                    if (g.size < 6) continue
+                    for (i in 0 until g.size / 2) {
+                        s.append(a(ox + g[i * 2] * wC)).append(' ').append(a(oy + (1f - g[i * 2 + 1]) * hC)).append(if (i == 0) " m\n" else " l\n")
+                    }
+                    s.append("h\n")
+                }
+                s.append("f\n")
+            }
+            s.append("$rgb RG ${a(max(0.6f, hC * 0.025f))} w 1 J 1 j\n")
+            for (g in coretan.orEmpty()) {
                 if (g.size < 4) continue
                 for (i in 0 until g.size / 2) {
                     val x = ox + g[i * 2] * wC
@@ -63,6 +88,9 @@ object Tampilan {
         s.append("$font ${a(ukuran)} Tf $warna 1 0 0 1 ${a(x)} ${a(y)} Tm (").append(lolos(teks)).append(") Tj\n")
     }
 
+    /** Semua huruf [teks] termuat WinAnsi (Helvetica standar PDF); selain itu tertulis "?". */
+    fun bisaDitulis(teks: String): Boolean = WINANSI.newEncoder().canEncode(teks)
+
     /** Lebar teks Helvetica (poin); huruf di luar ASCII dianggap selebar "n". */
     fun lebarTeks(teks: String, ukuran: Float, tebal: Boolean): Float {
         var per1000 = 0
@@ -75,6 +103,9 @@ object Tampilan {
     private fun a(v: Float) = String.format(Locale.ROOT, "%.2f", v).trimEnd('0').trimEnd('.').ifEmpty { "0" }
 
     private val WINANSI: Charset = Charset.forName("windows-1252")
+
+    /** Biru tua tinta tanda tangan (sama dengan TandaTangan.WARNA_BIRU). */
+    private const val WARNA_TINTA = 0xFF1C2A5C.toInt()
 
     // Lebar AFM Helvetica, karakter 32–126.
     private val LEBAR = intArrayOf(

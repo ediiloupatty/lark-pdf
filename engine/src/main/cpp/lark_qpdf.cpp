@@ -42,6 +42,10 @@ constexpr jint GALAT_TAK_BISA_DICARI = 100;
 constexpr jint GALAT_SIMPAN = 104;
 constexpr jint GALAT_HALAMAN = 6;
 
+// Bit /P yang bisa dicabut saat mengunci, cermin IzinPdf.kt.
+constexpr jint IZIN_CETAK = 4;
+constexpr jint IZIN_SALIN = 16;
+
 bool tulisSemua(int fd, const char* data, size_t n) {
     while (n > 0) {
         const ssize_t k = write(fd, data, n);
@@ -417,24 +421,35 @@ Java_com_larkpdf_engine_NativeMesin_kompres(JNIEnv* env, jclass, jint fdMasuk, j
     }
 }
 
-// Kunci dengan password: AES-256 (R6), password yang sama untuk membuka dan pemilik,
-// semua izin diberikan. [sandiLama] untuk PDF yang sudah berpassword. 0 = berhasil.
+// Kunci AES-256 (R6). [sandiBaru] = password membuka; kosong = siapa pun bisa membuka, tapi
+// pembatasan tetap berlaku. [sandiPemilik] null = sama dengan [sandiBaru] (semua izin bagi yang
+// tahu password). [izin] = bit /P (PDF 32000 tabel 22) yang diberikan; hanya cetak (4) dan
+// salin (16) yang bisa dicabut — ubah, isi formulir, dan aksesibilitas selalu diizinkan.
+// [sandiLama] untuk PDF yang sudah berpassword. 0 = berhasil.
 JNIEXPORT jint JNICALL
-Java_com_larkpdf_engine_NativeMesin_kunci(JNIEnv* env, jclass, jint fdMasuk, jbyteArray sandiLama, jint fdKeluar, jbyteArray sandiBaru) {
+Java_com_larkpdf_engine_NativeMesin_kunci(JNIEnv* env, jclass, jint fdMasuk, jbyteArray sandiLama, jint fdKeluar, jbyteArray sandiBaru,
+                                          jbyteArray sandiPemilik, jint izin) {
     try {
         std::string lama = bita(env, sandiLama);
         std::string baru = bita(env, sandiBaru);
+        std::string pemilik = sandiPemilik != nullptr ? bita(env, sandiPemilik) : baru;
         QPDF pdf;
         const jint g = muat(pdf, fdMasuk, sandiLama != nullptr ? &lama : nullptr);
         bersihkan(lama);
-        if (g != 0 || baru.empty()) {
+        // Pemilik wajib ada (tanpa itu pembatasan tak berarti), dan pembatasan hanya berlaku bila
+        // password pemilik berbeda dari password membuka.
+        const bool terbatas = (izin & IZIN_CETAK) == 0 || (izin & IZIN_SALIN) == 0;
+        if (g != 0 || pemilik.empty() || (baru.empty() && !terbatas) || (terbatas && pemilik == baru)) {
             bersihkan(baru);
+            bersihkan(pemilik);
             return g != 0 ? -g : -GALAT_SANDI;
         }
         const jint hasil = tulis(pdf, fdKeluar, [&](QPDFWriter& w) {
-            w.setR6EncryptionParameters(baru.c_str(), baru.c_str(), true, true, true, true, true, true, qpdf_r3p_full, true);
+            w.setR6EncryptionParameters(baru.c_str(), pemilik.c_str(), true, (izin & IZIN_SALIN) != 0, true, true, true, true,
+                                        (izin & IZIN_CETAK) != 0 ? qpdf_r3p_full : qpdf_r3p_none, true);
         });
         bersihkan(baru);
+        bersihkan(pemilik);
         return -hasil;
     } catch (...) {
         return -GALAT_SIMPAN;

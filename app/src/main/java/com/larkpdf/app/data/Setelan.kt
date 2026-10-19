@@ -21,8 +21,11 @@ class Setelan(private val context: Context) {
     private val kunciTema = stringPreferencesKey("tema")
     private val kunciWarna = stringPreferencesKey("warna_halaman")
     private val kunciMenyala = booleanPreferencesKey("layar_menyala")
+    private val kunciPerHalaman = booleanPreferencesKey("per_halaman")
     private val kunciStabilo = intPreferencesKey("warna_stabilo")
     private val kunciPena = intPreferencesKey("warna_pena")
+    private val kunciWarnaBentuk = intPreferencesKey("warna_bentuk")
+    private val kunciJenisBentuk = stringPreferencesKey("jenis_bentuk")
     private val kunciUkuranBaca = intPreferencesKey("ukuran_baca")
     private val kunciKecepatan = floatPreferencesKey("kecepatan_baca")
     private val kunciBahasaTerjemah = stringPreferencesKey("bahasa_terjemah")
@@ -40,9 +43,28 @@ class Setelan(private val context: Context) {
     /** Layar tetap menyala selama membaca. Bawaan aktif. */
     val layarMenyala: Flow<Boolean> = context.penyimpanan.data.map { it[kunciMenyala] ?: true }
 
+    /** Per halaman: satu halaman per layar, geser mendatar untuk pindah. Bawaan mati (gulir kontinu). */
+    val perHalaman: Flow<Boolean> = context.penyimpanan.data.map { it[kunciPerHalaman] ?: false }
+
+    suspend fun aturPerHalaman(aktif: Boolean) {
+        context.penyimpanan.edit { it[kunciPerHalaman] = aktif }
+    }
+
     /** Warna stabilo & pena terakhir dipakai (indeks palet). */
     val warnaStabilo: Flow<Int> = context.penyimpanan.data.map { it[kunciStabilo] ?: 0 }
     val warnaPena: Flow<Int> = context.penyimpanan.data.map { it[kunciPena] ?: 0 }
+
+    /** Alat Bentuk: warna (indeks palet pena) dan bentuk terakhir dipakai; null = bawaan. */
+    val warnaBentuk: Flow<Int?> = context.penyimpanan.data.map { it[kunciWarnaBentuk] }
+    val jenisBentuk: Flow<String?> = context.penyimpanan.data.map { it[kunciJenisBentuk] }
+
+    suspend fun aturWarnaBentuk(indeks: Int) {
+        context.penyimpanan.edit { it[kunciWarnaBentuk] = indeks }
+    }
+
+    suspend fun aturJenisBentuk(nama: String) {
+        context.penyimpanan.edit { it[kunciJenisBentuk] = nama }
+    }
 
     /** Ukuran huruf mode baca (sp). */
     val ukuranBaca: Flow<Int> = context.penyimpanan.data.map { it[kunciUkuranBaca] ?: UKURAN_BACA_BAWAAN }

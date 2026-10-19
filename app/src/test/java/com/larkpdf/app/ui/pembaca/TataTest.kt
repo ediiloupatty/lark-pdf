@@ -40,4 +40,51 @@ class TataTest {
         assertEquals(tinggi, t.tinggiBaris(0, lebar, celah), 0.01f)
         assertEquals((lebar - lebarHal) / 2, t.kiriDiBaris(0, lebar, celah), 0.01f)
     }
+
+    private fun kamera(ukuran: List<Pair<Float, Float>>, perHalaman: Boolean, ganda: Boolean = false) =
+        Kamera(Tata(ukuran, ganda), perHalaman = perHalaman).apply {
+            lebarViewport = 1024
+            tinggiViewport = 2000
+            lebarDasarPx = 1000f
+            celahPx = 20f
+            tepiPx = 30f
+        }
+
+    @Test
+    fun gulirKontinuSamaDenganTata() {
+        val t = Tata(List(3) { a4 }, ganda = true)
+        val k = kamera(List(3) { a4 }, perHalaman = false, ganda = true)
+        for (h in 0..2) assertEquals(t.kiriDiBaris(h, 1000f, 20f), k.kiriHalamanPx(h), 0.01f)
+        assertEquals(t.tinggiBaris(1, 1000f, 20f), k.tinggiBarisPx(1), 0.01f)
+        assertEquals(0f, k.atasDiBarisPx(1), 0f)
+    }
+
+    @Test
+    fun perHalamanTegakSelebarLayarDiTengah() {
+        // A4 selebar 1000 px = 1415 px, muat di layar 2000 px: tak diperkecil, ditaruh di tengah baris setinggi layar.
+        val k = kamera(listOf(a4), perHalaman = true)
+        val tinggi = 1000f * 842f / 595f
+        assertEquals(2000f, k.tinggiBarisPx(0), 0.01f)
+        assertEquals(tinggi, k.tinggiHalamanPx(0), 0.1f)
+        assertEquals((2000f - tinggi) / 2, k.atasDiBarisPx(0), 0.1f)
+        assertEquals(0f, k.kiriHalamanPx(0), 0.01f)
+    }
+
+    @Test
+    fun perHalamanTinggiDiperkecilAgarMuat() {
+        // Struk 1:4 selebar layar = 4000 px; diperkecil ke 2000 - 2×30 px dan ditaruh di tengah mendatar.
+        val k = kamera(listOf(250f to 1000f), perHalaman = true)
+        val tinggi = 2000f - 60f
+        assertEquals(tinggi, k.tinggiHalamanPx(0), 0.1f)
+        assertEquals(tinggi / 4, k.lebarHalamanPx(0), 0.1f)
+        assertEquals((1000f - tinggi / 4) / 2, k.kiriHalamanPx(0), 0.1f)
+        assertEquals(30f, k.atasDiBarisPx(0), 0.1f)
+    }
+
+    @Test
+    fun perHalamanLebarRenderTetapSaatZoom() {
+        val k = kamera(listOf(250f to 1000f), perHalaman = true)
+        // Lebar render = lebar halaman pada zoom 1: kunci cache tak berubah oleh zoom.
+        assertEquals(k.lebarHalamanPx(0).toInt(), k.lebarRender(0))
+    }
 }

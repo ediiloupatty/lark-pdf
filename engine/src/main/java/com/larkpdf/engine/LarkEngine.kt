@@ -21,6 +21,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.roundToInt
 
 /**
  * Klien Lark Engine di proses app. Semua kerja PDF terjadi di proses mesin
@@ -127,8 +128,13 @@ class LarkEngine(
             val daftar = IntArray(halaman.size * 3)
             halaman.forEachIndexed { i, h ->
                 daftar[i * 3] = h.sumber
-                daftar[i * 3 + 1] = h.halaman
-                daftar[i * 3 + 2] = h.putar
+                if (h.sumber == HalamanSusun.KOSONG) {
+                    daftar[i * 3 + 1] = (h.lebarPt * 100).roundToInt()
+                    daftar[i * 3 + 2] = (h.tinggiPt * 100).roundToInt()
+                } else {
+                    daftar[i * 3 + 1] = h.halaman
+                    daftar[i * 3 + 2] = h.putar
+                }
             }
             val m = sambung()
             val hasil = panggil { m.susun(LongArray(dokumen.size) { dokumen[it].id }, daftar, keluar) }
@@ -165,9 +171,20 @@ class LarkEngine(
     suspend fun kompres(masuk: ParcelFileDescriptor, sandi: String?, keluar: ParcelFileDescriptor, tingkat: Int) =
         qpdf { m -> m.kompres(masuk, sandi?.encodeToByteArray(), keluar, tingkat) }
 
-    /** Salinan [masuk] yang dikunci [sandiBaru] (AES-256). */
-    suspend fun kunci(masuk: ParcelFileDescriptor, sandiLama: String?, keluar: ParcelFileDescriptor, sandiBaru: String) =
-        qpdf { m -> m.kunci(masuk, sandiLama?.encodeToByteArray(), keluar, sandiBaru.encodeToByteArray()) }
+    /**
+     * Salinan [masuk] yang dikunci [sandiBaru] (AES-256); [sandiBaru] kosong = terbuka tanpa password.
+     * [izin] yang dicabut hanya berlaku bila [sandiPemilik] ada dan berbeda dari [sandiBaru].
+     */
+    suspend fun kunci(
+        masuk: ParcelFileDescriptor,
+        sandiLama: String?,
+        keluar: ParcelFileDescriptor,
+        sandiBaru: String,
+        izin: IzinPdf = IzinPdf.SEMUA,
+        sandiPemilik: String? = null,
+    ) = qpdf { m ->
+        m.kunci(masuk, sandiLama?.encodeToByteArray(), keluar, sandiBaru.encodeToByteArray(), sandiPemilik?.encodeToByteArray(), izin.bit)
+    }
 
     /** Salinan [masuk] tanpa password maupun pembatasan. */
     suspend fun hapusSandi(masuk: ParcelFileDescriptor, sandi: String?, keluar: ParcelFileDescriptor) =
@@ -227,8 +244,19 @@ class LarkEngine(
     }
 }
 
-/** Satu halaman PDF baru: halaman [halaman] dari sumber ke-[sumber], diputar [putar] × 90° searah jarum jam. */
-data class HalamanSusun(val sumber: Int, val halaman: Int, val putar: Int = 0)
+/**
+ * Satu halaman PDF baru: halaman [halaman] dari sumber ke-[sumber], diputar [putar] × 90° searah jarum jam.
+ * [sumber] = [KOSONG]: halaman kosong [lebarPt] × [tinggiPt] poin (lihat [kosong]).
+ */
+data class HalamanSusun(val sumber: Int, val halaman: Int, val putar: Int = 0, val lebarPt: Float = 0f, val tinggiPt: Float = 0f) {
+    companion object {
+        const val KOSONG = -1
+
+        /** Halaman kosong; diputar seperempat = lebar dan tingginya bertukar. */
+        fun kosong(lebarPt: Float, tinggiPt: Float, putar: Int = 0): HalamanSusun =
+            if (putar % 2 == 0) HalamanSusun(KOSONG, 0, 0, lebarPt, tinggiPt) else HalamanSusun(KOSONG, 0, 0, tinggiPt, lebarPt)
+    }
+}
 
 /** Dokumen yang sedang terbuka di proses mesin. */
 class Dokumen internal constructor(
@@ -278,6 +306,9 @@ class Dokumen internal constructor(
     suspend fun teks(halaman: Int, awal: Int = 0, jumlah: Int = -1): String =
         engine.pakai { it.teks(id, halaman, awal, jumlah) } ?: ""
 
+    /** Izin dari pembuat PDF (cetak, salin). */
+    suspend fun izin(): IzinPdf = IzinPdf.dari(engine.pakai { it.izin(id) })
+
     /** Daftar isi (outline) dokumen; kosong bila tak ada. */
     suspend fun daftarIsi(): List<ButirIsi> =
         engine.pakai { it.daftarIsi(id) }.orEmpty().mapNotNull { it?.let(ButirIsi::urai) }
@@ -296,15 +327,41 @@ class Dokumen internal constructor(
     suspend fun tambahTinta(halaman: Int, garis: List<FloatArray>, warna: Int, tebalPt: Float, nama: String): Boolean =
         garis.isNotEmpty() && engine.pakai { it.tambahAnotasi(id, halaman, Anotasi.TINTA, Anotasi.rataTinta(garis), warna, tebalPt, null, nama) }
 
+    /** Bentuk terisi tertutup; tiap [bentuk] = [x0, y0, x1, y1, ...] pecahan halaman. Jadi stempel vektor. */
+    suspend fun tambahIsi(halaman: Int, bentuk: List<FloatArray>, warna: Int, nama: String): Boolean {
+        val data = Anotasi.rataIsi(bentuk)
+        return data.isNotEmpty() && engine.pakai { it.tambahAnotasi(id, halaman, Anotasi.ISI, data, warna, 0f, null, nama) }
+    }
+
     /** Catatan (ikon) di titik ([fx], [fy]) berisi [teks]. */
     suspend fun tambahCatatan(halaman: Int, fx: Float, fy: Float, teks: String, warna: Int, nama: String): Boolean =
         engine.pakai { it.tambahAnotasi(id, halaman, Anotasi.CATATAN, floatArrayOf(fx, fy), warna, 0f, teks, nama) }
 
+    /**
+     * Garis/panah/kotak/elips ([jenis] = [Anotasi.GARIS]..[Anotasi.ELIPS]) dari ([x0], [y0]) ke
+     * ([x1], [y1]), pecahan halaman; [tebalPt] dalam poin.
+     */
+    suspend fun tambahBentuk(halaman: Int, jenis: Int, x0: Float, y0: Float, x1: Float, y1: Float, warna: Int, tebalPt: Float, nama: String): Boolean =
+        jenis in Anotasi.GARIS..Anotasi.ELIPS &&
+            engine.pakai { it.tambahAnotasi(id, halaman, jenis, floatArrayOf(x0, y0, x1, y1), warna, tebalPt, null, nama) }
+
     suspend fun hapusAnotasi(halaman: Int, nama: String): Boolean = engine.pakai { it.hapusAnotasi(id, halaman, nama) }
 
-    /** Penghapus: anotasi teratas di titik dihapus; [radius] pecahan lebar halaman. */
-    suspend fun hapusAnotasiDi(halaman: Int, fx: Float, fy: Float, radius: Float): Boolean =
-        engine.pakai { it.hapusAnotasiDi(id, halaman, fx, fy, radius) }
+    /**
+     * Penghapus: anotasi teratas di titik disembunyikan (bisa dimunculkan lagi lewat
+     * [aturBenderaAnotasi], dicabut dengan [hapusAnotasi]); [radius] pecahan lebar halaman.
+     * [namaBaru] dipakai bila /NM-nya kosong atau kembar. Null bila tak ada yang kena.
+     */
+    suspend fun sembunyikanAnotasiDi(halaman: Int, fx: Float, fy: Float, radius: Float, namaBaru: String): Tersembunyi? =
+        engine.pakai { it.sembunyikanAnotasiDi(id, halaman, fx, fy, radius, namaBaru) }?.let(Tersembunyi::urai)
+
+    /** Seperti [sembunyikanAnotasiDi], untuk anotasi ke-[indeks] (mis. catatan yang dihapus). */
+    suspend fun sembunyikanAnotasi(halaman: Int, indeks: Int, namaBaru: String): Tersembunyi? =
+        engine.pakai { it.sembunyikanAnotasi(id, halaman, indeks, namaBaru) }?.let(Tersembunyi::urai)
+
+    /** Ganti bendera /F anotasi bernama [nama]. */
+    suspend fun aturBenderaAnotasi(halaman: Int, nama: String, bendera: Int): Boolean =
+        engine.pakai { it.aturBenderaAnotasi(id, halaman, nama, bendera) }
 
     suspend fun catatan(halaman: Int): List<Catatan> =
         engine.pakai { it.catatan(id, halaman) }.orEmpty().mapNotNull { it?.let(Catatan::urai) }
@@ -372,19 +429,76 @@ class Dokumen internal constructor(
     }
 
     /** Piksel gambar [g] seukuran [GambarPdf.lebarPx] x [GambarPdf.tinggiPx], tegak (belum diputar); null = gagal. */
-    suspend fun gambar(halaman: Int, g: GambarPdf): Bitmap? = withContext(Dispatchers.IO) {
-        val kanvas = SharedMemory.create("lark-gambar", g.lebarPx * g.tinggiPx * 4)
+    suspend fun gambar(halaman: Int, g: GambarPdf): Bitmap? =
+        bitmapLewat(g.lebarPx, g.tinggiPx) { m, kanvas -> m.gambarObjek(id, halaman, g.indeks, kanvas, g.lebarPx, g.tinggiPx) }
+
+    /** Bitmap [lebar] x [tinggi] yang pikselnya diisi proses mesin lewat [isi]; null bila gagal. */
+    private suspend fun bitmapLewat(lebar: Int, tinggi: Int, isi: (IMesin, SharedMemory) -> Boolean): Bitmap? = withContext(Dispatchers.IO) {
+        val kanvas = SharedMemory.create("lark-gambar", lebar * tinggi * 4)
         try {
-            if (!engine.pakai { it.gambarObjek(id, halaman, g.indeks, kanvas, g.lebarPx, g.tinggiPx) }) return@withContext null
+            if (!engine.pakai { isi(it, kanvas) }) return@withContext null
             val piksel = kanvas.mapReadOnly()
             try {
-                Bitmap.createBitmap(g.lebarPx, g.tinggiPx, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(piksel) }
+                Bitmap.createBitmap(lebar, tinggi, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(piksel) }
             } finally {
                 SharedMemory.unmap(piksel)
             }
         } finally {
             kanvas.close()
         }
+    }
+
+    /** Gambar di [halaman], dari bawah ke atas; null = halaman gagal dimuat. */
+    suspend fun daftarGambar(halaman: Int): List<ObjekGambar>? =
+        engine.pakai { it.daftarGambar(id, halaman) }?.mapNotNull { it?.let(ObjekGambar::urai) }
+
+    /**
+     * Edit gambar [indeks] ([EditGambar]; [indeks] diabaikan untuk TAMBAH). [lama] = sudutnya saat dipilih
+     * ([ObjekGambar.sudut]): halaman yang sudah berubah ditolak. [baru] = sudut baru (pecahan). Gambar baru
+     * (ganti/tambah): [jpeg] (JPEG utuh, tak dikompres ulang) atau [bgra] (piksel tak terkali alfa [lebar] x [tinggi]).
+     * Berhasil = bisa diurung lewat [urungSunting] dengan [HasilEditGambar.id].
+     */
+    suspend fun editGambar(
+        halaman: Int,
+        jenis: Int,
+        indeks: Int,
+        lama: FloatArray?,
+        baru: FloatArray?,
+        jpeg: ParcelFileDescriptor? = null,
+        bgra: ByteArray? = null,
+        lebar: Int = 0,
+        tinggi: Int = 0,
+    ): HasilEditGambar = withContext(Dispatchers.IO) {
+        val piksel = bgra?.takeIf { it.isNotEmpty() }?.let { b ->
+            SharedMemory.create("lark-gambar-baru", b.size).also { m ->
+                val tulis = m.mapReadWrite()
+                try {
+                    tulis.put(b)
+                } finally {
+                    SharedMemory.unmap(tulis)
+                }
+            }
+        }
+        try {
+            engine.pakai { it.ubahGambar(id, halaman, jenis, indeks, lama, baru, jpeg, piksel, lebar, tinggi) }
+                ?.let(HasilEditGambar::dari) ?: HasilEditGambar.GAGAL
+        } finally {
+            piksel?.close()
+        }
+    }
+
+    /** Piksel gambar [indeks] seukuran [lebar] x [tinggi], tegak seperti tersimpan; null = gagal. */
+    suspend fun pikselGambar(halaman: Int, indeks: Int, lebar: Int, tinggi: Int): Bitmap? =
+        bitmapLewat(lebar, tinggi) { m, kanvas -> m.pikselGambar(id, halaman, indeks, kanvas, lebar, tinggi) }
+
+    /**
+     * JPEG asli gambar [indeks] ke [keluar], apa adanya (tanpa kompres ulang). False = gambarnya bukan JPEG yang
+     * bisa disalin begitu saja (transparan, CMYK, bukan DCT): pakai [pikselGambar]. Melempar [GalatMesin].
+     */
+    suspend fun jpegGambar(halaman: Int, indeks: Int, keluar: ParcelFileDescriptor): Boolean {
+        val h = engine.pakai { it.jpegGambar(id, halaman, indeks, keluar) }
+        if (h < 0) throw GalatMesin(Galat.dari(h.toLong()))
+        return h == 1
     }
 
     /** Potongan teks (satu baris, satu gaya) di titik pecahan; null = halaman gagal dimuat. */
@@ -401,6 +515,9 @@ class Dokumen internal constructor(
 
     /** Batalkan suntingan teks [idSunting]. */
     suspend fun urungSunting(idSunting: Int): Boolean = engine.pakai { it.urungSunting(id, idSunting) }
+
+    /** Terapkan lagi suntingan teks [idSunting] yang sudah dibatalkan. */
+    suspend fun ulangSunting(idSunting: Int): Boolean = engine.pakai { it.ulangSunting(id, idSunting) }
 
     /** Redaksi [kotak] (pecahan) di [halaman]; [rata] = paksa diratakan jadi gambar. Null = gagal. */
     suspend fun redaksi(halaman: Int, kotak: List<Kotak>, rata: Boolean = false): HasilRedaksi? =

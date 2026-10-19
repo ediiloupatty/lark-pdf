@@ -19,6 +19,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.larkpdf.app.data.Bahasa
 import com.larkpdf.app.ui.pembaca.BacaKeras
 import java.lang.ref.WeakReference
 
@@ -34,6 +35,11 @@ class LayananBaca : Service() {
     private var bk: BacaKeras? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    // Android 9–12: notifikasi memakai bahasa pilihan app (13+ dipasang sistem).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Bahasa.bungkus(newBase))
+    }
 
     override fun onCreate() {
         super.onCreate()

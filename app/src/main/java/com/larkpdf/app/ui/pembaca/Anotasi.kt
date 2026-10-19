@@ -3,14 +3,10 @@ package com.larkpdf.app.ui.pembaca
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,10 +17,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -40,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,13 +47,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,18 +64,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.R
 import com.larkpdf.app.data.TandaTangan
-import com.larkpdf.app.ui.TombolAksen
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Kotak
 import kotlin.math.roundToInt
 
-/** Alat anotasi di kapsul bawah pembaca (mockup: Stabilo · Pena · Catatan · Tanda tangan · ⋯). */
-enum class Alat { STABILO, PENA, CATATAN, TTD }
+/** Alat anotasi di kapsul bawah pembaca (mockup: Stabilo · Pena · Catatan · Tanda tangan · ⋯, plus Bentuk). */
+enum class Alat { STABILO, PENA, BENTUK, CATATAN, TTD }
 
 /** Kerja satu jari di halaman. Selain BACA, daftar hanya digeser dengan dua jari. KOTAK = redaksi. */
-enum class ModeSentuh { BACA, STABILO, PENA, HAPUS, KOTAK }
+enum class ModeSentuh { BACA, STABILO, PENA, HAPUS, KOTAK, BENTUK }
 
 class WarnaAlat(val warna: Color, @param:StringRes val nama: Int)
 
@@ -101,9 +94,6 @@ val PALET_PENA = listOf(
 
 /** Tebal pena dalam poin PDF (ikut membesar saat halaman diperbesar, seperti tinta di kertas). */
 const val TEBAL_PENA_PT = 2.2f
-
-/** Tinta tanda tangan: biru tua seperti pulpen. */
-val WARNA_TTD = Color(0xFF1C2A5C)
 
 /**
  * Anotasi yang sudah dikirim ke mesin, tetapi gambar halamannya belum dirender
@@ -126,6 +116,29 @@ class Goresan(override val halaman: Int, val warna: Color, val tebalPt: Float) :
 @Stable
 class SorotTertunda(override val halaman: Int, val kotak: List<Kotak>, val warna: Color) : Tertunda {
     override var versi by mutableIntStateOf(Int.MAX_VALUE)
+}
+
+/** Tanda tangan diketik/dari foto yang sudah dikirim ke mesin; [bentuk] dalam pecahan halaman. */
+@Stable
+class IsiTertunda(override val halaman: Int, bentuk: List<FloatArray>, val warna: Color) : Tertunda {
+    override var versi by mutableIntStateOf(Int.MAX_VALUE)
+    val jalur = jalurSatuan(bentuk)
+}
+
+/** Bentuk tertutup (koordinat 0–1) jadi satu Path nonzero; dilukis dengan skala kotak sasarannya. */
+fun jalurSatuan(bentuk: List<FloatArray>): Path = Path().apply {
+    fillType = PathFillType.NonZero
+    for (g in bentuk) {
+        if (g.size < 6) continue
+        moveTo(g[0], g[1])
+        for (i in 1 until g.size / 2) lineTo(g[i * 2], g[i * 2 + 1])
+        close()
+    }
+}
+
+/** [jalur] satuan (0–1) dilukis memenuhi [ukuran]. */
+fun DrawScope.lukisIsi(jalur: Path, warna: Color, ukuran: Size = size) {
+    scale(ukuran.width, ukuran.height, pivot = Offset.Zero) { drawPath(jalur, warna) }
 }
 
 /** Tempat tanda tangan: kiri-atas ([x], [y]) dan [lebar], pecahan halaman [halaman]. */
@@ -200,6 +213,7 @@ fun KapsulAlat(alat: Alat?, onAlat: (Alat) -> Unit, onMenu: () -> Unit, modifier
     ) {
         TombolAlat(Ikon.stabilo, R.string.stabilo, alat == Alat.STABILO) { onAlat(Alat.STABILO) }
         TombolAlat(Ikon.pena, R.string.pena, alat == Alat.PENA) { onAlat(Alat.PENA) }
+        TombolAlat(Ikon.bentuk, R.string.bentuk, alat == Alat.BENTUK) { onAlat(Alat.BENTUK) }
         TombolAlat(Ikon.catatan, R.string.catatan, alat == Alat.CATATAN) { onAlat(Alat.CATATAN) }
         TombolAlat(Ikon.tandaTangan, R.string.tanda_tangan, alat == Alat.TTD) { onAlat(Alat.TTD) }
         Box(Modifier.padding(horizontal = 4.dp).size(1.dp, 26.dp).background(Lark.warna.garis))
@@ -223,7 +237,7 @@ private fun TombolAlat(ikon: ImageVector, @StringRes nama: Int, aktif: Boolean, 
     }
 }
 
-/** Kapsul kecil di atas kapsul alat: warna, penghapus, urung (stabilo/pena), atau petunjuk singkat (catatan). */
+/** Kapsul kecil di atas kapsul alat: warna, penghapus, urung/ulang (stabilo/pena), atau petunjuk singkat (catatan). */
 @Composable
 fun PaletAlat(
     palet: List<WarnaAlat>?,
@@ -235,6 +249,8 @@ fun PaletAlat(
     bisaUrung: Boolean,
     onUrung: () -> Unit,
     modifier: Modifier = Modifier,
+    bisaUlang: Boolean = false,
+    onUlang: () -> Unit = {},
 ) {
     KapsulKecil(modifier) {
         palet?.forEachIndexed { i, w ->
@@ -260,40 +276,52 @@ fun PaletAlat(
         if (petunjuk != null) Text(petunjuk, style = Huruf.kecil, color = Lark.warna.teks2, modifier = Modifier.padding(horizontal = 12.dp))
         if (onPenghapus != null) {
             Garis()
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (menghapus) Lark.warna.aksen.copy(alpha = 0.18f) else Color.Transparent)
-                    .selectable(selected = menghapus, role = Role.Button, onClick = onPenghapus),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Ikon.penghapus,
-                    contentDescription = stringResource(R.string.penghapus),
-                    tint = if (menghapus) Lark.warna.aksenTeks else Lark.warna.teks,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            TombolBulat(Ikon.penghapus, stringResource(R.string.penghapus), menghapus, Role.Button, onPenghapus)
         }
-        if (bisaUrung) {
-            if (onPenghapus == null) Garis()
-            IconButton(onClick = onUrung) {
-                Icon(Ikon.urung, contentDescription = stringResource(R.string.urungkan), tint = Lark.warna.teks, modifier = Modifier.size(20.dp))
-            }
-        }
+        TombolUrungUlang(bisaUrung, onUrung, bisaUlang, onUlang, garisDulu = onPenghapus == null)
     }
 }
 
-/** Kendali saat menempel tanda tangan: batal, gambar ulang, tempel. */
+/** Tombol ikon bulat 44 dp di kapsul kecil; [aktif] = latar amber tipis. */
 @Composable
-fun PaletTtd(onBatal: () -> Unit, onGambarUlang: () -> Unit, onTempel: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TombolBulat(ikon: ImageVector, nama: String, aktif: Boolean, peran: Role, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(if (aktif) Lark.warna.aksen.copy(alpha = 0.18f) else Color.Transparent)
+            .selectable(selected = aktif, role = peran, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(ikon, contentDescription = nama, tint = if (aktif) Lark.warna.aksenTeks else Lark.warna.teks, modifier = Modifier.size(20.dp))
+    }
+}
+
+/**
+ * Urung dan ulang. Muncul berdua begitu salah satunya bisa dipakai, supaya letaknya tak
+ * bergeser di bawah jari saat langkah terakhir diurungkan; yang tak bisa dipakai diredupkan.
+ */
+@Composable
+internal fun TombolUrungUlang(bisaUrung: Boolean, onUrung: () -> Unit, bisaUlang: Boolean, onUlang: () -> Unit, garisDulu: Boolean) {
+    if (!bisaUrung && !bisaUlang) return
+    if (garisDulu) Garis()
+    IconButton(onClick = onUrung, enabled = bisaUrung) {
+        Icon(Ikon.urung, contentDescription = stringResource(R.string.urungkan), tint = if (bisaUrung) Lark.warna.teks else Lark.warna.teks3, modifier = Modifier.size(20.dp))
+    }
+    IconButton(onClick = onUlang, enabled = bisaUlang) {
+        Icon(Ikon.ulang, contentDescription = stringResource(R.string.ulangi), tint = if (bisaUlang) Lark.warna.teks else Lark.warna.teks3, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Kendali saat menempel tanda tangan: batal, ganti (tanda tangan lain/baru), tempel. */
+@Composable
+fun PaletTtd(onBatal: () -> Unit, onGanti: () -> Unit, onTempel: () -> Unit, modifier: Modifier = Modifier) {
     KapsulKecil(modifier) {
         IconButton(onClick = onBatal) {
             Icon(Ikon.tutup, contentDescription = stringResource(R.string.batal), tint = Lark.warna.teks2, modifier = Modifier.size(18.dp))
         }
-        IconButton(onClick = onGambarUlang) {
-            Icon(Ikon.pena, contentDescription = stringResource(R.string.gambar_ulang), tint = Lark.warna.teks, modifier = Modifier.size(20.dp))
+        IconButton(onClick = onGanti) {
+            Icon(Ikon.tandaTangan, contentDescription = stringResource(R.string.ttd_ganti), tint = Lark.warna.teks, modifier = Modifier.size(20.dp))
         }
         Garis()
         Row(
@@ -313,7 +341,7 @@ fun PaletTtd(onBatal: () -> Unit, onGambarUlang: () -> Unit, onTempel: () -> Uni
 }
 
 @Composable
-private fun KapsulKecil(modifier: Modifier, isi: @Composable () -> Unit) {
+internal fun KapsulKecil(modifier: Modifier, isi: @Composable () -> Unit) {
     val bentuk = RoundedCornerShape(26.dp)
     Row(
         modifier
@@ -328,7 +356,7 @@ private fun KapsulKecil(modifier: Modifier, isi: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Garis() {
+internal fun Garis() {
     Box(Modifier.padding(horizontal = 4.dp).size(1.dp, 22.dp).background(Lark.warna.garis))
 }
 
@@ -388,68 +416,6 @@ fun DialogSimpanPerubahan(onSimpan: () -> Unit, onBuang: () -> Unit, onBatal: ()
     )
 }
 
-/** Papan tanda tangan: gambar dengan jari, lalu Simpan (dipakai lagi lain kali). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun LembarTandaTangan(onSimpan: (TandaTangan) -> Unit, onTutup: () -> Unit) {
-    val garis = remember { mutableStateListOf<SnapshotStateList<Offset>>() }
-    val tebal = with(LocalDensity.current) { 3.dp.toPx() }
-    ModalBottomSheet(
-        onDismissRequest = onTutup,
-        sheetGesturesEnabled = false,
-        containerColor = Lark.warna.permukaan,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    ) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
-            Text(stringResource(R.string.tanda_tangan), style = Huruf.judulLembar, color = Lark.warna.teks)
-            Box(
-                Modifier
-                    .padding(top = 14.dp)
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val turun = awaitFirstDown()
-                            turun.consume()
-                            val g = mutableStateListOf(turun.position)
-                            garis += g
-                            while (true) {
-                                val e = awaitPointerEvent()
-                                val c = e.changes.firstOrNull { it.id == turun.id } ?: break
-                                if (c.positionChanged()) {
-                                    c.consume()
-                                    g += c.position
-                                }
-                                if (!c.pressed) break
-                            }
-                        }
-                    }
-                    .drawBehind {
-                        val y = size.height * 0.74f
-                        drawLine(Color(0xFFD9D4CE), Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), strokeWidth = 1.dp.toPx())
-                        garis.forEach { g ->
-                            lukisGoresan(g.map { Offset(it.x / size.width, it.y / size.height) }, WARNA_TTD, tebal)
-                        }
-                    },
-            )
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { garis.clear() }, enabled = garis.isNotEmpty()) {
-                    Text(stringResource(R.string.bersihkan), color = if (garis.isNotEmpty()) Lark.warna.teks2 else Lark.warna.teks3)
-                }
-                Spacer(Modifier.weight(1f))
-                if (garis.isNotEmpty()) {
-                    TombolAksen(stringResource(R.string.simpan), onClick = {
-                        val mentah = garis.map { g -> FloatArray(g.size * 2) { i -> if (i % 2 == 0) g[i / 2].x else g[i / 2].y } }
-                        TandaTangan.dari(mentah)?.let(onSimpan)
-                    })
-                }
-            }
-        }
-    }
-}
-
 /**
  * Tanda tangan yang sedang ditempatkan: digeser dengan jari, diubah ukurannya
  * lewat pegangan di pojok kanan-bawah. [kotak] = halaman di layar (piksel).
@@ -466,6 +432,8 @@ fun HantuTtd(ttd: TandaTangan, tempat: TempatTtd, kotak: Rect, rasioHalaman: Flo
     val lebarPx = tempat.lebar * kotak.width
     val tinggiPx = tinggiF * kotak.height
     val aksen = Lark.warna.aksen
+    val tinta = Color(ttd.warna)
+    val jalurIsi = remember(ttd) { ttd.isi.takeIf { it.isNotEmpty() }?.let(::jalurSatuan) }
     Box(
         Modifier
             .offset { IntOffset(kiri.roundToInt(), atas.roundToInt()) }
@@ -489,7 +457,8 @@ fun HantuTtd(ttd: TandaTangan, tempat: TempatTtd, kotak: Rect, rasioHalaman: Flo
                     style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
                 )
                 val lebarTinta = (TEBAL_TTD_RELATIF * size.width).coerceAtLeast(1f)
-                ttd.garis.forEach { g -> lukisGoresan(List(g.size / 2) { Offset(g[it * 2], g[it * 2 + 1]) }, WARNA_TTD, lebarTinta) }
+                jalurIsi?.let { lukisIsi(it, tinta) }
+                ttd.garis.forEach { g -> lukisGoresan(List(g.size / 2) { Offset(g[it * 2], g[it * 2 + 1]) }, tinta, lebarTinta) }
             },
     ) {
         // Pegangan ubah ukuran: 40 dp supaya mudah diraih, titik amber di tengahnya.

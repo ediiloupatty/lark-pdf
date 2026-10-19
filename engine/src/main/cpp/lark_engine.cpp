@@ -48,6 +48,9 @@ constexpr jint GALAT_HALAMAN = FPDF_ERR_PAGE;
 constexpr jint GALAT_SIMPAN = 104;           // PDF baru gagal dibuat/ditulis
 constexpr jint GALAT_FORMAT_GAMBAR = 105;    // gambar bukan JPEG yang terbaca
 
+// Sumber "halaman kosong" di daftar susun; cermin HalamanSusun.KOSONG.
+constexpr jint SUSUN_KOSONG = -1;
+
 struct Dokumen {
     int fd = -1;
     FPDF_FILEACCESS akses{};
@@ -291,9 +294,24 @@ std::string alamat(FPDF_DOCUMENT doc, FPDF_ACTION aksi) {
 constexpr jint ANOT_STABILO = 0;
 constexpr jint ANOT_TINTA = 1;
 constexpr jint ANOT_CATATAN = 2;
+constexpr jint ANOT_ISI = 3;
+constexpr jint ANOT_GARIS = 4;
+constexpr jint ANOT_PANAH = 5;
+constexpr jint ANOT_KOTAK = 6;
+constexpr jint ANOT_ELIPS = 7;
 
 // Sisi ikon catatan (poin); PDFium menggambar ikon 20 x 20 di pojok kiri-bawah Rect.
 constexpr float SISI_CATATAN = 20;
+
+// Kepala panah terbuka (cermin Bentuk.kt): dua sayap 28° dari batang, sepanjang
+// max(3,5 x tebal, 8 pt) tetapi tak lebih dari 45% batang.
+constexpr float SUDUT_PANAH = 28.0f * 3.14159265f / 180.0f;
+constexpr float KEPALA_PANAH_KALI = 3.5f;
+constexpr float KEPALA_PANAH_MIN = 8.0f;
+constexpr float KEPALA_PANAH_MAKS = 0.45f;
+
+// Bentuk lebih kecil dari ini (poin) dianggap tak sengaja.
+constexpr float BENTUK_MIN = 0.5f;
 
 // Halaman yang dimuat sebentar untuk mengubah anotasinya.
 struct Halaman {
@@ -414,6 +432,29 @@ bool hapusAnot(FPDF_PAGE page, FPDF_ANNOTATION a, int indeks) {
     return ok;
 }
 
+// Penghapus: anotasi disembunyikan (/F Hidden), bukan dicabut, supaya bisa dimunculkan lagi
+// (urung); app mencabutnya sebelum menyimpan. /NM dipastikan unik di halaman (diganti
+// [namaBaru] bila kosong atau kembar) supaya bisa ditemukan lagi. Hasil: "bendera|nama"
+// (bendera = /F sebelum disembunyikan), atau null bila gagal.
+jstring sembunyikan(JNIEnv* env, FPDF_PAGE page, FPDF_ANNOTATION a, jstring namaBaru) {
+    std::vector<FPDF_WCHAR> nama = nilaiTeks(a, "NM");
+    bool unik = nama.size() > 1;
+    for (int i = 0, n = FPDFPage_GetAnnotCount(page), sama = 0; unik && i < n; ++i) {
+        Anot b(FPDFPage_GetAnnot(page, i));
+        if (b.a != nullptr && samaNama(b.a, nama) && ++sama > 1) unik = false;
+    }
+    if (!unik) {
+        nama = lebar(env, namaBaru);
+        if (nama.size() <= 1 || !FPDFAnnot_SetStringValue(a, "NM", nama.data())) return nullptr;
+    }
+    const int bendera = FPDFAnnot_GetFlags(a);
+    if (!FPDFAnnot_SetFlags(a, bendera | FPDF_ANNOT_FLAG_HIDDEN)) return nullptr;
+    const std::string kepala = std::to_string(bendera) + "|";
+    std::vector<jchar> semua(kepala.begin(), kepala.end());
+    semua.insert(semua.end(), nama.begin(), nama.end() - 1);
+    return env->NewString(semua.data(), static_cast<jsize>(semua.size()));
+}
+
 float jarakRuas(FS_POINTF p, FS_POINTF a, FS_POINTF b) {
     const float dx = b.x - a.x, dy = b.y - a.y;
     const float panjang2 = dx * dx + dy * dy;
@@ -426,8 +467,44 @@ bool dalam(float x0, float y0, float x1, float y1, FS_POINTF p, float r) {
     return p.x >= std::min(x0, x1) - r && p.x <= std::max(x0, x1) + r && p.y >= std::min(y0, y1) - r && p.y <= std::max(y0, y1) + r;
 }
 
+// Kotak/elips: yang berisi (/IC) kena di mana saja di dalamnya, yang kosong hanya di garisnya,
+// supaya coretan di dalam kotak tetap bisa dihapus sendiri.
+bool kenaBentuk(FPDF_ANNOTATION a, FPDF_ANNOTATION_SUBTYPE jenis, FS_POINTF p, float r) {
+    FS_RECTF k{};
+    if (!FPDFAnnot_GetRect(a, &k)) return false;
+    unsigned int cr = 0, cg = 0, cb = 0, ca = 0;
+    if (FPDFAnnot_GetColor(a, FPDFANNOT_COLORTYPE_InteriorColor, &cr, &cg, &cb, &ca) && dalam(k.left, k.bottom, k.right, k.top, p, r)) return true;
+    float h = 0, v = 0, w = 1;
+    FPDFAnnot_GetBorder(a, &h, &v, &w);
+    w = std::max(w, 0.0f);
+    // Garis digambar di tengah tebalnya, di dalam Rect (seperti tampilan buatan PDFium).
+    float kiri = std::min(k.left, k.right) + w / 2, kanan = std::max(k.left, k.right) - w / 2;
+    float bawah = std::min(k.bottom, k.top) + w / 2, atas = std::max(k.bottom, k.top) - w / 2;
+    if (kiri > kanan) kiri = kanan = (kiri + kanan) / 2;
+    if (bawah > atas) bawah = atas = (bawah + atas) / 2;
+    const float batas = r + std::max(w, 1.0f) / 2;
+    if (jenis == FPDF_ANNOT_SQUARE) {
+        const FS_POINTF s[4] = {{kiri, bawah}, {kanan, bawah}, {kanan, atas}, {kiri, atas}};
+        for (int i = 0; i < 4; ++i) {
+            if (jarakRuas(p, s[i], s[(i + 1) % 4]) <= batas) return true;
+        }
+        return false;
+    }
+    // Elips didekati 64 ruas.
+    const float cx = (kiri + kanan) / 2, cy = (bawah + atas) / 2, rx = (kanan - kiri) / 2, ry = (atas - bawah) / 2;
+    FS_POINTF lalu{cx + rx, cy};
+    for (int i = 1; i <= 64; ++i) {
+        const float t = static_cast<float>(i) * 2.0f * 3.14159265f / 64.0f;
+        const FS_POINTF kini{cx + rx * std::cos(t), cy + ry * std::sin(t)};
+        if (jarakRuas(p, lalu, kini) <= batas) return true;
+        lalu = kini;
+    }
+    return false;
+}
+
 // Titik [p] (koordinat halaman) mengenai anotasi, dengan kelonggaran [r] poin.
 bool kena(FPDF_ANNOTATION a, FPDF_ANNOTATION_SUBTYPE jenis, FS_POINTF p, float r) {
+    if (jenis == FPDF_ANNOT_SQUARE || jenis == FPDF_ANNOT_CIRCLE) return kenaBentuk(a, jenis, p, r);
     if (jenis == FPDF_ANNOT_INK) {
         float h = 0, v = 0, w = 1;
         FPDFAnnot_GetBorder(a, &h, &v, &w);
@@ -529,6 +606,10 @@ jintArray hasilSunting(JNIEnv* env, Dokumen* d, lark::HasilSunting& h) {
     jint id = 0;
     if (h.galat == lark::SUNTING_OK && h.catatan) {
         id = h.catatan->id;
+        // Suntingan baru memutus ulang (redo): yang sudah diurungkan tak akan dipakai lagi.
+        d->suntingan.erase(std::remove_if(d->suntingan.begin(), d->suntingan.end(),
+                                          [](const std::unique_ptr<lark::Suntingan>& s) { return s->diurung; }),
+                           d->suntingan.end());
         d->suntingan.push_back(std::move(h.catatan));
         if (d->suntingan.size() > MAKS_SUNTINGAN) d->suntingan.erase(d->suntingan.begin());
     }
@@ -536,6 +617,29 @@ jintArray hasilSunting(JNIEnv* env, Dokumen* d, lark::HasilSunting& h) {
     jintArray hasil = env->NewIntArray(4);
     if (hasil != nullptr) env->SetIntArrayRegion(hasil, 0, 4, isi);
     return hasil;
+}
+
+// Titik ruang gambar (u, v) → pecahan halaman "x,y" (kiri-atas halaman di layar).
+std::string pecahanGambar(FPDF_PAGE page, const FS_MATRIX& m, double u, double v) {
+    int x = 0, y = 0;
+    FPDF_PageToDevice(page, 0, 0, SKALA, SKALA, 0, m.a * u + m.c * v + m.e, m.b * u + m.d * v + m.f, &x, &y);
+    char buf[48];
+    std::snprintf(buf, sizeof(buf), "%.6f,%.6f", static_cast<double>(x) / SKALA, static_cast<double>(y) / SKALA);
+    return buf;
+}
+
+// Sudut gambar [kiri-atas x, y, kanan-atas x, y, kiri-bawah x, y] (pecahan; ruang gambar (0, 1),
+// (1, 1), (0, 0)) → matriks ruang gambar → halaman. Boleh di luar 0–1 (gambar keluar tepi halaman).
+bool letakDari(JNIEnv* env, FPDF_PAGE page, jfloatArray sudut, FS_MATRIX& m) {
+    if (sudut == nullptr || env->GetArrayLength(sudut) != 6) return false;
+    float s[6] = {0};
+    env->GetFloatArrayRegion(sudut, 0, 6, s);
+    for (float v : s) {
+        if (!std::isfinite(v) || std::fabs(v) > 100) return false;
+    }
+    const FS_POINTF ka = keHalaman(page, s[0], s[1]), kn = keHalaman(page, s[2], s[3]), kb = keHalaman(page, s[4], s[5]);
+    m = {kn.x - ka.x, kn.y - ka.y, ka.x - kb.x, ka.y - kb.y, kb.x, kb.y};
+    return true;
 }
 
 }  // namespace
@@ -851,8 +955,16 @@ Java_com_larkpdf_engine_NativeMesin_info(JNIEnv* env, jclass, jlong pegangan) {
     return keArray(env, baris);
 }
 
+// Izin dokumen: bit /P (PDF 32000 tabel 22). Semua bit (-1) = tanpa enkripsi atau dibuka
+// dengan password pemilik.
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_izin(JNIEnv*, jclass, jlong pegangan) {
+    return static_cast<jint>(FPDF_GetDocPermissions(dari(pegangan)->doc));
+}
+
 // PDF baru dari halaman dokumen-dokumen terbuka, ditulis ke fdKeluar.
-// daftar = [indeksSumber, halaman, putar (kelipatan 90 derajat searah jarum jam)] berulang.
+// daftar = [indeksSumber, halaman, putar (kelipatan 90 derajat searah jarum jam)] berulang;
+// [SUSUN_KOSONG, lebar, tinggi] = halaman kosong, ukurannya dalam 1/100 poin.
 // Halaman berurutan dari sumber yang sama diimpor sekaligus supaya sumber daya
 // bersama (huruf, gambar) tak tergandakan. Mengembalikan jumlah halaman, atau galat negatif.
 JNIEXPORT jint JNICALL
@@ -871,6 +983,23 @@ Java_com_larkpdf_engine_NativeMesin_susun(JNIEnv* env, jclass, jlongArray sumber
     jint hasil = 0;
     for (jsize i = 0; i < n && hasil == 0;) {
         const jint s = d[i];
+        if (s == SUSUN_KOSONG) {
+            const double lebar = d[i + 1] / 100.0;
+            const double tinggi = d[i + 2] / 100.0;
+            if (!(lebar >= 3 && lebar <= 14400 && tinggi >= 3 && tinggi <= 14400)) {
+                hasil = -GALAT_HALAMAN;
+                break;
+            }
+            FPDF_PAGE page = FPDFPage_New(baru, posisi, lebar, tinggi);
+            if (page == nullptr) {
+                hasil = -GALAT_SIMPAN;
+                break;
+            }
+            FPDF_ClosePage(page);
+            ++posisi;
+            i += 3;
+            continue;
+        }
         if (s < 0 || s >= nSumber) {
             hasil = -GALAT_HALAMAN;
             break;
@@ -959,7 +1088,11 @@ Java_com_larkpdf_engine_NativeMesin_dariGambar(JNIEnv* env, jclass, jintArray fd
 //   stabilo: [x0, y0, x1, y1] per kotak teks
 //   tinta:   [n, x, y, x, y, ...] per goresan (n = jumlah titik)
 //   catatan: [x, y] tempat ikon, teks = isinya
-// warna ARGB, tebal = tebal garis tinta (poin), nama = /NM unik untuk urung.
+//   isi:     [n, x, y, x, y, ...] per bentuk tertutup (tanda tangan diketik/dari foto), diisi aturan nonzero
+//   garis, panah: [x0, y0, x1, y1] pangkal dan ujung; jadi tinta (PDFium tak bisa membuat /Line),
+//            panah = batang + kepala terbuka, jadi tampil sama di semua penampil
+//   kotak, elips: [x0, y0, x1, y1] dua pojok; jadi /Square, /Circle bergaris tanpa isi
+// warna ARGB, tebal = tebal garis tinta/bentuk (poin), nama = /NM unik untuk urung.
 JNIEXPORT jboolean JNICALL
 Java_com_larkpdf_engine_NativeMesin_tambahAnotasi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint jenis,
                                                   jfloatArray data, jint warna, jfloat tebal, jstring teks, jstring nama) {
@@ -975,6 +1108,11 @@ Java_com_larkpdf_engine_NativeMesin_tambahAnotasi(JNIEnv* env, jclass, jlong peg
         case ANOT_STABILO: jenisPdf = FPDF_ANNOT_HIGHLIGHT; break;
         case ANOT_TINTA: jenisPdf = FPDF_ANNOT_INK; break;
         case ANOT_CATATAN: jenisPdf = FPDF_ANNOT_TEXT; break;
+        case ANOT_ISI: jenisPdf = FPDF_ANNOT_STAMP; break;
+        case ANOT_GARIS:
+        case ANOT_PANAH: jenisPdf = FPDF_ANNOT_INK; break;
+        case ANOT_KOTAK: jenisPdf = FPDF_ANNOT_SQUARE; break;
+        case ANOT_ELIPS: jenisPdf = FPDF_ANNOT_CIRCLE; break;
         default: return JNI_FALSE;
     }
     Anot a(FPDFPage_CreateAnnot(h.page, jenisPdf));
@@ -983,7 +1121,51 @@ Java_com_larkpdf_engine_NativeMesin_tambahAnotasi(JNIEnv* env, jclass, jlong peg
     bool ok = true;
     Batas batas;
     float lebihan = 0;
-    if (jenis == ANOT_STABILO) {
+    const float tebalBentuk = std::clamp(tebal, 0.25f, 50.0f);
+    if (jenis == ANOT_GARIS || jenis == ANOT_PANAH) {
+        ok = n == 4;
+        const FS_POINTF p0 = ok ? keHalaman(h.page, v[0], v[1]) : FS_POINTF{};
+        const FS_POINTF p1 = ok ? keHalaman(h.page, v[2], v[3]) : FS_POINTF{};
+        const float panjang = std::hypot(p1.x - p0.x, p1.y - p0.y);
+        ok = ok && panjang >= BENTUK_MIN;
+        if (ok) {
+            FS_POINTF batang[2] = {p0, p1};
+            ok = FPDFAnnot_AddInkStroke(a.a, batang, 2) >= 0;
+            batas.tambah(p0);
+            batas.tambah(p1);
+        }
+        if (ok && jenis == ANOT_PANAH) {
+            // Arah dari ujung kembali ke pangkal, diputar ±SUDUT_PANAH: sayap kiri, ujung, sayap kanan.
+            const float dx = (p0.x - p1.x) / panjang, dy = (p0.y - p1.y) / panjang;
+            const float sayap = std::min(std::max(KEPALA_PANAH_KALI * tebalBentuk, KEPALA_PANAH_MIN), KEPALA_PANAH_MAKS * panjang);
+            const float c = std::cos(SUDUT_PANAH), s = std::sin(SUDUT_PANAH);
+            FS_POINTF kepala[3] = {
+                {p1.x + sayap * (dx * c - dy * s), p1.y + sayap * (dx * s + dy * c)},
+                p1,
+                {p1.x + sayap * (dx * c + dy * s), p1.y + sayap * (-dx * s + dy * c)},
+            };
+            ok = FPDFAnnot_AddInkStroke(a.a, kepala, 3) >= 0;
+            batas.tambah(kepala[0]);
+            batas.tambah(kepala[2]);
+        }
+        ok = ok && FPDFAnnot_SetBorder(a.a, 0, 0, tebalBentuk);
+        // Sudut lancip di ujung panah menjorok ±1 x tebal melewati titik ujung.
+        lebihan = jenis == ANOT_PANAH ? tebalBentuk : tebalBentuk / 2;
+    } else if (jenis == ANOT_KOTAK || jenis == ANOT_ELIPS) {
+        ok = n == 4;
+        if (ok) {
+            // Keempat pojok dipetakan: halaman yang diputar tetap benar.
+            for (const FS_POINTF& t : {keHalaman(h.page, v[0], v[1]), keHalaman(h.page, v[2], v[1]), keHalaman(h.page, v[0], v[3]),
+                                       keHalaman(h.page, v[2], v[3])}) {
+                batas.tambah(t);
+            }
+            ok = batas.kanan - batas.kiri >= BENTUK_MIN && batas.atas - batas.bawah >= BENTUK_MIN;
+        }
+        // Tampilan buatan PDFium menggambar garis di dalam Rect (Rect diciutkan setengah tebal):
+        // Rect diperlebar setengah tebal supaya garisnya tepat di kotak yang ditarik.
+        ok = ok && FPDFAnnot_SetBorder(a.a, 0, 0, tebalBentuk);
+        lebihan = tebalBentuk / 2;
+    } else if (jenis == ANOT_STABILO) {
         ok = n % 4 == 0;
         for (jsize i = 0; ok && i + 3 < n; i += 4) {
             // Keempat pojok dipetakan: halaman yang diputar tetap benar.
@@ -1014,6 +1196,47 @@ Java_com_larkpdf_engine_NativeMesin_tambahAnotasi(JNIEnv* env, jclass, jlong peg
         }
         ok = ok && FPDFAnnot_SetBorder(a.a, 0, 0, std::clamp(tebal, 0.25f, 50.0f));
         lebihan = tebal / 2;
+    } else if (jenis == ANOT_ISI) {
+        std::vector<std::vector<FS_POINTF>> bentuk;
+        for (jsize i = 0; ok && i < n;) {
+            const int jumlah = static_cast<int>(v[i]);
+            if (jumlah < 3 || i + 1 + jumlah * 2 > n) {
+                ok = false;
+                break;
+            }
+            std::vector<FS_POINTF> p;
+            p.reserve(static_cast<size_t>(jumlah));
+            for (int k = 0; k < jumlah; ++k) {
+                p.push_back(keHalaman(h.page, v[i + 1 + k * 2], v[i + 2 + k * 2]));
+                batas.tambah(p.back());
+            }
+            bentuk.push_back(std::move(p));
+            i += 1 + jumlah * 2;
+        }
+        ok = ok && !bentuk.empty();
+        // Rect lebih dulu: tampilan (/AP) kosong dibuat dengan BBox = Rect, lalu path diisikan ke sana
+        // dalam koordinat halaman. Satu path banyak subpath: lubang huruf (o, e) tetap berlubang.
+        lebihan = 0.5f;
+        if (ok) {
+            const FS_RECTF r = batas.rect(lebihan);
+            ok = FPDFAnnot_SetRect(a.a, &r);
+        }
+        FPDF_PAGEOBJECT path = ok ? FPDFPageObj_CreateNewPath(bentuk[0][0].x, bentuk[0][0].y) : nullptr;
+        ok = ok && path != nullptr;
+        for (size_t s = 0; ok && s < bentuk.size(); ++s) {
+            const std::vector<FS_POINTF>& p = bentuk[s];
+            if (s > 0) ok = FPDFPath_MoveTo(path, p[0].x, p[0].y);
+            for (size_t k = 1; ok && k < p.size(); ++k) ok = FPDFPath_LineTo(path, p[k].x, p[k].y);
+            ok = ok && FPDFPath_Close(path);
+        }
+        ok = ok && FPDFPath_SetDrawMode(path, FPDF_FILLMODE_WINDING, 0) &&
+             FPDFPageObj_SetFillColor(path, (warna >> 16) & 0xFF, (warna >> 8) & 0xFF, warna & 0xFF,
+                                      (static_cast<unsigned int>(warna) >> 24) & 0xFF);
+        if (ok) {
+            ok = FPDFAnnot_AppendObject(a.a, path);
+            if (ok) path = nullptr;  // kini milik anotasi
+        }
+        if (path != nullptr) FPDFPageObj_Destroy(path);
     } else {
         ok = n == 2;
         if (ok) {
@@ -1024,13 +1247,16 @@ Java_com_larkpdf_engine_NativeMesin_tambahAnotasi(JNIEnv* env, jclass, jlong peg
             ok = FPDFAnnot_SetStringValue(a.a, "Contents", lebar(env, teks).data());
         }
     }
-    if (ok && !batas.kosong()) {
+    if (ok && !batas.kosong() && jenis != ANOT_ISI) {
         const FS_RECTF r = batas.rect(lebihan);
         ok = FPDFAnnot_SetRect(a.a, &r);
     }
     if (ok) {
-        FPDFAnnot_SetColor(a.a, FPDFANNOT_COLORTYPE_Color, (warna >> 16) & 0xFF, (warna >> 8) & 0xFF, warna & 0xFF,
-                           (static_cast<unsigned int>(warna) >> 24) & 0xFF);
+        // Warna stempel ada di path-nya sendiri; /C pada stempel tak bermakna.
+        if (jenis != ANOT_ISI) {
+            FPDFAnnot_SetColor(a.a, FPDFANNOT_COLORTYPE_Color, (warna >> 16) & 0xFF, (warna >> 8) & 0xFF, warna & 0xFF,
+                               (static_cast<unsigned int>(warna) >> 24) & 0xFF);
+        }
         const int bendera = jenis == ANOT_CATATAN ? FPDF_ANNOT_FLAG_PRINT | FPDF_ANNOT_FLAG_NOZOOM | FPDF_ANNOT_FLAG_NOROTATE
                                                   : FPDF_ANNOT_FLAG_PRINT;
         FPDFAnnot_SetFlags(a.a, bendera);
@@ -1059,11 +1285,13 @@ Java_com_larkpdf_engine_NativeMesin_hapusAnotasi(JNIEnv* env, jclass, jlong pega
     return JNI_FALSE;
 }
 
-// Penghapus: anotasi teratas di titik (fx, fy) dihapus. radius = kelonggaran, pecahan lebar halaman.
-JNIEXPORT jboolean JNICALL
-Java_com_larkpdf_engine_NativeMesin_hapusAnotasiDi(JNIEnv*, jclass, jlong pegangan, jint halaman, jfloat fx, jfloat fy, jfloat radius) {
+// Penghapus: anotasi teratas di titik (fx, fy) disembunyikan (lihat sembunyikan). radius =
+// kelonggaran, pecahan lebar halaman. null = tak ada yang kena.
+JNIEXPORT jstring JNICALL
+Java_com_larkpdf_engine_NativeMesin_sembunyikanAnotasiDi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jfloat fx, jfloat fy,
+                                                         jfloat radius, jstring namaBaru) {
     Halaman h(dari(pegangan)->doc, halaman);
-    if (h.page == nullptr) return JNI_FALSE;
+    if (h.page == nullptr) return nullptr;
     const FS_POINTF p = keHalaman(h.page, fx, fy);
     const FS_POINTF q = keHalaman(h.page, fx + radius, fy);
     const float r = std::hypot(q.x - p.x, q.y - p.y);
@@ -1072,7 +1300,31 @@ Java_com_larkpdf_engine_NativeMesin_hapusAnotasiDi(JNIEnv*, jclass, jlong pegang
         if (a.a == nullptr) continue;
         const FPDF_ANNOTATION_SUBTYPE jenis = FPDFAnnot_GetSubtype(a.a);
         if (!bolehDihapus(jenis) || (FPDFAnnot_GetFlags(a.a) & FPDF_ANNOT_FLAG_HIDDEN) != 0) continue;
-        if (kena(a.a, jenis, p, r)) return hapusAnot(h.page, a.a, i) ? JNI_TRUE : JNI_FALSE;
+        if (kena(a.a, jenis, p, r)) return sembunyikan(env, h.page, a.a, namaBaru);
+    }
+    return nullptr;
+}
+
+// Anotasi ke-[indeks] disembunyikan (hapus catatan; lihat sembunyikan).
+JNIEXPORT jstring JNICALL
+Java_com_larkpdf_engine_NativeMesin_sembunyikanAnotasi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint indeks, jstring namaBaru) {
+    Halaman h(dari(pegangan)->doc, halaman);
+    if (h.page == nullptr) return nullptr;
+    Anot a(FPDFPage_GetAnnot(h.page, indeks));
+    if (a.a == nullptr || !bolehDihapus(FPDFAnnot_GetSubtype(a.a))) return nullptr;
+    return sembunyikan(env, h.page, a.a, namaBaru);
+}
+
+// /F anotasi bernama [nama] jadi [bendera]: memunculkan lagi anotasi yang disembunyikan
+// penghapus (urung), atau menyembunyikannya lagi (ulang).
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_aturBenderaAnotasi(JNIEnv* env, jclass, jlong pegangan, jint halaman, jstring nama, jint bendera) {
+    Halaman h(dari(pegangan)->doc, halaman);
+    if (h.page == nullptr) return JNI_FALSE;
+    const std::vector<FPDF_WCHAR> dicari = lebar(env, nama);
+    for (int i = FPDFPage_GetAnnotCount(h.page) - 1; i >= 0; --i) {
+        Anot a(FPDFPage_GetAnnot(h.page, i));
+        if (a.a != nullptr && samaNama(a.a, dicari)) return FPDFAnnot_SetFlags(a.a, bendera) ? JNI_TRUE : JNI_FALSE;
     }
     return JNI_FALSE;
 }
@@ -1483,17 +1735,115 @@ Java_com_larkpdf_engine_NativeMesin_tambahTeks(JNIEnv* env, jclass, jlong pegang
     return hasilSunting(env, d, h);
 }
 
+// Urungkan suntingan [id]; catatannya tetap dipegang supaya bisa diulang.
 JNIEXPORT jboolean JNICALL
 Java_com_larkpdf_engine_NativeMesin_urungSunting(JNIEnv*, jclass, jlong pegangan, jint id) {
     Dokumen* d = dari(pegangan);
     d->lepasTeks();
-    for (auto it = d->suntingan.begin(); it != d->suntingan.end(); ++it) {
-        if ((*it)->id != id) continue;
-        const bool ok = lark::urungkan(d->doc, **it);
-        d->suntingan.erase(it);
-        return ok ? JNI_TRUE : JNI_FALSE;
+    for (const std::unique_ptr<lark::Suntingan>& s : d->suntingan) {
+        if (s->id == id) return lark::urungkan(d->doc, *s) ? JNI_TRUE : JNI_FALSE;
     }
     return JNI_FALSE;
+}
+
+// Ulangi suntingan [id] yang sudah diurungkan.
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_ulangSunting(JNIEnv*, jclass, jlong pegangan, jint id) {
+    Dokumen* d = dari(pegangan);
+    d->lepasTeks();
+    for (const std::unique_ptr<lark::Suntingan>& s : d->suntingan) {
+        if (s->id == id) return lark::ulangi(d->doc, *s) ? JNI_TRUE : JNI_FALSE;
+    }
+    return JNI_FALSE;
+}
+
+// --- Edit gambar (lihat lark_sunting.h) ----------------------------------------
+
+// Gambar di halaman, urut dari bawah ke atas: "indeks|x0,y0,x1,y1,x2,y2|lebarPx,tinggiPx" dengan sudut
+// kiri-atas, kanan-atas, kiri-bawah gambar (pecahan). indeks -1 = di dalam form XObject (tak bisa diubah).
+// Null = halaman gagal dimuat.
+JNIEXPORT jobjectArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_daftarGambar(JNIEnv* env, jclass, jlong pegangan, jint halaman) {
+    constexpr size_t MAKS_GAMBAR = 4000;
+    Dokumen* d = dari(pegangan);
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return nullptr;
+    std::vector<std::string> baris;
+    for (const lark::InfoGambar& g : lark::daftarGambar(h.page)) {
+        if (baris.size() >= MAKS_GAMBAR) break;
+        baris.push_back(std::to_string(g.indeks) + "|" + pecahanGambar(h.page, g.m, 0, 1) + "," + pecahanGambar(h.page, g.m, 1, 1) + "," +
+                        pecahanGambar(h.page, g.m, 0, 0) + "|" + std::to_string(g.lebarPx) + "," + std::to_string(g.tinggiPx));
+    }
+    return keArray(env, baris);
+}
+
+// Edit gambar [indeks] (lihat lark::ubahGambar); lama/baru = sudut seperti daftarGambar. Gambar baru:
+// JPEG lewat fdJpeg (>= 0), atau piksel BGRA tak terkali alfa lebar x tinggi di bgra. Hasil seperti suntingTeks.
+JNIEXPORT jintArray JNICALL
+Java_com_larkpdf_engine_NativeMesin_ubahGambar(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint jenis, jint indeks,
+                                               jfloatArray lama, jfloatArray baru, jint fdJpeg, jobject bgra, jint lebar, jint tinggi) {
+    Dokumen* d = dari(pegangan);
+    d->lepasTeks();
+    FS_MATRIX mLama{1, 0, 0, 1, 0, 0}, mBaru{1, 0, 0, 1, 0, 0};
+    {
+        Halaman h(d->doc, halaman);
+        if (h.page == nullptr) return nullptr;
+        if (jenis != lark::GAMBAR_TAMBAH && !letakDari(env, h.page, lama, mLama)) return nullptr;
+        if (jenis != lark::GAMBAR_HAPUS && !letakDari(env, h.page, baru, mBaru)) return nullptr;
+    }
+    lark::IsiGambar isi;
+    Masukan m;
+    if (fdJpeg >= 0) {
+        struct stat st {};
+        if (fstat(fdJpeg, &st) != 0 || st.st_size <= 0 || st.st_size > 64L * 1024 * 1024) return nullptr;
+        m.fd = fdJpeg;
+        m.akses.m_FileLen = static_cast<unsigned long>(st.st_size);
+        m.akses.m_GetBlock = bacaMasukan;
+        m.akses.m_Param = &m;
+        isi.jpeg = &m.akses;
+    } else if (bgra != nullptr) {
+        if (lebar <= 0 || tinggi <= 0 || lebar > 8192 || tinggi > 8192) return nullptr;
+        const auto* piksel = static_cast<const uint8_t*>(env->GetDirectBufferAddress(bgra));
+        if (piksel == nullptr || env->GetDirectBufferCapacity(bgra) < static_cast<jlong>(lebar) * tinggi * 4) return nullptr;
+        isi.bgra = piksel;
+        isi.lebar = lebar;
+        isi.tinggi = tinggi;
+    }
+    lark::HasilSunting h = lark::ubahGambar(d->doc, halaman, jenis, indeks, mLama, mBaru, &isi, d->idBaru());
+    return hasilSunting(env, d, h);
+}
+
+// Gambar ke-[indeks] (urutan objek di halaman) sebagai RGBA lebar x tinggi, tegak seperti tersimpan.
+JNIEXPORT jboolean JNICALL
+Java_com_larkpdf_engine_NativeMesin_pikselGambar(JNIEnv* env, jclass, jlong pegangan, jint halaman, jint indeks, jobject kanvas, jint lebar, jint tinggi) {
+    if (lebar <= 0 || tinggi <= 0 || lebar > 8192 || tinggi > 8192) return JNI_FALSE;
+    auto* piksel = static_cast<uint8_t*>(env->GetDirectBufferAddress(kanvas));
+    if (piksel == nullptr || env->GetDirectBufferCapacity(kanvas) < static_cast<jlong>(lebar) * tinggi * 4) return JNI_FALSE;
+    Dokumen* d = dari(pegangan);
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr || indeks < 0 || indeks >= FPDFPage_CountObjects(h.page)) return JNI_FALSE;
+    FPDF_PAGEOBJECT o = FPDFPage_GetObject(h.page, indeks);
+    if (FPDFPageObj_GetType(o) != FPDF_PAGEOBJ_IMAGE) return JNI_FALSE;
+    return lark::gambarObjek(d->doc, h.page, o, lebar, tinggi, piksel) ? JNI_TRUE : JNI_FALSE;
+}
+
+// JPEG asli gambar ke-[indeks] ke fd (lihat lark::jpegAsli): 1 = tertulis, 0 = bukan JPEG yang bisa disalin, negatif = galat.
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_jpegGambar(JNIEnv*, jclass, jlong pegangan, jint halaman, jint indeks, jint fd) {
+    Dokumen* d = dari(pegangan);
+    Halaman h(d->doc, halaman);
+    if (h.page == nullptr) return -GALAT_HALAMAN;
+    if (indeks < 0 || indeks >= FPDFPage_CountObjects(h.page)) return 0;
+    const std::vector<uint8_t> data = lark::jpegAsli(h.page, FPDFPage_GetObject(h.page, indeks));
+    if (data.empty()) return 0;
+    size_t tertulis = 0;
+    while (tertulis < data.size()) {
+        const ssize_t n = write(fd, data.data() + tertulis, data.size() - tertulis);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return -GALAT_SIMPAN;
+        tertulis += static_cast<size_t>(n);
+    }
+    return 1;
 }
 
 // Tulis dokumen (beserta perubahannya) ke fd. inkremental: berkas asli + bagian

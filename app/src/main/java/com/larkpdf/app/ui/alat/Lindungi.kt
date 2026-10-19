@@ -38,12 +38,15 @@ import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.HasilKompres
 import com.larkpdf.app.data.InfoBerkas
+import com.larkpdf.app.ui.BarisNilai
+import com.larkpdf.app.ui.LabelBagian
 import com.larkpdf.app.ui.TombolAksen
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.GalatMesin
+import com.larkpdf.engine.IzinPdf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -119,7 +122,10 @@ fun Kompres(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onBuka: (Uri) 
     }
 }
 
-/** Kunci dengan password (AES-256): PDF baru yang hanya terbuka dengan password itu. */
+/**
+ * Kunci dengan password (AES-256): PDF baru yang hanya terbuka dengan password itu.
+ * Cetak/salin bisa dicabut; dengan pembatasan, password membuka boleh kosong.
+ */
 @Composable
 fun KunciPdf(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onHasil: (Uri) -> Unit, onKembali: () -> Unit) {
     val context = LocalContext.current
@@ -132,6 +138,8 @@ fun KunciPdf(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onHasil: (Uri
     var lamaSalah by remember { mutableStateOf(false) }
     var sandi by remember { mutableStateOf("") }
     var ulangi by remember { mutableStateOf("") }
+    var cetak by rememberSaveable { mutableStateOf(true) }
+    var salin by rememberSaveable { mutableStateOf(true) }
     var sibuk by remember { mutableStateOf(false) }
     BackHandler(enabled = !sibuk, onBack = onKembali)
     LaunchedEffect(uri) {
@@ -145,7 +153,10 @@ fun KunciPdf(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onHasil: (Uri
     }
     val nama = info?.nama.orEmpty()
     val beda = ulangi.isNotEmpty() && ulangi != sandi
-    val siap = perluSandiLama != null && sandi.isNotEmpty() && ulangi == sandi && (perluSandiLama == false || sandiLama.isNotEmpty())
+    val izin = IzinPdf(cetak = cetak, salin = salin)
+    // Tanpa password membuka pun bisa dikunci, asal ada yang dibatasi.
+    val siap = perluSandiLama != null && ulangi == sandi && (sandi.isNotEmpty() || izin.terbatas) &&
+        (perluSandiLama == false || sandiLama.isNotEmpty())
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(bottom = ruangBawah.calculateBottomPadding() + 72.dp)) {
@@ -160,6 +171,13 @@ fun KunciPdf(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onHasil: (Uri
                     KolomSandi(ulangi, { ulangi = it }, stringResource(R.string.ulangi_sandi), if (beda) stringResource(R.string.sandi_beda) else null)
                 }
             }
+            item {
+                Column(Modifier.padding(horizontal = 24.dp)) {
+                    LabelBagian(stringResource(R.string.izinkan), Modifier.padding(top = 18.dp))
+                    BarisNilai(stringResource(R.string.cetak), { cetak = !cetak }, stringResource(if (cetak) R.string.aktif else R.string.mati), panah = false)
+                    BarisNilai(stringResource(R.string.salin), { salin = !salin }, stringResource(if (salin) R.string.aktif else R.string.mati), panah = false)
+                }
+            }
         }
         if (siap) {
             TombolAksen(
@@ -170,7 +188,7 @@ fun KunciPdf(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onHasil: (Uri
                         sibuk = true
                         try {
                             val lama = sandiLama.takeIf { perluSandiLama == true }
-                            onHasil(wadah.penyusun.kunci(uri, lama, sandi, sumberDaya.getString(R.string.nama_terkunci, tanpaPdf(nama))))
+                            onHasil(wadah.penyusun.kunci(uri, lama, sandi, izin, sumberDaya.getString(R.string.nama_terkunci, tanpaPdf(nama))))
                             wadah.semuaPdf.muat()
                         } catch (e: CancellationException) {
                             throw e

@@ -136,6 +136,11 @@ abstract class MesinService : Service() {
             NativeMesin.info(p)
         }
 
+        override fun izin(dok: Long): Int = synchronized(kunci) {
+            val p = pegangan(dok) ?: return -1
+            NativeMesin.izin(p)
+        }
+
         override fun susun(dok: LongArray, daftar: IntArray, keluar: ParcelFileDescriptor): Int = synchronized(kunci) {
             try {
                 val p = LongArray(dok.size) { pegangan(dok[it]) ?: return -Galat.DOKUMEN_TAK_ADA.kode }
@@ -174,9 +179,19 @@ abstract class MesinService : Service() {
             if (nama.isNullOrEmpty()) false else NativeMesin.hapusAnotasi(p, halaman, nama)
         }
 
-        override fun hapusAnotasiDi(dok: Long, halaman: Int, fx: Float, fy: Float, radius: Float): Boolean = synchronized(kunci) {
+        override fun sembunyikanAnotasiDi(dok: Long, halaman: Int, fx: Float, fy: Float, radius: Float, namaBaru: String?): String? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            if (namaBaru.isNullOrEmpty()) null else NativeMesin.sembunyikanAnotasiDi(p, halaman, fx, fy, radius, namaBaru)
+        }
+
+        override fun sembunyikanAnotasi(dok: Long, halaman: Int, indeks: Int, namaBaru: String?): String? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            if (namaBaru.isNullOrEmpty()) null else NativeMesin.sembunyikanAnotasi(p, halaman, indeks, namaBaru)
+        }
+
+        override fun aturBenderaAnotasi(dok: Long, halaman: Int, nama: String?, bendera: Int): Boolean = synchronized(kunci) {
             val p = pegangan(dok) ?: return false
-            NativeMesin.hapusAnotasiDi(p, halaman, fx, fy, radius)
+            if (nama.isNullOrEmpty()) false else NativeMesin.aturBenderaAnotasi(p, halaman, nama, bendera)
         }
 
         override fun catatan(dok: Long, halaman: Int): Array<String> = synchronized(kunci) {
@@ -242,13 +257,21 @@ abstract class MesinService : Service() {
             }
         }
 
-        override fun kunci(masuk: ParcelFileDescriptor, sandiLama: ByteArray?, keluar: ParcelFileDescriptor, sandiBaru: ByteArray): Int =
+        override fun kunci(
+            masuk: ParcelFileDescriptor,
+            sandiLama: ByteArray?,
+            keluar: ParcelFileDescriptor,
+            sandiBaru: ByteArray,
+            sandiPemilik: ByteArray?,
+            izin: Int,
+        ): Int =
             synchronized(kunciQpdf) {
                 try {
-                    NativeMesin.kunci(masuk.fd, sandiLama, keluar.fd, sandiBaru)
+                    NativeMesin.kunci(masuk.fd, sandiLama, keluar.fd, sandiBaru, sandiPemilik, izin)
                 } finally {
                     sandiLama?.fill(0)
                     sandiBaru.fill(0)
+                    sandiPemilik?.fill(0)
                     masuk.close()
                     keluar.close()
                 }
@@ -341,6 +364,65 @@ abstract class MesinService : Service() {
         override fun urungSunting(dok: Long, id: Int): Boolean = synchronized(kunci) {
             val p = pegangan(dok) ?: return false
             NativeMesin.urungSunting(p, id)
+        }
+
+        override fun ulangSunting(dok: Long, id: Int): Boolean = synchronized(kunci) {
+            val p = pegangan(dok) ?: return false
+            NativeMesin.ulangSunting(p, id)
+        }
+
+        override fun daftarGambar(dok: Long, halaman: Int): Array<String>? = synchronized(kunci) {
+            val p = pegangan(dok) ?: return null
+            NativeMesin.daftarGambar(p, halaman)
+        }
+
+        override fun ubahGambar(
+            dok: Long,
+            halaman: Int,
+            jenis: Int,
+            indeks: Int,
+            lama: FloatArray?,
+            baru: FloatArray?,
+            jpeg: ParcelFileDescriptor?,
+            piksel: SharedMemory?,
+            lebar: Int,
+            tinggi: Int,
+        ): IntArray? = synchronized(kunci) {
+            try {
+                val p = pegangan(dok) ?: return null
+                val buffer = piksel?.mapReadOnly()
+                try {
+                    NativeMesin.ubahGambar(p, halaman, jenis, indeks, lama, baru, jpeg?.fd ?: -1, buffer, lebar, tinggi)
+                } finally {
+                    buffer?.let(SharedMemory::unmap)
+                }
+            } finally {
+                runCatching { jpeg?.close() }
+                piksel?.close()
+            }
+        }
+
+        override fun pikselGambar(dok: Long, halaman: Int, indeks: Int, kanvas: SharedMemory, lebar: Int, tinggi: Int): Boolean = synchronized(kunci) {
+            try {
+                val p = pegangan(dok) ?: return false
+                val buffer = kanvas.mapReadWrite()
+                try {
+                    NativeMesin.pikselGambar(p, halaman, indeks, buffer, lebar, tinggi)
+                } finally {
+                    SharedMemory.unmap(buffer)
+                }
+            } finally {
+                kanvas.close()
+            }
+        }
+
+        override fun jpegGambar(dok: Long, halaman: Int, indeks: Int, keluar: ParcelFileDescriptor): Int = synchronized(kunci) {
+            try {
+                val p = pegangan(dok) ?: return -Galat.DOKUMEN_TAK_ADA.kode
+                NativeMesin.jpegGambar(p, halaman, indeks, keluar.fd)
+            } finally {
+                keluar.close()
+            }
         }
 
         override fun siapkanTtd(

@@ -32,7 +32,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,8 +62,17 @@ import kotlinx.coroutines.delay
 
 /** Cari nama dan ISI semua PDF (Terbaru + Semua PDF), dikelompokkan per dokumen dengan potongan teks + halaman. */
 @Composable
-fun Cari(wadah: Wadah, ruangBawah: PaddingValues, onBuka: (HasilDokumen, String, Int?) -> Unit) {
+fun Cari(
+    wadah: Wadah,
+    ruangBawah: PaddingValues,
+    onBuka: (HasilDokumen, String, Int?) -> Unit,
+    /** Dibuka dari widget atau pintasan: kolom cari langsung aktif dengan papan ketik terbuka. */
+    fokusAwal: Boolean = false,
+    onFokusDipakai: () -> Unit = {},
+) {
     var kueri by rememberSaveable { mutableStateOf("") }
+    val peminta = remember { FocusRequester() }
+    val papanKetik = LocalSoftwareKeyboardController.current
     var hasil by remember { mutableStateOf<List<HasilDokumen>>(emptyList()) }
     val dibentang = remember { mutableStateListOf<String>() }
     val kemajuan by wadah.indeks.kemajuan.collectAsState()
@@ -91,12 +103,19 @@ fun Cari(wadah: Wadah, ruangBawah: PaddingValues, onBuka: (HasilDokumen, String,
                         textStyle = Huruf.baris.copy(color = Lark.warna.teks),
                         cursorBrush = SolidColor(Lark.warna.aksen),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).focusRequester(peminta),
                         decorationBox = { isi ->
                             if (kueri.isEmpty()) Text(stringResource(R.string.cari_petunjuk), style = Huruf.baris, color = Lark.warna.teks3)
                             isi()
                         },
                     )
+                    // Di dalam item yang sama dengan kolomnya: peminta fokus sudah terpasang saat dipanggil.
+                    LaunchedEffect(fokusAwal) {
+                        if (!fokusAwal) return@LaunchedEffect
+                        onFokusDipakai()
+                        runCatching { peminta.requestFocus() }
+                        papanKetik?.show()
+                    }
                     if (kueri.isNotEmpty()) {
                         IconButton(onClick = { kueri = "" }, modifier = Modifier.size(32.dp)) {
                             Icon(Ikon.tutup, contentDescription = stringResource(R.string.hapus), tint = Lark.warna.teks2, modifier = Modifier.size(18.dp))

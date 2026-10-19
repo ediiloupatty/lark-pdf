@@ -1,5 +1,6 @@
 package com.larkpdf.app.ui.beranda
 
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +47,8 @@ import com.larkpdf.app.ui.GarisTipis
 import com.larkpdf.app.ui.Jarak
 import com.larkpdf.app.ui.LabelBagian
 import com.larkpdf.app.ui.SampulHalaman
+import com.larkpdf.app.ui.kapital
+import com.larkpdf.app.ui.pembaca.klikKanan
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
@@ -58,6 +61,7 @@ fun Beranda(
     ruangBawah: PaddingValues,
     onBuka: (Entri) -> Unit,
     onBukaBerkas: () -> Unit,
+    onBukaTautan: () -> Unit,
     onPindai: () -> Unit,
     onFavorit: () -> Unit,
     onSemua: () -> Unit,
@@ -96,6 +100,8 @@ fun Beranda(
                 BarisIkon(Ikon.folder, stringResource(R.string.folder), onFolder, nilai = jumlahFolder?.toString())
                 GarisTipis()
                 BarisIkon(Ikon.bukaBerkas, stringResource(R.string.buka_berkas), onBukaBerkas)
+                GarisTipis()
+                BarisIkon(Ikon.tautan, stringResource(R.string.buka_dari_tautan), onBukaTautan)
             }
         }
         if (sisanya.isNotEmpty()) {
@@ -136,7 +142,7 @@ private fun Lanjutkan(wadah: Wadah, entri: Entri, onBuka: (Entri) -> Unit) {
     ) {
         SampulHalaman(wadah, entri, 112.dp, 152.dp, bayangan = 18.dp)
         Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.lanjutkan).uppercase(), style = Huruf.label, color = Lark.warna.aksenTeks)
+            Text(stringResource(R.string.lanjutkan).kapital(), style = Huruf.label, color = Lark.warna.aksenTeks)
             Text(entri.nama, style = Huruf.judulDokumen, color = Lark.warna.teks, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (entri.jumlahHalaman > 0) {
                 Text(stringResource(R.string.halaman_dari, entri.halaman + 1, entri.jumlahHalaman), style = Huruf.kecil, color = Lark.warna.teks2)
@@ -164,6 +170,8 @@ fun BarisDokumen(wadah: Wadah, entri: Entri, onBuka: (Entri) -> Unit, modifier: 
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 68.dp)
+                // Tetikus: klik kanan = menu yang sama dengan tekan lama.
+                .klikKanan { menu = true }
                 .combinedClickable(onClick = { onBuka(entri) }, onLongClick = { menu = true }),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -190,12 +198,22 @@ fun BarisDokumen(wadah: Wadah, entri: Entri, onBuka: (Entri) -> Unit, modifier: 
                     lingkup.launch { wadah.terbaru.aturFavorit(entri.uri, !entri.favorit) }
                 },
             )
+            if (entri.tetap && wadah.pintasan.bisaSematkan()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tambah_ke_layar_utama)) },
+                    onClick = {
+                        menu = false
+                        lingkup.launch {
+                            if (!wadah.sematkanKeLayarUtama(entri.uri)) Toast.makeText(context, R.string.pintasan_tak_didukung, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.hapus_dari_terbaru)) },
                 onClick = {
                     menu = false
-                    wadah.lupakanSandi(entri.uri)
-                    lingkup.launch { wadah.terbaru.hapus(entri.uri) }
+                    lingkup.launch { wadah.hapusDariTerbaru(entri.uri) }
                 },
             )
         }

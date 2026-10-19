@@ -38,6 +38,7 @@ fun Alat(
     onRedaksi: () -> Unit,
     onTtdDigital: () -> Unit,
     onSuntingTeks: () -> Unit,
+    onSuntingGambar: () -> Unit,
     onKeWord: () -> Unit,
     onBandingkan: () -> Unit,
 ) {
@@ -61,7 +62,16 @@ fun Alat(
                 AlatPdf(Ikon.perisai, R.string.alat_ttd_digital, onTtdDigital),
             ),
         ),
-        Kelompok(R.string.alat_ubah, listOf(AlatPdf(Ikon.editTeks, R.string.alat_edit_teks, onSuntingTeks), AlatPdf(Ikon.word, R.string.alat_word, onKeWord), AlatPdf(Ikon.ocr, R.string.alat_ocr, onKenaliTeks), AlatPdf(Ikon.bandingkan, R.string.alat_bandingkan, onBandingkan))),
+        Kelompok(
+            R.string.alat_ubah,
+            listOf(
+                AlatPdf(Ikon.editTeks, R.string.alat_edit_teks, onSuntingTeks),
+                AlatPdf(Ikon.editGambar, R.string.alat_edit_gambar, onSuntingGambar),
+                AlatPdf(Ikon.word, R.string.alat_word, onKeWord),
+                AlatPdf(Ikon.ocr, R.string.alat_ocr, onKenaliTeks),
+                AlatPdf(Ikon.bandingkan, R.string.alat_bandingkan, onBandingkan),
+            ),
+        ),
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ruangBawah) {
         item {

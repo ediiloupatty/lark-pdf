@@ -43,21 +43,31 @@ interface IMesin {
     // Metadata: Title, Author, Subject, Keywords, Creator, Producer, CreationDate, ModDate, versi.
     String[] info(long dok);
 
-    // PDF baru dari halaman dokumen terbuka, ditulis ke keluar. daftar = [indeksSumber, halaman, putar] berulang.
-    // Mengembalikan jumlah halaman, atau galat negatif.
+    // Bit izin /P (lihat IzinPdf); -1 = semua diizinkan.
+    int izin(long dok);
+
+    // PDF baru dari halaman dokumen terbuka, ditulis ke keluar. daftar = [indeksSumber, halaman, putar] berulang;
+    // [-1, lebar, tinggi] = halaman kosong (1/100 poin). Mengembalikan jumlah halaman, atau galat negatif.
     int susun(in long[] dok, in int[] daftar, in ParcelFileDescriptor keluar);
 
     // PDF baru dari gambar JPEG; ukuran = [lebarPt, tinggiPt] per gambar.
     int dariGambar(in ParcelFileDescriptor[] gambar, in float[] ukuran, in ParcelFileDescriptor keluar);
 
-    // Anotasi baru (jenis: 0 stabilo, 1 tinta, 2 catatan; data pecahan halaman). nama = /NM unik.
+    // Anotasi baru (jenis lihat Anotasi.kt; data pecahan halaman). nama = /NM unik.
     boolean tambahAnotasi(long dok, int halaman, int jenis, in float[] data, int warna, float tebal, String teks, String nama);
 
     // Hapus anotasi bernama nama (urung).
     boolean hapusAnotasi(long dok, int halaman, String nama);
 
-    // Hapus anotasi teratas di titik (penghapus); radius pecahan lebar halaman.
-    boolean hapusAnotasiDi(long dok, int halaman, float fx, float fy, float radius);
+    // Penghapus: sembunyikan anotasi teratas di titik; radius pecahan lebar halaman.
+    // "bendera|nama" (lihat Tersembunyi), null bila tak ada yang kena.
+    String sembunyikanAnotasiDi(long dok, int halaman, float fx, float fy, float radius, String namaBaru);
+
+    // Sembunyikan anotasi ke-indeks (hapus catatan). Seperti sembunyikanAnotasiDi.
+    String sembunyikanAnotasi(long dok, int halaman, int indeks, String namaBaru);
+
+    // Ganti /F anotasi bernama nama: munculkan lagi (urung penghapus) atau sembunyikan lagi (ulang).
+    boolean aturBenderaAnotasi(long dok, int halaman, String nama, int bendera);
 
     // Catatan di halaman: "indeks|x0|y0|x1|y1|isi".
     String[] catatan(long dok, int halaman);
@@ -89,8 +99,9 @@ interface IMesin {
     // PDF lebih kecil; tingkat 0 = tanpa rugi, 1 = seimbang, 2 = terkecil. 0 = berhasil.
     int kompres(in ParcelFileDescriptor masuk, in byte[] sandi, in ParcelFileDescriptor keluar, int tingkat);
 
-    // Kunci dengan password (AES-256). 0 = berhasil.
-    int kunci(in ParcelFileDescriptor masuk, in byte[] sandiLama, in ParcelFileDescriptor keluar, in byte[] sandiBaru);
+    // Kunci AES-256. sandiBaru kosong = terbuka tanpa password; sandiPemilik null = sama dengan sandiBaru;
+    // izin = bit /P yang diberikan (cetak, salin). 0 = berhasil.
+    int kunci(in ParcelFileDescriptor masuk, in byte[] sandiLama, in ParcelFileDescriptor keluar, in byte[] sandiBaru, in byte[] sandiPemilik, int izin);
 
     // Salinan tanpa password/pembatasan. 0 = berhasil.
     int hapusSandi(in ParcelFileDescriptor masuk, in byte[] sandi, in ParcelFileDescriptor keluar);
@@ -132,6 +143,25 @@ interface IMesin {
 
     // Batalkan suntingan/tambahan teks [id].
     boolean urungSunting(long dok, int id);
+
+    // Terapkan lagi suntingan [id] yang sudah dibatalkan.
+    boolean ulangSunting(long dok, int id);
+
+    // Edit gambar (lihat ObjekGambar.kt). Gambar di halaman, dari bawah ke atas:
+    // "indeks|x0,y0,x1,y1,x2,y2|lebarPx,tinggiPx"; null bila halaman gagal dimuat.
+    String[] daftarGambar(long dok, int halaman);
+
+    // jenis = EditGambar.*; lama/baru = sudut pecahan. Gambar baru (ganti/tambah) lewat jpeg (JPEG utuh)
+    // atau piksel (BGRA tak terkali alfa, lebar x tinggi); yang tak dipakai null. Hasil seperti suntingTeks;
+    // id bisa diurung/diulang lewat urungSunting/ulangSunting.
+    int[] ubahGambar(long dok, int halaman, int jenis, int indeks, in float[] lama, in float[] baru,
+            in ParcelFileDescriptor jpeg, in SharedMemory piksel, int lebar, int tinggi);
+
+    // Gambar objek [indeks] ke kanvas RGBA lebar x tinggi, tegak seperti tersimpan.
+    boolean pikselGambar(long dok, int halaman, int indeks, in SharedMemory kanvas, int lebar, int tinggi);
+
+    // JPEG asli gambar [indeks] ke keluar: 1 = tertulis, 0 = tak bisa disalin apa adanya, negatif = galat.
+    int jpegGambar(long dok, int halaman, int indeks, in ParcelFileDescriptor keluar);
 
     // qpdf: salinan masuk + pembaruan inkremental tanda tangan digital dengan tempat CMS kosong.
     // kotak = pecahan [x0, y0, x1, y1]; nama/waktu/tampilan UTF-8. [galat, awalIsi, akhirIsi].

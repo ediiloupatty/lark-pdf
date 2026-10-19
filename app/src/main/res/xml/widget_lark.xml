@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Lanjutkan membaca". Android 12+: 4×2 bawaan, bentuk mengikuti ukuran (widget/Widget.kt).
+     Android 9–11: minWidth/minHeight = ukuran bawaan, boleh dikecilkan sampai 2×1. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_deskripsi"
+    android:initialLayout="@layout/widget_sedang"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_pratinjau_gambar"
+    android:previewLayout="@layout/widget_pratinjau"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

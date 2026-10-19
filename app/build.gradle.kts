@@ -69,6 +69,11 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // 18 bahasa (sama dengan Lark Audio): terjemahan yang hilang membuat UI campur bahasa.
+    lint {
+        error += "MissingTranslation"
+    }
 }
 
 dependencies {

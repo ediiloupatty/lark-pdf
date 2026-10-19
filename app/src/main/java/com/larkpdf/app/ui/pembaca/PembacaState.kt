@@ -12,31 +12,39 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.AksesSemuaFile
 import com.larkpdf.app.data.Entri
+import com.larkpdf.app.data.GambarMasuk
 import com.larkpdf.app.data.InfoBerkas
 import com.larkpdf.app.data.Keluaran
 import com.larkpdf.app.data.Penanda
 import com.larkpdf.app.data.ttd.HasilTtd
+import com.larkpdf.engine.Anotasi
 import com.larkpdf.engine.ButirIsi
 import com.larkpdf.engine.Catatan
 import com.larkpdf.engine.Dokumen
 import com.larkpdf.engine.Galat
+import com.larkpdf.engine.HasilEditGambar
 import com.larkpdf.engine.HasilSuntingTeks
 import com.larkpdf.engine.GalatMesin
 import com.larkpdf.engine.InfoDokumen
 import com.larkpdf.engine.Isian
+import com.larkpdf.engine.IzinPdf
 import com.larkpdf.engine.JenisIsian
 import com.larkpdf.engine.Kotak
+import com.larkpdf.engine.ObjekGambar
 import com.larkpdf.engine.PotonganTeks
 import com.larkpdf.engine.Tautan
+import com.larkpdf.engine.Tersembunyi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 
 sealed interface Keadaan {
@@ -88,6 +96,10 @@ class PembacaState(
     var isi by mutableStateOf<List<ButirIsi>?>(null)
         private set
 
+    /** Izin dari pembuat PDF: cetak dan salin dihormati seperti pembaca lain. */
+    var izin by mutableStateOf(IzinPdf.SEMUA)
+        private set
+
     private var dokumen: Dokumen? = null
     private var sandiAktif: String? = null
     private var sudahDipulihkan = false
@@ -95,10 +107,19 @@ class PembacaState(
     private val cache = object : LruCache<Long, Bitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: Long, value: Bitmap) = value.byteCount
     }
+    private val cacheMini = object : LruCache<Int, Bitmap>(16 * 1024 * 1024) {
+        override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+    }
     private val cacheTeks = LruCache<Int, String>(16)
     private val cacheTautan = LruCache<Int, List<Tautan>>(32)
     private val cacheCatatan = LruCache<Int, List<Catatan>>(32)
     private val cacheIsian = LruCache<Int, List<Isian>>(32)
+
+    // Kursor tetikus (teks/tautan) dan Edit gambar: dibaca tanpa menunggu proses mesin.
+    private val cacheBaris = LruCache<Int, List<Kotak>>(32)
+    private val cacheGambar = LruCache<Int, List<ObjekGambar>>(32)
+    private val dimuat = HashSet<Int>()
+    private val dimuatGambar = HashSet<Int>()
 
     /** Ada anotasi yang belum ditulis ke berkas. */
     var berubah by mutableStateOf(false)
@@ -107,9 +128,15 @@ class PembacaState(
     /** Versi gambar per halaman: naik tiap anotasinya berubah, jadi halaman itu dirender ulang. */
     val versi = mutableStateMapOf<Int, Int>()
 
-    /** Anotasi yang ditambahkan sejak dibuka (halaman, /NM), terbaru di ujung: untuk urung. */
-    private val riwayat = ArrayDeque<Pair<Int, String>>()
+    /** Perubahan sejak dibuka, terbaru di ujung: untuk urung; yang diurungkan pindah ke [ulangan]. */
+    private val riwayat = ArrayDeque<Kelompok>()
+    private val ulangan = ArrayDeque<Kelompok>()
+
+    /** Anotasi yang kini disembunyikan penghapus (halaman, /NM): dicabut sebelum disimpan. */
+    private val tersembunyi = HashSet<Pair<Int, String>>()
     var bisaUrung by mutableStateOf(false)
+        private set
+    var bisaUlang by mutableStateOf(false)
         private set
 
     /**
@@ -136,13 +163,19 @@ class PembacaState(
                 if (versi.isNotEmpty()) {
                     // Dibuka ulang (mesin sempat mati): anotasi yang belum disimpan ikut hilang.
                     cache.evictAll()
+                    cacheMini.evictAll()
                     cacheCatatan.evictAll()
                     cacheIsian.evictAll()
+                    cacheBaris.evictAll()
+                    cacheGambar.evictAll()
                     versi.keys.toList().forEach { versi[it] = (versi[it] ?: 0) + 1 }
                 }
                 berubah = false
                 riwayat.clear()
-                bisaUrung = false
+                ulangan.clear()
+                tersembunyi.clear()
+                perbaruiRiwayat()
+                izin = runCatching { d.izin() }.getOrDefault(IzinPdf.SEMUA)
                 dokumen = d
                 sandiAktif = coba
                 keadaan = Keadaan.Siap(d.jumlahHalaman, ukuran)
@@ -159,6 +192,7 @@ class PembacaState(
                         tetap = bisaDibukaLagi(),
                     ),
                 )
+                wadah.dokumenDibuka(uri)
             } catch (e: GalatMesin) {
                 if (e.galat == Galat.SANDI && tersimpan != null) {
                     // Sandi yang diingat tak cocok lagi (berkas diganti): lupakan, tanya ulang tanpa pesan salah.
@@ -187,6 +221,17 @@ class PembacaState(
             }
             null
         }
+    }
+
+    /** Gambar halaman [i] selebar [lebar] yang sudah ada di cache, tanpa merender. */
+    fun dariCache(i: Int, lebar: Int): Bitmap? = cache.get((i.toLong() shl 32) or lebar.toLong())
+
+    /** Gambar mini untuk kisi halaman; cache sendiri supaya tak mengusir gambar halaman yang sedang dibaca. */
+    suspend fun renderMini(i: Int): Bitmap? {
+        cacheMini.get(i)?.let { return it }
+        val d = dokumen ?: return null
+        val ukuran = (keadaan as? Keadaan.Siap)?.ukuran?.getOrNull(i)
+        return runCatching { d.render(i, LEBAR_MINI, ukuran) }.getOrNull()?.also { cacheMini.put(i, it) }
     }
 
     /** Ubin tajam saat zoom: hanya bagian halaman yang terlihat, pada resolusi layar. */
@@ -242,61 +287,214 @@ class PembacaState(
             t.fy >= l.kotak.y0 - kelonggaran && t.fy <= l.kotak.y1 + kelonggaran
     }
 
+    /**
+     * Apa yang ada di bawah kursor tetikus, dari cache saja (tanpa menunggu mesin): null = isi halaman
+     * [t] belum dimuat; [muatUntukKursor] memuatnya sekali.
+     */
+    fun diBawahKursor(t: TitikHalaman): DiBawahKursor? {
+        val baris = cacheBaris.get(t.halaman) ?: return null
+        val tautan = cacheTautan.get(t.halaman) ?: return null
+        fun di(k: Kotak) = t.fx >= k.x0 && t.fx <= k.x1 && t.fy >= k.y0 && t.fy <= k.y1
+        return when {
+            tautan.any { di(it.kotak) } || cacheIsian.get(t.halaman)?.any { it.bisaDiubah && di(it.kotak) } == true ||
+                cacheCatatan.get(t.halaman)?.any { di(it.kotak) } == true -> DiBawahKursor.TAUTAN
+            baris.any(::di) -> DiBawahKursor.TEKS
+            else -> DiBawahKursor.KOSONG
+        }
+    }
+
+    /** Baris teks, tautan, isian, dan catatan [halaman] untuk kursor; sekali per halaman sampai halamannya berubah. */
+    suspend fun muatUntukKursor(halaman: Int) {
+        if (!dimuat.add(halaman)) return
+        try {
+            if (cacheBaris.get(halaman) == null) cacheBaris.put(halaman, kotakTeks(halaman, 0, -1))
+            tautan(halaman)
+            isian(halaman)
+            catatan(halaman)
+        } finally {
+            dimuat.remove(halaman)
+        }
+    }
+
+    /** Titik [t] ada di atas teks menurut cache baris; null = belum dimuat. */
+    fun diAtasTeks(t: TitikHalaman): Boolean? =
+        cacheBaris.get(t.halaman)?.any { t.fx >= it.x0 && t.fx <= it.x1 && t.fy >= it.y0 && t.fy <= it.y1 }
+
     suspend fun info(): InfoDokumen? = dokumen?.let { d -> runCatching { d.info() }.getOrNull() }
 
     // --- Anotasi ---
 
     private fun berubahDi(halaman: Int) {
         cache.snapshot().keys.filter { (it ushr 32).toInt() == halaman }.forEach { cache.remove(it) }
+        cacheMini.remove(halaman)
         cacheTeks.remove(halaman)
         cacheCatatan.remove(halaman)
         cacheIsian.remove(halaman)
+        cacheBaris.remove(halaman)
+        cacheGambar.remove(halaman)
         versi[halaman] = (versi[halaman] ?: 0) + 1
         berubah = true
     }
 
-    private fun catat(halaman: Int, nama: String) {
-        riwayat.addLast(halaman to nama)
+    /** Satu perubahan yang bisa diurung dan diulang. */
+    private sealed interface Langkah {
+        val halaman: Int
+    }
+
+    /** Anotasi buatan app bernama [nama] (/NM); [buat] membuatnya lagi saat diulang. */
+    private class Ditambah(override val halaman: Int, val nama: String, val buat: suspend (Dokumen, String) -> Boolean) : Langkah
+
+    /** Anotasi yang dihapus: disembunyikan sampai Simpan, jadi bisa dimunculkan lagi. */
+    private class Disembunyikan(override val halaman: Int, val t: Tersembunyi) : Langkah
+
+    /** Suntingan teks [id] di mesin. */
+    private class Disunting(override val halaman: Int, val id: Int) : Langkah
+
+    /**
+     * Langkah yang diurung sekaligus: stabilo lintas halaman, tanda tangan (isi + goresan),
+     * atau satu sapuan penghapus ([sapuan] = jari yang menyapu; 0 = bukan penghapus).
+     */
+    private class Kelompok(val langkah: MutableList<Langkah>, val sapuan: Long = 0)
+
+    private fun perbaruiRiwayat() {
+        bisaUrung = riwayat.isNotEmpty()
+        bisaUlang = ulangan.isNotEmpty()
+    }
+
+    /** Perubahan baru: masuk riwayat, dan yang tadi diurungkan tak bisa diulang lagi. */
+    private fun catat(k: Kelompok) {
+        if (k.langkah.isEmpty()) return
+        riwayat.addLast(k)
         if (riwayat.size > MAKS_RIWAYAT) riwayat.removeFirst()
-        bisaUrung = true
+        ulangan.clear()
+        perbaruiRiwayat()
+    }
+
+    /** Anotasi baru lewat [aksi] (diberi /NM baru); null bila gagal. Belum masuk riwayat. */
+    private suspend fun buat(halaman: Int, aksi: suspend (Dokumen, String) -> Boolean): Ditambah? {
+        val d = dokumen ?: return null
+        val nama = "lark-" + UUID.randomUUID()
+        if (!runCatching { aksi(d, nama) }.getOrDefault(false)) return null
+        berubahDi(halaman)
+        return Ditambah(halaman, nama, aksi)
     }
 
     private suspend fun tambah(halaman: Int, aksi: suspend (Dokumen, String) -> Boolean): Boolean {
-        val d = dokumen ?: return false
-        val nama = "lark-" + UUID.randomUUID()
-        if (!runCatching { aksi(d, nama) }.getOrDefault(false)) return false
-        catat(halaman, nama)
-        berubahDi(halaman)
+        val l = buat(halaman, aksi) ?: return false
+        catat(Kelompok(mutableListOf(l)))
         return true
     }
 
-    /** Stabilo di atas teks pilihan (bisa lintas halaman). */
+    /** Stabilo di atas teks pilihan (bisa lintas halaman; diurung sekaligus). */
     suspend fun tambahStabilo(kotak: Map<Int, List<Kotak>>, warna: Int): Boolean {
-        var ok = false
+        val langkah = mutableListOf<Langkah>()
         for ((h, k) in kotak) {
-            if (k.isNotEmpty() && tambah(h) { d, nama -> d.tambahStabilo(h, k, warna, nama) }) ok = true
+            if (k.isNotEmpty()) buat(h) { d, nama -> d.tambahStabilo(h, k, warna, nama) }?.let(langkah::add)
         }
-        return ok
+        catat(Kelompok(langkah))
+        return langkah.isNotEmpty()
     }
 
     suspend fun tambahTinta(halaman: Int, garis: List<FloatArray>, warna: Int, tebalPt: Float): Boolean =
         tambah(halaman) { d, nama -> d.tambahTinta(halaman, garis, warna, tebalPt, nama) }
 
+    /**
+     * Tanda tangan: [bentuk] terisi (diketik/dari foto) dan [garis] (digambar), pecahan halaman,
+     * jadi satu langkah urung. Hasil: (bentuk berhasil, garis berhasil); bagian yang kosong = berhasil.
+     */
+    suspend fun tambahTtd(halaman: Int, bentuk: List<FloatArray>, garis: List<FloatArray>, warna: Int, tebalPt: Float): Pair<Boolean, Boolean> {
+        val isi = if (bentuk.isEmpty()) null else buat(halaman) { d, nama -> d.tambahIsi(halaman, bentuk, warna, nama) }
+        val tinta = if (garis.isEmpty()) null else buat(halaman) { d, nama -> d.tambahTinta(halaman, garis, warna, tebalPt, nama) }
+        catat(Kelompok(listOfNotNull<Langkah>(isi, tinta).toMutableList()))
+        return (bentuk.isEmpty() || isi != null) to (garis.isEmpty() || tinta != null)
+    }
+
+    /** Garis/panah/kotak/elips ([jenis] lihat Anotasi) dari ([x0], [y0]) ke ([x1], [y1]), pecahan halaman. */
+    suspend fun tambahBentuk(halaman: Int, jenis: Int, x0: Float, y0: Float, x1: Float, y1: Float, warna: Int, tebalPt: Float): Boolean =
+        tambah(halaman) { d, nama -> d.tambahBentuk(halaman, jenis, x0, y0, x1, y1, warna, tebalPt, nama) }
+
     suspend fun tambahCatatan(halaman: Int, fx: Float, fy: Float, teks: String): Boolean =
         tambah(halaman) { d, nama -> d.tambahCatatan(halaman, fx, fy, teks, WARNA_CATATAN, nama) }
 
-    /** Batalkan anotasi atau suntingan teks terakhir. */
+    /** Batalkan langkah terakhir: anotasi, penghapusan, atau suntingan teks. */
     suspend fun urungkan() {
         val d = dokumen ?: return
-        val (h, nama) = riwayat.removeLastOrNull() ?: return
-        bisaUrung = riwayat.isNotEmpty()
-        val ok = if (nama.startsWith(AWALAN_TEKS)) {
-            val id = nama.removePrefix(AWALAN_TEKS).toIntOrNull()
-            id != null && runCatching { d.urungSunting(id) }.getOrDefault(false)
-        } else {
-            runCatching { d.hapusAnotasi(h, nama) }.getOrDefault(false)
+        val k = riwayat.removeLastOrNull() ?: return
+        var ok = true
+        for (l in k.langkah.asReversed()) {
+            ok = urungSatu(d, l) && ok
+            berubahDi(l.halaman)
         }
-        if (ok) berubahDi(h)
+        // Yang tak terbalik utuh tak boleh diulang di atas keadaan yang tak dikenal.
+        if (ok) ulangan.addLast(k) else ulangan.clear()
+        perbaruiRiwayat()
+    }
+
+    /** Terapkan lagi langkah yang terakhir diurungkan. */
+    suspend fun ulangi() {
+        val d = dokumen ?: return
+        val k = ulangan.removeLastOrNull() ?: return
+        var ok = true
+        for (l in k.langkah) {
+            ok = ulangSatu(d, l) && ok
+            berubahDi(l.halaman)
+        }
+        // Bagian yang berhasil tetap bisa diurungkan.
+        riwayat.addLast(k)
+        if (!ok) ulangan.clear()
+        perbaruiRiwayat()
+    }
+
+    private suspend fun urungSatu(d: Dokumen, l: Langkah): Boolean = runCatching {
+        when (l) {
+            is Ditambah -> d.hapusAnotasi(l.halaman, l.nama)
+            is Disembunyikan -> d.aturBenderaAnotasi(l.halaman, l.t.nama, l.t.bendera).also { if (it) tersembunyi -= l.halaman to l.t.nama }
+            is Disunting -> d.urungSunting(l.id)
+        }
+    }.getOrDefault(false)
+
+    private suspend fun ulangSatu(d: Dokumen, l: Langkah): Boolean = runCatching {
+        when (l) {
+            is Ditambah -> l.buat(d, l.nama)
+            is Disembunyikan ->
+                d.aturBenderaAnotasi(l.halaman, l.t.nama, l.t.bendera or Anotasi.BENDERA_TERSEMBUNYI).also { if (it) tersembunyi += l.halaman to l.t.nama }
+            is Disunting -> d.ulangSunting(l.id)
+        }
+    }.getOrDefault(false)
+
+    /** Anotasi disembunyikan penghapus; satu [sapuan] jari = satu langkah urung. */
+    private fun catatTersembunyi(halaman: Int, t: Tersembunyi, sapuan: Long) {
+        tersembunyi += halaman to t.nama
+        berubahDi(halaman)
+        val l = Disembunyikan(halaman, t)
+        val akhir = riwayat.lastOrNull()
+        if (akhir != null && sapuan != 0L && akhir.sapuan == sapuan) {
+            akhir.langkah += l
+            ulangan.clear()
+            perbaruiRiwayat()
+        } else {
+            catat(Kelompok(mutableListOf(l), sapuan))
+        }
+    }
+
+    /**
+     * Anotasi yang disembunyikan penghapus dicabut sebelum ditulis: yang dihapus tak boleh
+     * tertinggal (walau tersembunyi) di berkas. Sesudahnya penghapusan itu tak bisa diurung.
+     * Yang gagal dicabut tetap dicatat dan dicoba lagi di Simpan berikutnya.
+     */
+    private suspend fun cabutTersembunyi(d: Dokumen) {
+        if (tersembunyi.isEmpty()) return
+        val dicabut = tersembunyi.filter { (h, nama) -> runCatching { d.hapusAnotasi(h, nama) }.getOrDefault(false) }.toSet()
+        if (dicabut.isEmpty()) return
+        tersembunyi -= dicabut
+        dicabut.forEach { (h, _) -> berubahDi(h) }
+        for (k in riwayat) {
+            k.langkah.removeAll { l ->
+                (l is Disembunyikan && (l.halaman to l.t.nama) in dicabut) || (l is Ditambah && (l.halaman to l.nama) in dicabut)
+            }
+        }
+        riwayat.removeAll { it.langkah.isEmpty() }
+        perbaruiRiwayat()
     }
 
     // --- Sunting teks ---
@@ -315,18 +513,109 @@ class PembacaState(
         val d = dokumen ?: return null
         val h = runCatching { aksi(d) }.getOrNull() ?: return null
         if (h.galat == null && h.id != 0) {
-            catat(halaman, AWALAN_TEKS + h.id)
+            catat(Kelompok(mutableListOf(Disunting(halaman, h.id))))
             berubahDi(halaman)
         }
         return h
     }
 
-    /** Penghapus: anotasi di titik dihapus. [radius] pecahan lebar halaman. */
-    suspend fun hapusDi(halaman: Int, fx: Float, fy: Float, radius: Float): Boolean {
+    // --- Edit gambar ---
+
+    /** Gambar di [halaman], dari bawah ke atas (di-cache sampai halamannya berubah). */
+    suspend fun gambar(halaman: Int): List<ObjekGambar> {
+        cacheGambar.get(halaman)?.let { return it }
+        val d = dokumen ?: return emptyList()
+        return runCatching { d.daftarGambar(halaman) }.getOrNull()?.also { cacheGambar.put(halaman, it) } ?: emptyList()
+    }
+
+    /** Gambar dari cache saja (kursor tetikus); null = belum dimuat ([muatGambar]). */
+    fun gambarTersimpan(halaman: Int): List<ObjekGambar>? = cacheGambar.get(halaman)
+
+    suspend fun muatGambar(halaman: Int) {
+        if (cacheGambar.get(halaman) != null || !dimuatGambar.add(halaman)) return
+        try {
+            gambar(halaman)
+        } finally {
+            dimuatGambar.remove(halaman)
+        }
+    }
+
+    /** Gambar teratas di titik [t]; [r] = lebar/tinggi halaman. */
+    suspend fun gambarDi(t: TitikHalaman, r: Float): ObjekGambar? =
+        gambar(t.halaman).lastOrNull { Letak.dari(it.sudut).berisi(Offset(t.fx, t.fy), r) }
+
+    /**
+     * Edit gambar ([jenis] = EditGambar.*): [g] = gambar terpilih (null untuk TAMBAH), [baru] = letak baru,
+     * [masuk] = gambar pengganti/tambahan. Berhasil = bisa diurung seperti suntingan teks. Null = mesin gagal.
+     */
+    suspend fun editGambar(halaman: Int, jenis: Int, g: ObjekGambar?, baru: Letak?, masuk: GambarMasuk? = null): HasilEditGambar? {
+        val d = dokumen ?: return null
+        val h = runCatching {
+            withContext(Dispatchers.IO) { masuk?.bukaJpeg() }.use { jpeg ->
+                d.editGambar(halaman, jenis, g?.indeks ?: -1, g?.sudut, baru?.sudut(), jpeg, masuk?.bgra, masuk?.lebar ?: 0, masuk?.tinggi ?: 0)
+            }
+        }.onFailure { Log.w(TAG, "edit gambar gagal", it) }.getOrNull() ?: return null
+        if (h.galat == null && h.id != 0) {
+            catat(Kelompok(mutableListOf(Disunting(halaman, h.id))))
+            berubahDi(halaman)
+        }
+        return h
+    }
+
+    /** Pratinjau gambar [g] (sisi terpanjang ≤ [sisi] px) untuk digeser di layar. */
+    suspend fun pratinjauGambar(halaman: Int, g: ObjekGambar, sisi: Int): Bitmap? {
+        val d = dokumen ?: return null
+        val (l, t) = ukuranGambar(g, sisi)
+        return runCatching { d.pikselGambar(halaman, g.indeks, l, t) }.getOrNull()
+    }
+
+    /**
+     * Simpan gambar [g] ke Download/Lark PDF sebagai [nama]: JPEG asli apa adanya bila bisa (mutu tak
+     * turun), selain itu PNG seukuran aslinya (sisi maks. [SISI_SIMPAN] px). Melempar bila gagal.
+     */
+    suspend fun simpanGambar(halaman: Int, g: ObjekGambar, nama: String): Uri {
+        val d = dokumen ?: throw GalatMesin(Galat.DOKUMEN_TAK_ADA)
+        // Jenis berkasnya baru jelas setelah mesin mencoba: JPEG asli lewat berkas sementara dulu.
+        val sementara = File(File(context.cacheDir, "gambar").apply { mkdirs() }, UUID.randomUUID().toString() + ".jpg")
+        try {
+            val mode = ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE or ParcelFileDescriptor.MODE_WRITE_ONLY
+            val jpeg = withContext(Dispatchers.IO) { ParcelFileDescriptor.open(sementara, mode) }.use { d.jpegGambar(halaman, g.indeks, it) }
+            if (jpeg) {
+                return Keluaran.tulis(context, nama, "jpg", "image/jpeg") { keluar ->
+                    FileOutputStream(keluar.fileDescriptor).use { out -> sementara.inputStream().use { it.copyTo(out) } }
+                }
+            }
+            val (l, t) = ukuranGambar(g, SISI_SIMPAN)
+            val bitmap = d.pikselGambar(halaman, g.indeks, l, t) ?: throw GalatMesin(Galat.HALAMAN)
+            try {
+                return Keluaran.tulis(context, nama, "png", "image/png") { keluar ->
+                    FileOutputStream(keluar.fileDescriptor).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { sementara.delete() }
+        }
+    }
+
+    /**
+     * Penghapus: anotasi di titik dihapus (bisa diurungkan). [radius] pecahan lebar halaman;
+     * [sapuan] = pengenal jari: yang terhapus dalam satu sapuan diurung sekaligus.
+     */
+    suspend fun hapusDi(halaman: Int, fx: Float, fy: Float, radius: Float, sapuan: Long): Boolean {
         val d = dokumen ?: return false
-        val ok = runCatching { d.hapusAnotasiDi(halaman, fx, fy, radius) }.getOrDefault(false)
-        if (ok) berubahDi(halaman)
-        return ok
+        val t = runCatching { d.sembunyikanAnotasiDi(halaman, fx, fy, radius, "lark-" + UUID.randomUUID()) }.getOrNull() ?: return false
+        catatTersembunyi(halaman, t, sapuan)
+        return true
+    }
+
+    /** Hapus catatan ke-[indeks] (bisa diurungkan). */
+    suspend fun hapusCatatan(halaman: Int, indeks: Int): Boolean {
+        val d = dokumen ?: return false
+        val t = runCatching { d.sembunyikanAnotasi(halaman, indeks, "lark-" + UUID.randomUUID()) }.getOrNull() ?: return false
+        catatTersembunyi(halaman, t, 0L)
+        return true
     }
 
     suspend fun catatan(halaman: Int): List<Catatan> {
@@ -341,7 +630,7 @@ class PembacaState(
             t.fy >= c.kotak.y0 - kelonggaran && t.fy <= c.kotak.y1 + kelonggaran
     }
 
-    /** Ubah isi catatan; [teks] kosong = hapus. */
+    /** Ubah isi catatan (hapus lewat [hapusCatatan]). */
     suspend fun ubahCatatan(halaman: Int, indeks: Int, teks: String): Boolean {
         val d = dokumen ?: return false
         val ok = runCatching { d.ubahCatatan(halaman, indeks, teks) }.getOrDefault(false)
@@ -411,6 +700,7 @@ class PembacaState(
         val folder = File(context.cacheDir, "simpan").apply { mkdirs() }
         val sementara = File(folder, UUID.randomUUID().toString() + ".pdf")
         try {
+            cabutTersembunyi(d)
             val inkremental = tulisSementara(d, sementara)
             val hasil = if (timpaAsli(sementara, inkremental)) {
                 wadah.sampul.hapus(uri)
@@ -450,6 +740,9 @@ class PembacaState(
     private suspend fun timpaAsli(hasil: File, inkremental: Boolean): Boolean = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val u = Uri.parse(uri)
+        // Salinan PDF dari WhatsApp/Gmail milik app: hasil anotasinya jadi salinan di Download/Lark PDF
+        // (terlihat dan bisa dibagikan), salinan diterimanya tetap seperti yang dikirim.
+        if (wadah.penerima.milik(u)) return@withContext false
         val keluar = runCatching { resolver.openOutputStream(u, "wt") }.getOrNull()
             ?: if (inkremental) runCatching { resolver.openOutputStream(u, "w") }.getOrNull() else null
         if (keluar == null) return@withContext false
@@ -490,6 +783,7 @@ class PembacaState(
         dokumen = null
         sandiAktif = null
         cache.evictAll()
+        cacheMini.evictAll()
         cacheTeks.evictAll()
         cacheTautan.evictAll()
         if (d != null) wadah.lingkup.launch { d.tutup() }
@@ -499,8 +793,11 @@ class PembacaState(
         const val TAG = "LarkPembaca"
         const val MAKS_RIWAYAT = 200
 
-        /** Riwayat suntingan teks: "teks:<id>" (anotasi memakai /NM "lark-…"). */
-        const val AWALAN_TEKS = "teks:"
+        /** Lebar gambar mini kisi halaman (px): tajam untuk sel ±100 dp di layar 2,6×. */
+        const val LEBAR_MINI = 256
+
+        /** Simpan gambar sebagai PNG: sisi terpanjang paling besar segini (pindaian A4 300 dpi utuh, ±50 MB piksel). */
+        const val SISI_SIMPAN = 3600
 
         /** Kuning seperti catatan tempel. */
         const val WARNA_CATATAN = 0xFFFFC44D.toInt()

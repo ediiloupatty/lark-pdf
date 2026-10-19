@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kertas bergaris: sampul yang belum ada (sama dengan SampulHalaman di Beranda). Rasio 3:4. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp"
+    android:height="40dp"
+    android:viewportWidth="30"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="#FFFAF8F5"
+        android:pathData="M1.5 0h27a1.5 1.5 0 0 1 1.5 1.5v37a1.5 1.5 0 0 1-1.5 1.5h-27a1.5 1.5 0 0 1-1.5-1.5v-37a1.5 1.5 0 0 1 1.5-1.5z" />
+    <path
+        android:fillColor="#FF2B2724"
+        android:pathData="M3.75 3.75h15v2.5h-15z" />
+    <path
+        android:fillColor="#FFD8D2CB"
+        android:pathData="M3.75 8.4h22.5v1.36h-22.5zM3.75 11.9h22.5v1.36h-22.5zM3.75 15.4h22.5v1.36h-22.5z" />
+</vector>

@@ -20,6 +20,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Kunci tanda tangan: sidik jari/wajah atau PIN lewat BiometricPrompt sistem. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- Chromebook tanpa layar sentuh tetap bisa memasang: tetikus, touchpad, dan papan ketik didukung penuh. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
     <!-- Baca keras: mesin suara (TextToSpeech) milik app lain harus terlihat sejak Android 11. -->
     <queries>
         <intent>
@@ -38,10 +46,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Lark">
 
-        <!-- Rotasi dan tema ditangani Compose sendiri: dokumen tak perlu dibuka ulang. -->
+        <!-- Rotasi, tema, dan papan ketik/tetikus yang dicolok/dilepas ditangani Compose sendiri:
+             dokumen (dan perubahan yang belum disimpan) tak perlu dibuka ulang. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -55,7 +64,60 @@
                 <data android:scheme="content" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
+            <!-- Bagikan dari app lain: satu atau beberapa PDF. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <!-- Tautan ke PDF (diunduh lewat HTTPS ke Download/Lark PDF). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <!-- Tautan berakhiran .pdf tanpa jenis. PatternMatcher berhenti di titik pertama,
+                 jadi nama dengan beberapa titik perlu pola sendiri; pathSuffix untuk Android 12+. -->
+            <intent-filter tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\.PDF" />
+                <data android:pathPattern=".*\\..*\\.PDF" />
+                <data
+                    android:pathSuffix=".pdf"
+                    tools:targetApi="31" />
+            </intent-filter>
+            <!-- Pintasan di ikon app: Pindai & Cari; dua dokumen terakhir ditambahkan data/Pintasan.kt. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/pintasan" />
         </activity>
+
+        <!-- Widget "Lanjutkan membaca". LOCALE_CHANGED: teks ikut bahasa sistem yang baru. -->
+        <receiver
+            android:name=".widget.WidgetLark"
+            android:exported="false"
+            android:label="@string/widget_nama">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lark" />
+        </receiver>
 
         <!-- Model OCR (huruf Latin) diunduh Play Services saat app dipasang. -->
         <meta-data

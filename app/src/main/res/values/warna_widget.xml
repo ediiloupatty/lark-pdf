@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget bertema "Sistem": warna dipilih peluncur menurut mode gelap sistem (values-night).
+     Tema Gelap/Terang yang dipaksa di Setelan ditulis langsung oleh widget/Widget.kt. -->
+<resources>
+    <color name="widget_permukaan">#FFFFFFFF</color>
+    <color name="widget_teks">#FF1C1A18</color>
+    <color name="widget_teks2">#FF6B645E</color>
+    <color name="widget_aksen_teks">#FF7A4E00</color>
+    <color name="widget_ikon">#FF1C1A18</color>
+    <color name="widget_tombol">#0F000000</color>
+    <color name="widget_garis">#14000000</color>
+    <color name="widget_jalur">#1A000000</color>
+    <color name="widget_kemajuan">#FFE0A21B</color>
+    <color name="widget_aksen">#FFFFC44D</color>
+    <color name="widget_diatas_aksen">#FF1A1407</color>
+    <color name="widget_kerangka">#24000000</color>
+</resources>

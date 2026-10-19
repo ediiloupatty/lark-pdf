@@ -183,7 +183,6 @@
     <string name="urungkan">Undo</string>
     <string name="hapus_catatan">Delete note</string>
     <string name="ketuk_halaman">Tap the page</string>
-    <string name="gambar_ulang">Draw again</string>
     <string name="tempel">Place</string>
     <string name="bersihkan">Clear</string>
     <string name="simpan_perubahan">Save changes?</string>
@@ -310,7 +309,7 @@
     <string name="sunting_gambar_judul">Text in an image</string>
     <string name="sunting_gambar_isi">This text is part of a scanned image. The old text will be covered with the background colour and the new text written on top.</string>
     <string name="sunting_ttd_judul">Digitally signed PDF</string>
-    <string name="sunting_ttd_isi">Changing the text makes its digital signature invalid.</string>
+    <string name="sunting_ttd_isi">Changing the content makes its digital signature invalid.</string>
     <string name="word_ubah">Convert to Word</string>
     <string name="word_halaman">Reading page %1$d of %2$d</string>
     <string name="word_pindaian">Recognizing text on page %1$d</string>
@@ -390,4 +389,80 @@
     <string name="banding_cat_sebelumnya">Was: %1$s</string>
     <string name="banding_cat_format">Formatting: %1$s</string>
     <string name="banding_gagal">These PDFs couldn’t be compared</string>
+    <!-- Bahasa, widget, pintasan -->
+    <string name="bahasa_sistem">System default</string>
+    <string name="nama_pindaian">Scan %1$s</string>
+    <string name="widget_nama">Continue reading</string>
+    <string name="widget_deskripsi">Pick up your last PDF where you left off, scan, or search</string>
+    <string name="tambah_ke_layar_utama">Add to Home screen</string>
+    <string name="pintasan_tak_didukung">This launcher can’t add shortcuts</string>
+    <string name="pintasan_nonaktif">History was cleared. Open this PDF again in Lark PDF.</string>
+    <!-- Bagikan, tautan, tanda tangan diketik/foto -->
+    <string name="buka_dari_tautan">Open from link</string>
+    <string name="buka_di_browser">Open in browser</string>
+    <string name="unduh_tak_aman">This link isn’t secure</string>
+    <string name="unduh_bukan_pdf">This link doesn’t lead to a PDF</string>
+    <string name="unduh_terlalu_besar">This PDF is larger than 512 MB</string>
+    <string name="unduh_jaringan">No connection</string>
+    <string name="unduh_server">The site returned error %1$d</string>
+    <string name="unduh_penuh">Not enough storage</string>
+    <string name="ttd_gambar">Draw</string>
+    <string name="ttd_ketik">Type</string>
+    <string name="ttd_foto">Photo</string>
+    <string name="ttd_ketik_nama">Your name</string>
+    <string name="ttd_pindai_kertas">Scan paper</string>
+    <string name="ttd_pilih_foto">Choose photo</string>
+    <string name="ttd_foto_kosong">No signature found</string>
+    <string name="ttd_ketebalan">Thickness</string>
+    <string name="ttd_hapus">Delete signature</string>
+    <string name="ttd_ganti">Change signature</string>
+    <string name="kunci_ttd">Lock signatures</string>
+    <string name="ttd_buka_kunci">Unlock your signatures</string>
+    <string name="ttd_perlu_kunci_layar">Set a screen lock first</string>
+    <string name="ttd_dibuat_ulang">Screen lock changed. Create your signature again.</string>
+    <!-- Bentuk, ulangi -->
+    <string name="bentuk">Shapes</string>
+    <string name="bentuk_garis">Line</string>
+    <string name="bentuk_panah">Arrow</string>
+    <string name="bentuk_kotak">Rectangle</string>
+    <string name="bentuk_elips">Ellipse</string>
+    <string name="ulangi">Redo</string>
+    <string name="warna">Color</string>
+    <!-- Sisip halaman, pisah per N/bab, izin -->
+    <string name="pisah_per_n">Every N pages</string>
+    <string name="pisah_per_bab">By chapter</string>
+    <string name="halaman_per_pdf">Pages per PDF</string>
+    <string name="sisipkan">Insert</string>
+    <string name="halaman_kosong">Blank page</string>
+    <string name="dari_pdf">From PDF</string>
+    <string name="dari_gambar">From images</string>
+    <string name="dibatasi">Restricted</string>
+    <plurals name="jumlah_pdf">
+        <item quantity="one">%1$d PDF</item>
+        <item quantity="other">%1$d PDFs</item>
+    </plurals>
+    <!-- Kisi halaman, per halaman -->
+    <string name="per_halaman">Page by page</string>
+    <string name="semua_halaman">All pages</string>
+    <!-- Edit gambar, papan ketik & tetikus -->
+    <string name="alat_edit_gambar">Edit images</string>
+    <string name="gambar_petunjuk">Tap an image</string>
+    <string name="gambar_tambah">Add image</string>
+    <string name="gambar_ganti">Replace image</string>
+    <string name="gambar_simpan">Save image</string>
+    <string name="gambar_hapus">Delete image</string>
+    <string name="gambar_disimpan">Image saved to Download/Lark PDF</string>
+    <string name="gambar_galat_tak_bisa">This image can’t be edited</string>
+    <string name="gambar_galat">Couldn’t change the image</string>
+    <string name="gambar_galat_format">This image file can’t be read</string>
+    <string name="nama_gambar_dari">%1$s – image p%2$d</string>
+    <string name="halaman_pertama">First page</string>
+    <string name="halaman_terakhir">Last page</string>
+    <string name="perbesar">Zoom in</string>
+    <string name="perkecil">Zoom out</string>
+    <string name="pas_lebar">Fit width</string>
+    <string name="pilih_semua">Select all</string>
+    <string name="layar_penuh">Full screen</string>
+    <string name="tutup_dokumen">Close document</string>
+    <string name="salin_tautan">Copy link</string>
 </resources>

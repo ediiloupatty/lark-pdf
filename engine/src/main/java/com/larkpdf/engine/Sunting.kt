@@ -14,6 +14,9 @@ enum class GalatSunting {
     /** Menulis ulang halaman akan mengubah bagian lain. */
     TAK_AMAN,
     GAGAL,
+
+    /** Gambar baru (ganti/tambah) tak terbaca. */
+    FORMAT,
     ;
 
     companion object {
@@ -23,6 +26,7 @@ enum class GalatSunting {
             2 -> TAK_BISA
             3 -> HURUF
             4 -> TAK_AMAN
+            6 -> FORMAT
             else -> GAGAL
         }
     }

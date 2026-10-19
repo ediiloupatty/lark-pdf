@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Batang pengganti teks di pratinjau pemilih widget. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_kerangka" />
+    <corners android:radius="4dp" />
+</shape>

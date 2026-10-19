@@ -66,6 +66,33 @@ fun rememberPemindai(onHasil: (Uri) -> Unit): () -> Unit {
     }
 }
 
+/** Pemindai yang sama untuk satu lembar kertas berisi tanda tangan: hasilnya gambar JPEG, bukan PDF. */
+@Composable
+fun rememberPemindaiGambar(onHasil: (Uri) -> Unit): () -> Unit {
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    val pesanGagal = stringResource(R.string.pindai_gagal)
+    val peluncur = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { hasil ->
+        if (hasil.resultCode == Activity.RESULT_OK) {
+            GmsDocumentScanningResult.fromActivityResultIntent(hasil.data)?.pages?.firstOrNull()?.imageUri?.let(onHasil)
+        }
+    }
+    return remember(activity, peluncur) {
+        mulai@{
+            val a = activity ?: return@mulai
+            val opsi = GmsDocumentScannerOptions.Builder()
+                .setGalleryImportAllowed(false)
+                .setPageLimit(1)
+                .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+                .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
+                .build()
+            GmsDocumentScanning.getClient(opsi).getStartScanIntent(a)
+                .addOnSuccessListener { peluncur.launch(IntentSenderRequest.Builder(it).build()) }
+                .addOnFailureListener { Toast.makeText(context, pesanGagal, Toast.LENGTH_LONG).show() }
+        }
+    }
+}
+
 /** Hasil pindai sedang dikenali teksnya; Lewati = simpan tanpa OCR. */
 @Composable
 fun LapisanKenaliPindaian(tahap: TahapOcr, onLewati: () -> Unit) {

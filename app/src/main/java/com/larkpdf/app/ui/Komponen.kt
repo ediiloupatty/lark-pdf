@@ -22,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -34,9 +35,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
@@ -49,9 +53,22 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+/** Huruf kapital menurut bahasa app (Turki: i → İ, bukan I). */
+@Composable
+fun String.kapital(): String = uppercase(LocalConfiguration.current.locales[0] ?: Locale.getDefault())
+
+/**
+ * Isi yang tata letaknya berupa geometri halaman PDF (posisi ubin, zoom, sentuhan):
+ * tetap kiri-ke-kanan walau app berbahasa Arab, sementara tombol dan teks di sekitarnya ikut dicerminkan.
+ */
+@Composable
+fun KiriKeKanan(isi: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = isi)
+}
+
 @Composable
 fun LabelBagian(teks: String, modifier: Modifier = Modifier) {
-    Text(teks.uppercase(), style = Huruf.label, color = Lark.warna.teks3, modifier = modifier)
+    Text(teks.kapital(), style = Huruf.label, color = Lark.warna.teks3, modifier = modifier)
 }
 
 @Composable

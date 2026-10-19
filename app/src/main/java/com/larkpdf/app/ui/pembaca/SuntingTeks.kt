@@ -59,8 +59,9 @@ class SuntingAktif(val halaman: Int, val potongan: PotonganTeks?, val fx: Float,
     }
 }
 
+/** Kepala mode Edit teks / Edit gambar ([judul]): selesai dan simpan. */
 @Composable
-fun KepalaSunting(bisaSimpan: Boolean, onTutup: () -> Unit, onSimpan: () -> Unit) {
+fun KepalaSunting(@StringRes judul: Int, bisaSimpan: Boolean, onTutup: () -> Unit, onSimpan: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -73,7 +74,7 @@ fun KepalaSunting(bisaSimpan: Boolean, onTutup: () -> Unit, onSimpan: () -> Unit
         IconButton(onClick = onTutup) {
             Icon(Ikon.tutup, contentDescription = stringResource(R.string.selesai), tint = Lark.warna.teks, modifier = Modifier.size(20.dp))
         }
-        Text(stringResource(R.string.alat_edit_teks), style = Huruf.barisTebal, color = Lark.warna.teks, modifier = Modifier.weight(1f))
+        Text(stringResource(judul), style = Huruf.barisTebal, color = Lark.warna.teks, modifier = Modifier.weight(1f))
         TextButton(onClick = onSimpan, enabled = bisaSimpan) {
             Text(stringResource(R.string.simpan), style = Huruf.tombol, color = if (bisaSimpan) Lark.warna.aksenTeks else Lark.warna.teks3)
         }
@@ -158,5 +159,6 @@ fun pesanSunting(r: Resources, h: HasilSuntingTeks): String? = when (h.galat) {
     GalatSunting.HURUF -> r.getString(R.string.sunting_galat_huruf, String(Character.toChars(h.huruf.coerceIn(0x20, Character.MAX_CODE_POINT))))
     GalatSunting.TAK_AMAN -> r.getString(R.string.sunting_galat_tak_aman)
     GalatSunting.TAK_BISA, GalatSunting.TAK_ADA -> r.getString(R.string.sunting_galat_tak_bisa)
-    GalatSunting.GAGAL -> r.getString(R.string.sunting_galat)
+    // FORMAT hanya untuk gambar baru (Edit gambar); tak muncul di suntingan teks.
+    GalatSunting.GAGAL, GalatSunting.FORMAT -> r.getString(R.string.sunting_galat)
 }

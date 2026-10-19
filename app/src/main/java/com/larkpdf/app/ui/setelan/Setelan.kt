@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,20 +56,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.BuildConfig
+import com.larkpdf.app.LarkApp
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
+import com.larkpdf.app.data.Bahasa
 import com.larkpdf.app.data.Tema
 import com.larkpdf.app.data.WarnaHalaman
 import com.larkpdf.app.ui.GarisTipis
 import com.larkpdf.app.ui.LabelBagian
+import com.larkpdf.app.ui.mintaKunciLayar
 import com.larkpdf.app.ui.BarisNilai
 import com.larkpdf.app.ui.pembaca.namaWarna
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
 import kotlinx.coroutines.launch
+import java.util.Locale
 
-private enum class Lembar { TEMA, WARNA, DUKUNG }
+private enum class Lembar { TEMA, BAHASA, WARNA, DUKUNG }
 
 @Composable
 fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
@@ -78,7 +82,9 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
     val tema by wadah.setelan.tema.collectAsState(Tema.GELAP)
     val warna by wadah.setelan.warnaHalaman.collectAsState(WarnaHalaman.ASLI)
     val menyala by wadah.setelan.layarMenyala.collectAsState(true)
+    val perHalaman by wadah.setelan.perHalaman.collectAsState(false)
     val ocrPindai by wadah.setelan.ocrPindai.collectAsState(true)
+    val ttdTerkunci by wadah.tandaTangan.terkunci.collectAsState()
     var lembar by remember { mutableStateOf<Lembar?>(null) }
     var tanyaHapus by remember { mutableStateOf(false) }
     var semuaAktif by remember { mutableStateOf(AksesSemuaFile.diizinkan(context)) }
@@ -91,7 +97,8 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
         semuaAktif = AksesSemuaFile.diizinkan(context)
         lingkup.launch { wadah.semuaPdf.muat() }
     }
-    val bahasa = LocalConfiguration.current.locales[0]?.let { it.getDisplayLanguage(it).replaceFirstChar { c -> c.uppercase() } }
+    val activity = LocalActivity.current
+    val bahasa = remember { Bahasa.pilihan(context) }
     val urlBantuan = stringResource(R.string.url_bantuan)
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = ruangBawah) {
@@ -111,14 +118,16 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
 
                 LabelBagian(stringResource(R.string.tampilan), Modifier.padding(top = 18.dp))
                 BarisNilai(stringResource(R.string.tema), { lembar = Lembar.TEMA }, stringResource(namaTema(tema)))
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    BarisNilai(stringResource(R.string.bahasa), {
-                        bukaAman(context, Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                    }, bahasa)
-                }
+                BarisNilai(stringResource(R.string.bahasa), { lembar = Lembar.BAHASA }, Bahasa.NAMA[bahasa] ?: stringResource(R.string.bahasa_sistem))
 
                 LabelBagian(stringResource(R.string.baca), Modifier.padding(top = 18.dp))
                 BarisNilai(stringResource(R.string.warna_halaman), { lembar = Lembar.WARNA }, stringResource(namaWarna(warna)))
+                BarisNilai(
+                    stringResource(R.string.per_halaman),
+                    { lingkup.launch { wadah.setelan.aturPerHalaman(!perHalaman) } },
+                    stringResource(if (perHalaman) R.string.aktif else R.string.mati),
+                    panah = false,
+                )
                 BarisNilai(
                     stringResource(R.string.layar_menyala),
                     { lingkup.launch { wadah.setelan.aturLayarMenyala(!menyala) } },
@@ -142,6 +151,30 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                 )
 
                 LabelBagian(stringResource(R.string.privasi), Modifier.padding(top = 18.dp))
+                // Kunci tanda tangan memakai BiometricPrompt dengan PIN/pola (Android 10+).
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    BarisNilai(
+                        stringResource(R.string.kunci_ttd),
+                        {
+                            lingkup.launch {
+                                val simpanan = wadah.tandaTangan
+                                if (ttdTerkunci) {
+                                    // Mematikan kunci = membuktikan pemiliknya dulu, lalu ditulis ulang tanpa kunci.
+                                    val a = activity ?: return@launch
+                                    if (simpanan.jumlah() > 0) {
+                                        if (!mintaKunciLayar(a, context.getString(R.string.ttd_buka_kunci))) return@launch
+                                        simpanan.muat()
+                                    }
+                                    simpanan.aturKunci(false)
+                                } else if (!simpanan.aturKunci(true)) {
+                                    Toast.makeText(context, R.string.ttd_perlu_kunci_layar, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                        stringResource(if (ttdTerkunci) R.string.aktif else R.string.mati),
+                        panah = false,
+                    )
+                }
                 BarisNilai(stringResource(R.string.hapus_jejak), { tanyaHapus = true }, warnaJudul = Lark.warna.merah, panah = false)
 
                 LabelBagian(stringResource(R.string.lainnya), Modifier.padding(top = 18.dp))
@@ -157,6 +190,20 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
             pilihan = Tema.entries.map { it to stringResource(namaTema(it)) },
             terpilih = tema,
             onPilih = { lingkup.launch { wadah.setelan.aturTema(it) } },
+            onTutup = { lembar = null },
+        )
+        Lembar.BAHASA -> LembarBahasa(
+            terpilih = bahasa,
+            onPilih = { tag ->
+                if (tag != bahasa) {
+                    Bahasa.atur(context, tag)
+                    // Android 13+ membuat ulang layar dan mengabari app sendiri.
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        (context.applicationContext as LarkApp).bahasaBerganti()
+                        activity?.recreate()
+                    }
+                }
+            },
             onTutup = { lembar = null },
         )
         Lembar.WARNA -> LembarPilihan(
@@ -215,6 +262,41 @@ private fun <T> LembarPilihan(judul: String, pilihan: List<Pair<T, String>>, ter
                 ) {
                     Text(nama, style = Huruf.baris, color = Lark.warna.teks, modifier = Modifier.weight(1f))
                     if (nilai == terpilih) Icon(Ikon.centang, contentDescription = null, tint = Lark.warna.aksenTeks, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 18 bahasa + ikuti sistem. Nama bahasa ditulis dalam bahasanya sendiri, dengan namanya
+ * dalam bahasa app di bawahnya ("Deutsch / Jerman"), jadi terbaca oleh siapa pun.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LembarBahasa(terpilih: String, onPilih: (String) -> Unit, onTutup: () -> Unit) {
+    val lokal = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val pilihan = remember { listOf(Bahasa.SISTEM) + Bahasa.TAG }
+    ModalBottomSheet(onDismissRequest = onTutup, containerColor = Lark.warna.permukaan, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+        Text(stringResource(R.string.bahasa), style = Huruf.judulLembar, color = Lark.warna.teks, modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp))
+        LazyColumn(contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+            items(pilihan, key = { it }) { tag ->
+                val asli = Bahasa.NAMA[tag]
+                val terjemahan = if (tag == Bahasa.SISTEM) null else Locale.forLanguageTag(tag).getDisplayName(lokal).replaceFirstChar { it.titlecase(lokal) }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable {
+                        onTutup()
+                        onPilih(tag)
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                        Text(asli ?: stringResource(R.string.bahasa_sistem), style = Huruf.baris, color = Lark.warna.teks)
+                        if (terjemahan != null && !terjemahan.equals(asli, ignoreCase = true)) {
+                            Text(terjemahan, style = Huruf.kecil, color = Lark.warna.teks2, modifier = Modifier.padding(top = 2.dp))
+                        }
+                    }
+                    if (tag == terpilih) Icon(Ikon.centang, contentDescription = null, tint = Lark.warna.aksenTeks, modifier = Modifier.size(20.dp))
                 }
             }
         }

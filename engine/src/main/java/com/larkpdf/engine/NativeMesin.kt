@@ -56,6 +56,9 @@ internal object NativeMesin {
 
     @JvmStatic external fun info(pegangan: Long): Array<String>
 
+    /** Bit izin /P; -1 = semua (tanpa enkripsi atau dibuka dengan password pemilik). */
+    @JvmStatic external fun izin(pegangan: Long): Int
+
     /** Jumlah halaman PDF baru, atau galat negatif. [daftar] = [indeksSumber, halaman, putar] berulang. */
     @JvmStatic external fun susun(sumber: LongArray, daftar: IntArray, fdKeluar: Int): Int
 
@@ -76,7 +79,12 @@ internal object NativeMesin {
 
     @JvmStatic external fun hapusAnotasi(pegangan: Long, halaman: Int, nama: String): Boolean
 
-    @JvmStatic external fun hapusAnotasiDi(pegangan: Long, halaman: Int, fx: Float, fy: Float, radius: Float): Boolean
+    /** "bendera|nama" anotasi yang disembunyikan penghapus; null bila tak ada yang kena. */
+    @JvmStatic external fun sembunyikanAnotasiDi(pegangan: Long, halaman: Int, fx: Float, fy: Float, radius: Float, namaBaru: String): String?
+
+    @JvmStatic external fun sembunyikanAnotasi(pegangan: Long, halaman: Int, indeks: Int, namaBaru: String): String?
+
+    @JvmStatic external fun aturBenderaAnotasi(pegangan: Long, halaman: Int, nama: String, bendera: Int): Boolean
 
     /** "indeks|x0|y0|x1|y1|isi" per catatan. */
     @JvmStatic external fun catatan(pegangan: Long, halaman: Int): Array<String>
@@ -105,8 +113,8 @@ internal object NativeMesin {
     /** [tingkat] 0 = tanpa rugi, 1 = seimbang, 2 = terkecil. 0 = berhasil, negatif = galat. */
     @JvmStatic external fun kompres(fdMasuk: Int, sandi: ByteArray?, fdKeluar: Int, tingkat: Int): Int
 
-    /** AES-256; [sandiLama] untuk PDF yang sudah berpassword. 0 = berhasil. */
-    @JvmStatic external fun kunci(fdMasuk: Int, sandiLama: ByteArray?, fdKeluar: Int, sandiBaru: ByteArray): Int
+    /** AES-256; [sandiLama] untuk PDF yang sudah berpassword. [izin] = bit /P yang diberikan. 0 = berhasil. */
+    @JvmStatic external fun kunci(fdMasuk: Int, sandiLama: ByteArray?, fdKeluar: Int, sandiBaru: ByteArray, sandiPemilik: ByteArray?, izin: Int): Int
 
     /** Salinan tanpa enkripsi. 0 = berhasil. */
     @JvmStatic external fun hapusSandi(fdMasuk: Int, sandi: ByteArray?, fdKeluar: Int): Int
@@ -142,6 +150,30 @@ internal object NativeMesin {
     @JvmStatic external fun tambahTeks(pegangan: Long, halaman: Int, fx: Float, fy: Float, teks: String): IntArray?
 
     @JvmStatic external fun urungSunting(pegangan: Long, id: Int): Boolean
+
+    @JvmStatic external fun ulangSunting(pegangan: Long, id: Int): Boolean
+
+    /** Edit gambar: gambar di halaman (lihat ObjekGambar), atau null bila halaman gagal dimuat. */
+    @JvmStatic external fun daftarGambar(pegangan: Long, halaman: Int): Array<String>?
+
+    /** [galat, id, 0, 0]; gambar baru lewat [fdJpeg] (>= 0) atau [bgra] [lebar] x [tinggi]. */
+    @JvmStatic external fun ubahGambar(
+        pegangan: Long,
+        halaman: Int,
+        jenis: Int,
+        indeks: Int,
+        lama: FloatArray?,
+        baru: FloatArray?,
+        fdJpeg: Int,
+        bgra: ByteBuffer?,
+        lebar: Int,
+        tinggi: Int,
+    ): IntArray?
+
+    @JvmStatic external fun pikselGambar(pegangan: Long, halaman: Int, indeks: Int, kanvas: ByteBuffer, lebar: Int, tinggi: Int): Boolean
+
+    /** JPEG asli ke [fd]: 1 = tertulis, 0 = tak bisa disalin apa adanya, negatif = galat. */
+    @JvmStatic external fun jpegGambar(pegangan: Long, halaman: Int, indeks: Int, fd: Int): Int
 
     /** Siapkan tanda tangan digital. [galat, awalIsi, akhirIsi]. */
     @JvmStatic external fun siapkanTtd(

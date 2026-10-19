@@ -6,6 +6,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.larkpdf.engine.Galat
 import com.larkpdf.engine.GalatMesin
+import com.larkpdf.engine.IzinPdf
 import com.larkpdf.engine.Kotak
 import com.larkpdf.engine.LarkEngine
 import kotlinx.coroutines.Dispatchers
@@ -40,16 +41,20 @@ class Peredaksi(private val context: Context, private val engine: LarkEngine, pr
         try {
             var rata = emptySet<Int>()
             while (true) {
-                val (huruf, diratakan) = tulis(uri, sandi, isi, rata, mentah)
+                val (huruf, diratakan, izin) = tulis(uri, sandi, isi, rata, mentah)
                 // PFD di sisi app tetap terbuka setelah dikirim lewat binder: tutup sendiri.
                 buka(mentah, baca = true).use { m -> buka(rapi, baca = false).use { r -> engine.rapikanRedaksi(m, r) } }
                 val gagal = periksa(rapi, isi)
                 if (gagal.isEmpty()) {
-                    // PDF berpassword tetap berpassword: hasilnya dikunci lagi dengan password yang sama.
-                    val akhir = if (sandi == null) {
+                    // PDF berpassword tetap berpassword, larangan cetak/salin tetap berlaku: hasilnya dikunci
+                    // lagi dengan password yang sama (pemilik baru yang acak bila ada larangan).
+                    val akhir = if (sandi == null && !izin.terbatas) {
                         rapi
                     } else {
-                        buka(rapi, baca = true).use { m -> buka(terkunci, baca = false).use { k -> engine.kunci(m, null, k, sandi) } }
+                        val pemilik = if (izin.terbatas) sandiAcak() else null
+                        buka(rapi, baca = true).use { m ->
+                            buka(terkunci, baca = false).use { k -> engine.kunci(m, null, k, sandi.orEmpty(), izin, pemilik) }
+                        }
                         terkunci
                     }
                     val keluar = Keluaran.tulis(context, nama) { pfd ->
@@ -76,10 +81,11 @@ class Peredaksi(private val context: Context, private val engine: LarkEngine, pr
         }
     }
 
-    /** Redaksi semua halaman di [area] lalu simpan penuh ke [tujuan]. (huruf dihapus, halaman diratakan) */
-    private suspend fun tulis(uri: String, sandi: String?, area: Map<Int, List<Kotak>>, rata: Set<Int>, tujuan: File): Pair<Int, Int> {
+    /** Redaksi semua halaman di [area] lalu simpan penuh ke [tujuan]. (huruf dihapus, halaman diratakan, izin asli) */
+    private suspend fun tulis(uri: String, sandi: String?, area: Map<Int, List<Kotak>>, rata: Set<Int>, tujuan: File): Triple<Int, Int, IzinPdf> {
         val d = engine.buka(Uri.parse(uri), sandi)
         try {
+            val izin = d.izin()
             var huruf = 0
             var diratakan = 0
             for ((h, kotak) in area.toSortedMap()) {
@@ -89,7 +95,7 @@ class Peredaksi(private val context: Context, private val engine: LarkEngine, pr
                 if (r.rata) diratakan++
             }
             buka(tujuan, baca = false).use { d.simpanBersih(it) }
-            return huruf to diratakan
+            return Triple(huruf, diratakan, izin)
         } finally {
             withContext(NonCancellable) { d.tutup() }
         }

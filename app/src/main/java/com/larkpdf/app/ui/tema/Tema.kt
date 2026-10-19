@@ -13,9 +13,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.larkpdf.app.R
+import java.util.Locale
 
 /** Palet mockup v2. Aksen amber + merah berasal dari logo Kilat. */
 @Immutable
@@ -78,18 +81,51 @@ private fun jakarta(berat: Int) = Font(
 
 val Jakarta = FontFamily(jakarta(400), jakarta(500), jakarta(600), jakarta(700), jakarta(800))
 
-/** Gaya teks yang dipakai mockup. */
+/**
+ * Bahasa yang aksaranya tak dimiliki Plus Jakarta Sans (Kiril, CJK, Thai, Dewanagari, Arab):
+ * seluruh UI memakai huruf sistem, bukan dua huruf bercampur dalam satu kalimat. Jarak huruf
+ * dinolkan (Arab bersambung, Thai/Dewanagari bertumpuk), tinggi baris dibiarkan alami.
+ */
+private val BAHASA_HURUF_SISTEM = setOf("ru", "ja", "ko", "zh", "th", "hi", "ar")
+
+/** Gaya teks yang dipakai mockup. Hurufnya mengikuti bahasa app ([pasang], dipanggil [LarkTema]). */
 object Huruf {
-    val judulLayar = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, letterSpacing = (-0.5).sp)
-    val merek = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, letterSpacing = (-0.4).sp)
-    val judulDokumen = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp)
-    val judulLembar = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-    val baris = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-    val barisTebal = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-    val nilai = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Normal, fontSize = 14.sp)
-    val kecil = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Normal, fontSize = 13.sp)
-    val label = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.5.sp)
-    val tombol = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    private class Gaya(val keluarga: FontFamily, private val latin: Boolean) {
+        private fun jarak(v: Float) = if (latin) v.sp else 0.sp
+        val judulLayar = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, letterSpacing = jarak(-0.5f))
+        val merek = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, letterSpacing = jarak(-0.4f))
+        val judulDokumen = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = if (latin) 24.sp else TextUnit.Unspecified)
+        val judulLembar = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        val baris = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+        val barisTebal = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        val nilai = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.Normal, fontSize = 14.sp)
+        val kecil = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.Normal, fontSize = 13.sp)
+        val label = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = jarak(1.5f))
+        val tombol = TextStyle(fontFamily = keluarga, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    }
+
+    private val latin = Gaya(Jakarta, latin = true)
+    private val sistem = Gaya(FontFamily.Default, latin = false)
+
+    @Volatile
+    private var aktif = latin
+
+    /** Ganti bahasa = Activity dibuat ulang, jadi cukup dipasang sekali tiap tema dibangun. */
+    fun pasang(locale: Locale) {
+        aktif = if (locale.language in BAHASA_HURUF_SISTEM) sistem else latin
+    }
+
+    val keluarga: FontFamily get() = aktif.keluarga
+    val judulLayar: TextStyle get() = aktif.judulLayar
+    val merek: TextStyle get() = aktif.merek
+    val judulDokumen: TextStyle get() = aktif.judulDokumen
+    val judulLembar: TextStyle get() = aktif.judulLembar
+    val baris: TextStyle get() = aktif.baris
+    val barisTebal: TextStyle get() = aktif.barisTebal
+    val nilai: TextStyle get() = aktif.nilai
+    val kecil: TextStyle get() = aktif.kecil
+    val label: TextStyle get() = aktif.label
+    val tombol: TextStyle get() = aktif.tombol
 }
 
 private val LocalWarna = staticCompositionLocalOf { WarnaGelap }
@@ -101,6 +137,7 @@ object Lark {
 
 @Composable
 fun LarkTema(gelap: Boolean, isi: @Composable () -> Unit) {
+    LocalConfiguration.current.locales[0]?.let(Huruf::pasang)
     val w = if (gelap) WarnaGelap else WarnaTerang
     val skema = if (gelap) {
         darkColorScheme(
@@ -118,7 +155,7 @@ fun LarkTema(gelap: Boolean, isi: @Composable () -> Unit) {
         )
     }
     CompositionLocalProvider(LocalWarna provides w) {
-        MaterialTheme(colorScheme = skema, typography = Typography().pakai(Jakarta), content = isi)
+        MaterialTheme(colorScheme = skema, typography = Typography().pakai(Huruf.keluarga), content = isi)
     }
 }
 

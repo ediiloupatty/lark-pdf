@@ -14,6 +14,13 @@ class AnotasiTest {
     }
 
     @Test
+    fun isiMelewatkanBentukTakTertutup() {
+        val segitiga = floatArrayOf(0f, 0f, 1f, 0f, 0.5f, 1f)
+        val rata = Anotasi.rataIsi(listOf(floatArrayOf(0.1f, 0.2f, 0.3f, 0.4f), segitiga))
+        assertArrayEquals(floatArrayOf(3f) + segitiga, rata, 0f)
+    }
+
+    @Test
     fun kotakDiratakan() {
         val rata = Anotasi.rataKotak(listOf(Kotak(0.1f, 0.2f, 0.3f, 0.4f), Kotak(0.5f, 0.6f, 0.7f, 0.8f)))
         assertArrayEquals(floatArrayOf(0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f), rata, 0f)
@@ -28,5 +35,14 @@ class AnotasiTest {
         assertEquals("", Catatan.urai("0|0|0|0.1|0.1|")!!.teks)
         assertNull(Catatan.urai("x|0|0|0.1|0.1|a"))
         assertNull(Catatan.urai("1|0|0|0.1"))
+    }
+
+    @Test
+    fun tersembunyiMenjagaNamaBerisiGaris() {
+        assertEquals(Tersembunyi("lark-a|b", 4), Tersembunyi.urai("4|lark-a|b"))
+        assertEquals(Tersembunyi("x", 0), Tersembunyi.urai("0|x"))
+        assertNull(Tersembunyi.urai("4|"))
+        assertNull(Tersembunyi.urai("x|nama"))
+        assertNull(Tersembunyi.urai("4"))
     }
 }

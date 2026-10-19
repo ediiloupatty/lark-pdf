@@ -1,7 +1,9 @@
 package com.larkpdf.app.ui
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Process
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -41,12 +43,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.larkpdf.app.Masukan
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.BerkasPdf
 import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.HasilDokumen
+import com.larkpdf.app.data.InfoBerkas
+import com.larkpdf.app.data.Pengunduh
 import com.larkpdf.app.data.Pindaian
+import com.larkpdf.app.data.Pintasan
 import com.larkpdf.app.data.TahapOcr
 import com.larkpdf.app.ui.alat.Alat
 import com.larkpdf.app.ui.alat.AturHalaman
@@ -73,11 +79,15 @@ import com.larkpdf.app.ui.setelan.Lisensi
 import com.larkpdf.app.ui.setelan.Setelan
 import com.larkpdf.app.ui.tema.Lark
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI, OCR, WORD, BANDINGKAN }
 
@@ -86,7 +96,7 @@ private data class ArgTinjau(val daftar: List<Int>, val ke: Int, val tumpuk: Boo
 
 /** Akar app: layar utama (tab) atau Pembaca. */
 @Composable
-fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
+fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Masukan?>) {
     val context = LocalContext.current
     val lingkup = rememberCoroutineScope()
     var tab by rememberSaveable { mutableStateOf(Tab.BERANDA) }
@@ -119,12 +129,92 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         dibuka = uri.toString()
     }
 
-    LaunchedEffect(masuk) {
-        masuk.filterNotNull().collect {
-            masuk.value = null
-            buka(it, simpanIzin = true)
+    // Berkas dari app lain: izin bacanya disimpan bila boleh. Izin sementara yang hanya-baca
+    // (WhatsApp, Gmail, Telegram) = berkasnya disalin, supaya bisa dibuka lagi dari Terbaru, widget,
+    // dan pintasan. Yang boleh ditulis dibuka di tempat: anotasi tersimpan ke berkas aslinya.
+    var menyalin by remember { mutableStateOf(false) }
+    suspend fun siapkanDariLuar(uri: Uri): Pair<Uri, String?> {
+        val resolver = context.contentResolver
+        val baca = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val tetap = runCatching { resolver.takePersistableUriPermission(uri, baca or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            .recoverCatching { resolver.takePersistableUriPermission(uri, baca) }
+            .isSuccess
+        if (tetap) return uri to null
+        val bisaTulis = context.checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (bisaTulis) return uri to null
+        val sumber = withContext(Dispatchers.IO) { InfoBerkas.dari(context, uri).sumber }
+        val salinan = wadah.penerima.salin(uri) ?: return uri to null
+        return salinan to sumber
+    }
+
+    /** Tanda sibuk baru tampil bila menyalin lebih lama dari sekejap. */
+    suspend fun <T> sambilMenyalin(kerja: suspend () -> T): T = coroutineScope {
+        val tanda = launch {
+            delay(300)
+            menyalin = true
+        }
+        try {
+            kerja()
+        } finally {
+            tanda.cancel()
+            menyalin = false
         }
     }
+
+    fun bukaDariLuar(uri: Uri) {
+        lingkup.launch {
+            val (u, sumber) = sambilMenyalin { siapkanDariLuar(uri) }
+            buka(u, simpanIzin = false, sumber = sumber)
+        }
+    }
+
+    // Bagikan beberapa PDF: disalin semua, lalu dipilih (buka satu atau gabungkan).
+    var diterima by remember { mutableStateOf<List<Diterima>?>(null) }
+    fun terimaBanyak(daftar: List<Uri>) {
+        lingkup.launch {
+            diterima = sambilMenyalin {
+                daftar.map { u ->
+                    val info = withContext(Dispatchers.IO) { InfoBerkas.dari(context, u) }
+                    val (salinan, sumber) = siapkanDariLuar(u)
+                    Diterima(salinan, info.nama, sumber ?: info.sumber)
+                }
+            }
+        }
+    }
+
+    // Tautan ke PDF: diunduh ke Download/Lark PDF lalu dibuka; nama situsnya jadi sumber di Terbaru.
+    var unduhan by remember { mutableStateOf<KeadaanUnduh?>(null) }
+    var kerjaUnduh by remember { mutableStateOf<Job?>(null) }
+    fun unduhTautan(alamat: Uri) {
+        kerjaUnduh?.cancel()
+        unduhan = KeadaanUnduh.Berjalan(alamat)
+        kerjaUnduh = lingkup.launch {
+            try {
+                val hasil = wadah.pengunduh.unduh(alamat) { d, t ->
+                    lingkup.launch {
+                        val k = unduhan
+                        if (k is KeadaanUnduh.Berjalan && k.alamat == alamat) unduhan = k.copy(diterima = d, total = t)
+                    }
+                }
+                unduhan = null
+                launch { wadah.semuaPdf.muat() }
+                buka(hasil.uri, simpanIzin = false, sumber = hasil.host.removePrefix("www."))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Pengunduh.GalatUnduh) {
+                unduhan = KeadaanUnduh.Gagal(alamat, e.jenis, e.kode)
+            } catch (e: Exception) {
+                Log.w("LarkUnduh", "unduhan gagal", e)
+                unduhan = KeadaanUnduh.Gagal(alamat, Pengunduh.Galat.JARINGAN, 0)
+            }
+        }
+    }
+    BackHandler(enabled = unduhan != null) {
+        kerjaUnduh?.cancel()
+        unduhan = null
+    }
+    var dialogTautan by rememberSaveable { mutableStateOf(false) }
 
     // Alat › Redaksi: pilih PDF lalu buka langsung dalam mode redaksi.
     val pilihRedaksi = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -136,6 +226,9 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     val pilihSunting = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) buka(uri, simpanIzin = true, mode = ModeAwal.SUNTING)
     }
+    val pilihSuntingGambar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) buka(uri, simpanIzin = true, mode = ModeAwal.GAMBAR)
+    }
     val pilihBerkas = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) buka(uri, simpanIzin = true)
     }
@@ -143,9 +236,9 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
     // Hasil pindai dikenali teksnya dulu (bisa dilewati); gagal/tanpa model = disimpan apa adanya.
     var tahapPindai by remember { mutableStateOf<TahapOcr?>(null) }
     var kerjaOcr by remember { mutableStateOf<Job?>(null) }
-    val pindai = rememberPemindai { hasil ->
+    val pindaiDokumen = rememberPemindai { hasil ->
         lingkup.launch {
-            val nama = Pindaian.namaBaru()
+            val nama = Pindaian.namaBaru(context)
             var tersimpan: Uri? = null
             if (wadah.setelan.ocrPindai.first()) {
                 tahapPindai = TahapOcr.Unduh
@@ -168,6 +261,10 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
             buka(akhir, simpanIzin = false, sumber = labelPindaian)
         }
     }
+    val pindai: () -> Unit = {
+        wadah.pintasan.laporAksi(Pintasan.PINDAI)
+        pindaiDokumen()
+    }
     BackHandler(enabled = tahapPindai != null) { kerjaOcr?.cancel() }
     val bukaEntri: (Entri) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false) }
     val bukaBerkasPdf: (BerkasPdf) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false, sumber = it.namaFolder) }
@@ -188,6 +285,47 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
         buka(u, simpanIzin = false, sumber = labelLark)
     }
 
+    // Dari luar (widget, pintasan, "Buka dengan"). Dokumen yang sedang dibaca ditinggalkan lewat
+    // jalur keluar Pembaca, jadi perubahan yang belum disimpan ditanyakan dulu.
+    var fokusCari by remember { mutableStateOf(false) }
+    var mintaKeluar by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun jalankan(m: Masukan) {
+        when (m) {
+            is Masukan.Buka -> if (m.dariLuar) bukaDariLuar(m.uri) else buka(m.uri, simpanIzin = false)
+            is Masukan.Terima -> {
+                sub = null
+                terimaBanyak(m.uri)
+            }
+            is Masukan.Unduh -> unduhTautan(m.alamat)
+            Masukan.Pindai -> {
+                sub = null
+                pindai()
+            }
+            Masukan.Cari -> {
+                sub = null
+                tab = Tab.CARI
+                fokusCari = true
+            }
+            Masukan.BukaBerkas -> pilihBerkas.launch(arrayOf("application/pdf"))
+        }
+    }
+    LaunchedEffect(masuk) {
+        masuk.filterNotNull().collect { m ->
+            masuk.value = null
+            val terbuka = dibuka
+            if (terbuka == null) {
+                jalankan(m)
+            } else if (!(m is Masukan.Buka && m.uri.toString() == terbuka)) {
+                // Dokumen yang sama sudah terbuka = tetap di posisinya; lainnya lewat jalur keluar Pembaca.
+                mintaKeluar = {
+                    mintaKeluar = null
+                    dibuka = null
+                    jalankan(m)
+                }
+            }
+        }
+    }
+
     // Tanpa transisi: PDF langsung tampil begitu diketuk (permintaan user 9 Okt).
     Box(Modifier.fillMaxSize().background(Lark.warna.latar)) {
         val uri = dibuka
@@ -204,6 +342,8 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                         lingkup.launch { wadah.semuaPdf.muat() }
                         buka(u, simpanIzin = false, sumber = labelLark, halaman = h)
                     },
+                    mintaKeluar = mintaKeluar,
+                    onBatalKeluar = { mintaKeluar = null },
                     onAturHalaman = {
                         dibuka = null
                         alatUri = uri
@@ -247,6 +387,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 tab = tab,
                 sub = sub,
                 onTab = {
+                    if (it == Tab.CARI) wadah.pintasan.laporAksi(Pintasan.CARI)
                     tab = it
                     sub = null
                 },
@@ -263,18 +404,62 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Uri?>) {
                 },
                 onHasilAlat = bukaHasilAlat,
                 onBukaBerkas = { pilihBerkas.launch(arrayOf("application/pdf")) },
+                onBukaTautan = { dialogTautan = true },
                 onPindai = pindai,
                 onRedaksi = { pilihRedaksi.launch(arrayOf("application/pdf")) },
                 onTtdDigital = { pilihTtd.launch(arrayOf("application/pdf")) },
                 onSuntingTeks = { pilihSunting.launch(arrayOf("application/pdf")) },
+                onSuntingGambar = { pilihSuntingGambar.launch(arrayOf("application/pdf")) },
                 onTinjauBanding = { daftar, ke, tumpuk -> tinjau = ArgTinjau(daftar, ke, tumpuk) },
                 onHasilBanding = bukaHasilBanding,
                 gulirBanding = gulirBanding,
                 terakhirDitinjau = terakhirDitinjau,
                 onTerakhirDipakai = { terakhirDitinjau = null },
+                fokusCari = fokusCari,
+                onFokusCariDipakai = { fokusCari = false },
             )
         }
         tahapPindai?.let { LapisanKenaliPindaian(it, onLewati = { kerjaOcr?.cancel() }) }
+        if (menyalin) LapisanSalin()
+        unduhan?.let { k ->
+            LapisanUnduh(
+                k,
+                onBatal = {
+                    kerjaUnduh?.cancel()
+                    unduhan = null
+                },
+                onCobaLagi = { unduhTautan(k.alamat) },
+                onBrowser = {
+                    unduhan = null
+                    bukaDiBrowser(context, k.alamat)
+                },
+            )
+        }
+    }
+    diterima?.let { daftar ->
+        LembarDiterima(
+            daftar,
+            onBuka = { d ->
+                diterima = null
+                buka(d.uri, simpanIzin = false, sumber = d.sumber)
+            },
+            onGabung = {
+                diterima = null
+                gabungUri = ArrayList(daftar.map { it.uri.toString() })
+                tab = Tab.ALAT
+                sub = Sub.GABUNG
+            },
+            onTutup = { diterima = null },
+        )
+    }
+    if (dialogTautan) {
+        DialogTautan(
+            onBuka = { alamat ->
+                dialogTautan = false
+                unduhTautan(alamat)
+            },
+            onBatal = { dialogTautan = false },
+        )
     }
 }
 
@@ -296,15 +481,19 @@ private fun LayarUtama(
     onAlat: (Sub, String?, List<String>) -> Unit,
     onHasilAlat: (Uri) -> Unit,
     onBukaBerkas: () -> Unit,
+    onBukaTautan: () -> Unit,
     onPindai: () -> Unit,
     onRedaksi: () -> Unit,
     onTtdDigital: () -> Unit,
     onSuntingTeks: () -> Unit,
+    onSuntingGambar: () -> Unit,
     onTinjauBanding: (List<Int>, Int, Boolean) -> Unit,
     onHasilBanding: (Uri) -> Unit,
     gulirBanding: LazyListState,
     terakhirDitinjau: Int?,
     onTerakhirDipakai: () -> Unit,
+    fokusCari: Boolean,
+    onFokusCariDipakai: () -> Unit,
 ) {
     var folderJalur by rememberSaveable { mutableStateOf<String?>(null) }
     var folderNama by rememberSaveable { mutableStateOf("") }
@@ -381,7 +570,7 @@ private fun LayarUtama(
                 )
                 null -> when (t) {
                     Tab.BERANDA -> Beranda(
-                        wadah, ruangBawah, onBuka, onBukaBerkas, onPindai,
+                        wadah, ruangBawah, onBuka, onBukaBerkas, onBukaTautan, onPindai,
                         onFavorit = { onSub(Sub.FAVORIT) },
                         onSemua = { onSub(Sub.SEMUA) },
                         onFolder = { onSub(Sub.FOLDER) },
@@ -421,9 +610,10 @@ private fun LayarUtama(
                         onRedaksi = onRedaksi,
                         onTtdDigital = onTtdDigital,
                         onSuntingTeks = onSuntingTeks,
+                        onSuntingGambar = onSuntingGambar,
                         onBandingkan = { onSub(Sub.BANDINGKAN) },
                     )
-                    Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil)
+                    Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil, fokusAwal = fokusCari, onFokusDipakai = onFokusCariDipakai)
                     Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })
                 }
             }

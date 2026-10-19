@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: sudut mengikuti peluncur, sama dengan widget lain di layar utama. Tepi tetap 16 dp
+     (anjuran Android; system_app_widget_internal_padding bukan resource publik). -->
+<resources>
+    <dimen name="widget_sudut">@android:dimen/system_app_widget_background_radius</dimen>
+</resources>

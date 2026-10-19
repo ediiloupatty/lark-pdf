@@ -9,6 +9,7 @@ import android.system.Os
 import android.system.OsConstants
 import com.larkpdf.engine.Dokumen
 import com.larkpdf.engine.HalamanSusun
+import com.larkpdf.engine.IzinPdf
 import com.larkpdf.engine.LarkEngine
 import com.larkpdf.engine.bacaBerkas
 import com.larkpdf.engine.bukaBerkas
@@ -16,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.SecureRandom
+import java.util.Base64
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -23,8 +26,11 @@ import kotlin.math.roundToInt
 /** Hasil kompres: [uri] null = tak bisa lebih kecil (hasilnya dibuang). Ukuran dalam bita. */
 data class HasilKompres(val uri: Uri?, val lama: Long, val baru: Long)
 
+/** Password pemilik untuk PDF berizin terbatas: 192 bit acak (32 karakter), tak disimpan di mana pun. */
+internal fun sandiAcak(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(24).also { SecureRandom().nextBytes(it) })
+
 /**
- * Alat atur PDF: gabung, pisah, atur halaman (putar/hapus/urutkan/ekstrak), gambar ke PDF,
+ * Alat atur PDF: gabung, pisah, atur halaman (putar/hapus/urutkan/ekstrak/sisip), gambar ke PDF,
  * kompres, kunci dengan password, hapus password.
  * Semua kerja PDF terjadi di proses mesin; hasil selalu PDF BARU di Download/Lark PDF,
  * berkas asli tak pernah diubah.
@@ -44,33 +50,28 @@ class Penyusun(private val context: Context, private val engine: LarkEngine, pri
         simpan(dok, halaman, nama)
     }
 
-    /** Satu PDF baru per rentang (indeks halaman 0-based, inklusif). */
-    suspend fun pisah(uri: String, rentang: List<IntRange>, nama: (IntRange) -> String): List<Uri> = denganDokumen(listOf(uri)) { dok ->
-        rentang.map { r -> simpan(dok, r.map { HalamanSusun(0, it) }, nama(r)) }
+    /** Satu PDF baru per rentang (indeks halaman 0-based, inklusif) bernama [nama] pada indeks yang sama. */
+    suspend fun pisah(uri: String, rentang: List<IntRange>, nama: List<String>): List<Uri> = denganDokumen(listOf(uri)) { dok ->
+        rentang.mapIndexed { i, r -> simpan(dok, r.map { HalamanSusun(0, it) }, nama[i]) }
     }
 
     /** Gambar (foto, tangkapan layar) jadi PDF; satu gambar = satu halaman, urutan dipertahankan. */
-    suspend fun dariGambar(gambar: List<Uri>, nama: String): Uri {
-        val folder = File(context.cacheDir, "gambar").apply { mkdirs() }
-        val sementara = ArrayList<File>()
+    suspend fun dariGambar(gambar: List<Uri>, nama: String): Uri = denganJpeg(gambar) { jpeg, ukuran ->
+        Keluaran.tulis(context, nama) { tulisGambar(jpeg, ukuran, it) }
+    }
+
+    /** Gambar jadi PDF sementara yang langsung dibuka, untuk disisipkan ke PDF lain. */
+    suspend fun bukaGambar(gambar: List<Uri>): Dokumen = denganJpeg(gambar) { jpeg, ukuran ->
+        val berkas = File(File(context.cacheDir, "gambar").apply { mkdirs() }, UUID.randomUUID().toString() + ".pdf")
         try {
-            val ukuran = withContext(Dispatchers.IO) {
-                gambar.map { u ->
-                    val berkas = File(folder, UUID.randomUUID().toString() + ".jpg")
-                    sementara += berkas
-                    jpeg(u, berkas)
-                }
+            withContext(Dispatchers.IO) {
+                val mode = ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE or ParcelFileDescriptor.MODE_WRITE_ONLY
+                ParcelFileDescriptor.open(berkas, mode).use { tulisGambar(jpeg, ukuran, it) }
             }
-            return Keluaran.tulis(context, nama) { keluar ->
-                val pfd = sementara.map { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
-                try {
-                    engine.dariGambar(pfd, ukuran, keluar)
-                } finally {
-                    pfd.forEach { runCatching { it.close() } }
-                }
-            }
+            // Proses mesin memegang deskriptornya sendiri; berkasnya boleh langsung dihapus.
+            engine.buka(Uri.fromFile(berkas))
         } finally {
-            withContext(NonCancellable + Dispatchers.IO) { sementara.forEach { it.delete() } }
+            withContext(NonCancellable + Dispatchers.IO) { berkas.delete() }
         }
     }
 
@@ -96,11 +97,16 @@ class Penyusun(private val context: Context, private val engine: LarkEngine, pri
         }
     }
 
-    /** Salinan terkunci [sandiBaru] (AES-256); sandinya diingat supaya pemilik langsung bisa membuka. */
-    suspend fun kunci(uri: String, sandiLama: String?, sandiBaru: String, nama: String): Uri = denganBerkas(uri) { masuk ->
+    /**
+     * Salinan terkunci AES-256; [sandiBaru] diingat supaya pemilik langsung bisa membuka.
+     * [sandiBaru] kosong = terbuka tanpa password, tapi [izin] tetap dibatasi. Izin dibatasi =
+     * password pemilik acak yang tak disimpan: pembatasan dicabut lewat Hapus password.
+     */
+    suspend fun kunci(uri: String, sandiLama: String?, sandiBaru: String, izin: IzinPdf, nama: String): Uri = denganBerkas(uri) { masuk ->
         val lama = sandiLama ?: ingatan(uri)
-        Keluaran.tulis(context, nama) { engine.kunci(masuk, lama, it, sandiBaru) }.also { hasil ->
-            withContext(Dispatchers.IO) { brankas.simpan(hasil.toString(), sandiBaru) }
+        val pemilik = if (izin.terbatas) sandiAcak() else null
+        Keluaran.tulis(context, nama) { engine.kunci(masuk, lama, it, sandiBaru, izin, pemilik) }.also { hasil ->
+            if (sandiBaru.isNotEmpty()) withContext(Dispatchers.IO) { brankas.simpan(hasil.toString(), sandiBaru) }
         }
     }
 
@@ -111,6 +117,33 @@ class Penyusun(private val context: Context, private val engine: LarkEngine, pri
     }
 
     private suspend fun ingatan(uri: String): String? = withContext(Dispatchers.IO) { brankas.ambil(uri) }
+
+    private suspend fun tulisGambar(jpeg: List<File>, ukuran: List<Pair<Float, Float>>, keluar: ParcelFileDescriptor) {
+        val pfd = jpeg.map { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
+        try {
+            engine.dariGambar(pfd, ukuran, keluar)
+        } finally {
+            pfd.forEach { runCatching { it.close() } }
+        }
+    }
+
+    /** Gambar → JPEG sementara di cache (lihat [jpeg]) selama [blok] berjalan. */
+    private suspend fun <T> denganJpeg(gambar: List<Uri>, blok: suspend (List<File>, List<Pair<Float, Float>>) -> T): T {
+        val folder = File(context.cacheDir, "gambar").apply { mkdirs() }
+        val sementara = ArrayList<File>()
+        try {
+            val ukuran = withContext(Dispatchers.IO) {
+                gambar.map { u ->
+                    val berkas = File(folder, UUID.randomUUID().toString() + ".jpg")
+                    sementara += berkas
+                    jpeg(u, berkas)
+                }
+            }
+            return blok(sementara, ukuran)
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { sementara.forEach { it.delete() } }
+        }
+    }
 
     /** Deskriptor berkas biasa untuk qpdf; penyedia yang memberi pipa disalin dulu ke cache. */
     private suspend fun <T> denganBerkas(uri: String, blok: suspend (ParcelFileDescriptor) -> T): T = withContext(Dispatchers.IO) {

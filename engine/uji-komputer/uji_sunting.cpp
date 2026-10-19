@@ -173,10 +173,15 @@ int main(int argc, char** argv) {
                 std::sort(a.begin(), a.end());
                 std::sort(b.begin(), b.end());
                 printf("urung dua: %s, teks %s\n", ok2 ? "ok" : "GAGAL", a == b ? "sama dengan asli" : "BEDA");
+                // Ulang berurutan (A lalu B) = teks sesudah B.
+                const bool ulang2 = lark::ulangi(doc, *h1.catatan) && lark::ulangi(doc, *h.catatan);
+                std::string c = teksHalaman(doc, hal);
+                render(doc, hal, awalan + "_ulang.ppm");
+                printf("ulang dua: %s\n--- teks setelah ulang ---\n%s\n", ulang2 ? "ok" : "GAGAL", c.c_str());
                 h.catatan.reset();
                 h1.catatan.reset();
                 FPDF_CloseDocument(doc);
-                return ok2 && a == b ? 0 : 5;
+                return ok2 && a == b && ulang2 ? 0 : 5;
             }
         } else {
             h = lark::sunting(doc, hal, p.huruf, p.teks, baru, 777);
@@ -206,6 +211,15 @@ int main(int argc, char** argv) {
         printf("urung: %s, teks %s\n", ok ? "ok" : "GAGAL", sama ? "sama dengan asli" : "BEDA");
         if (!sama) printf("--- teks setelah urung ---\n%s\n", teksUrung.c_str());
         if (!ok || !sama) kode = 5;
+        // Ulang = teks sesudah disunting; urung lagi = asli lagi.
+        const bool ulang = lark::ulangi(doc, *h.catatan);
+        const bool samaUlang = padat(teksHalaman(doc, hal)) == padat(teksAkhir);
+        render(doc, hal, awalan + "_ulang.ppm");
+        const bool urung2 = lark::urungkan(doc, *h.catatan);
+        const bool samaUrung2 = padat(teksHalaman(doc, hal)) == padat(teksAwal);
+        printf("ulang: %s, teks %s; urung lagi: %s, teks %s\n", ulang ? "ok" : "GAGAL", samaUlang ? "sama dengan sesudah" : "BEDA",
+               urung2 ? "ok" : "GAGAL", samaUrung2 ? "sama dengan asli" : "BEDA");
+        if (kode == 0 && (!ulang || !samaUlang || !urung2 || !samaUrung2)) kode = 6;
     }
     h.catatan.reset();
     FPDF_CloseDocument(doc);

@@ -42,7 +42,7 @@ data class Entri(
 class RepoTerbaru(context: Context) {
     private val berkas = AtomicFile(File(context.filesDir, "terbaru.json"))
     private val kunci = Mutex()
-    private val _daftar = MutableStateFlow(muat())
+    private val _daftar = MutableStateFlow(urai(berkas))
     val daftar: StateFlow<List<Entri>> = _daftar.asStateFlow()
 
     fun cari(uri: String): Entri? = _daftar.value.firstOrNull { it.uri == uri }
@@ -94,29 +94,6 @@ class RepoTerbaru(context: Context) {
         }
     }
 
-    private fun muat(): List<Entri> = runCatching {
-        val json = JSONArray(String(berkas.readFully(), Charsets.UTF_8))
-        List(json.length()) { i ->
-            val o = json.getJSONObject(i)
-            Entri(
-                uri = o.getString("uri"),
-                nama = o.getString("nama"),
-                sumber = o.optString("sumber"),
-                dibuka = o.optLong("dibuka"),
-                halaman = o.optInt("halaman"),
-                fy = o.optDouble("fy", 0.0).toFloat().coerceIn(0f, 1f),
-                zoom = o.optDouble("zoom", 1.0).toFloat().coerceIn(1f, 5f),
-                penanda = o.optJSONArray("penanda")?.let { a ->
-                    List(a.length()) { j -> a.getJSONObject(j).let { Penanda(it.getInt("h"), it.optString("n")) } }
-                }.orEmpty(),
-                jumlahHalaman = o.optInt("jumlahHalaman"),
-                favorit = o.optBoolean("favorit"),
-                bersandi = o.optBoolean("bersandi"),
-                tetap = o.optBoolean("tetap"),
-            )
-        }
-    }.getOrDefault(emptyList())
-
     private fun simpan(daftar: List<Entri>) {
         val json = JSONArray()
         daftar.forEach {
@@ -150,3 +127,29 @@ class RepoTerbaru(context: Context) {
         const val BATAS = 200
     }
 }
+
+/** Isi terbaru.json tanpa membuat repo: widget yang dibangunkan saat UI app belum pernah dibuka. */
+fun bacaTerbaru(context: Context): List<Entri> = urai(AtomicFile(File(context.filesDir, "terbaru.json")))
+
+private fun urai(berkas: AtomicFile): List<Entri> = runCatching {
+    val json = JSONArray(String(berkas.readFully(), Charsets.UTF_8))
+    List(json.length()) { i ->
+        val o = json.getJSONObject(i)
+        Entri(
+            uri = o.getString("uri"),
+            nama = o.getString("nama"),
+            sumber = o.optString("sumber"),
+            dibuka = o.optLong("dibuka"),
+            halaman = o.optInt("halaman"),
+            fy = o.optDouble("fy", 0.0).toFloat().coerceIn(0f, 1f),
+            zoom = o.optDouble("zoom", 1.0).toFloat().coerceIn(1f, 5f),
+            penanda = o.optJSONArray("penanda")?.let { a ->
+                List(a.length()) { j -> a.getJSONObject(j).let { Penanda(it.getInt("h"), it.optString("n")) } }
+            }.orEmpty(),
+            jumlahHalaman = o.optInt("jumlahHalaman"),
+            favorit = o.optBoolean("favorit"),
+            bersandi = o.optBoolean("bersandi"),
+            tetap = o.optBoolean("tetap"),
+        )
+    }
+}.getOrDefault(emptyList())

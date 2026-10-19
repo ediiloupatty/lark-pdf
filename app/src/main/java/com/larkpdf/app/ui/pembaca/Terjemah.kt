@@ -56,10 +56,13 @@ fun tujuanBawaan(penerjemah: Penerjemah, context: Context): String =
 
 private enum class TahapTerjemah { KENALI, UNDUH, TERJEMAH, SELESAI, TAK_DIKENALI, GAGAL }
 
-/** Terjemahan teks pilihan. Bahasa asal dikenali sendiri; bahasa tujuan bisa diganti. */
+/**
+ * Terjemahan teks pilihan. Bahasa asal dikenali sendiri; bahasa tujuan bisa diganti.
+ * [bolehSalin] false (pembuat PDF melarang salin): hasilnya hanya dibaca.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LembarTerjemah(teks: String, penerjemah: Penerjemah, tujuan: String, onTujuan: (String) -> Unit, onTutup: () -> Unit) {
+fun LembarTerjemah(teks: String, penerjemah: Penerjemah, tujuan: String, bolehSalin: Boolean, onTujuan: (String) -> Unit, onTutup: () -> Unit) {
     val context = LocalContext.current
     var pilihBahasa by remember { mutableStateOf(false) }
     var asal by remember(teks) { mutableStateOf<String?>(null) }
@@ -115,14 +118,19 @@ fun LembarTerjemah(teks: String, penerjemah: Penerjemah, tujuan: String, onTujua
                 TahapTerjemah.TAK_DIKENALI -> Status(stringResource(R.string.bahasa_tak_dikenali), sibuk = false)
                 TahapTerjemah.GAGAL -> Status(stringResource(R.string.gagal_terjemah), sibuk = false)
                 TahapTerjemah.SELESAI -> {
-                    SelectionContainer {
-                        Text(hasil, style = Huruf.baris.copy(lineHeight = Huruf.baris.fontSize * 1.5f), color = Lark.warna.teks, modifier = Modifier.padding(top = 10.dp))
-                    }
-                    TextButton(onClick = {
-                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, hasil))
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, R.string.disalin, Toast.LENGTH_SHORT).show()
-                    }, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) {
-                        Text(stringResource(R.string.salin), style = Huruf.tombol, color = Lark.warna.aksenTeks)
+                    val gaya = Huruf.baris.copy(lineHeight = Huruf.baris.fontSize * 1.5f)
+                    if (bolehSalin) {
+                        SelectionContainer {
+                            Text(hasil, style = gaya, color = Lark.warna.teks, modifier = Modifier.padding(top = 10.dp))
+                        }
+                        TextButton(onClick = {
+                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, hasil))
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, R.string.disalin, Toast.LENGTH_SHORT).show()
+                        }, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) {
+                            Text(stringResource(R.string.salin), style = Huruf.tombol, color = Lark.warna.aksenTeks)
+                        }
+                    } else {
+                        Text(hasil, style = gaya, color = Lark.warna.teks, modifier = Modifier.padding(top = 10.dp))
                     }
                 }
             }

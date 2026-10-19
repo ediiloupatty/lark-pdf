@@ -6,6 +6,18 @@ object Anotasi {
     const val TINTA = 1
     const val CATATAN = 2
 
+    /** Bentuk terisi tertutup (tanda tangan diketik/dari foto), jadi stempel vektor di PDF. */
+    const val ISI = 3
+
+    /** Garis lurus dan panah (jadi tinta), kotak (/Square), elips (/Circle). */
+    const val GARIS = 4
+    const val PANAH = 5
+    const val KOTAK = 6
+    const val ELIPS = 7
+
+    /** Bendera /F Hidden. */
+    const val BENDERA_TERSEMBUNYI = 2
+
     /** Kotak → [x0, y0, x1, y1, ...]. */
     fun rataKotak(kotak: List<Kotak>): FloatArray {
         val hasil = FloatArray(kotak.size * 4)
@@ -30,6 +42,22 @@ object Anotasi {
             i += n * 2
         }
         return hasil
+    }
+
+    /** Bentuk tertutup [x0, y0, x1, y1, ...] → [n, x0, y0, ...]; bentuk di bawah tiga titik dilewati. */
+    fun rataIsi(bentuk: List<FloatArray>): FloatArray = rataTinta(bentuk.filter { it.size >= 6 })
+}
+
+/** Anotasi yang disembunyikan penghapus: [nama] = /NM-nya, [bendera] = /F sebelum disembunyikan. */
+data class Tersembunyi(val nama: String, val bendera: Int) {
+    companion object {
+        /** "bendera|nama"; nama boleh berisi "|". */
+        fun urai(baris: String): Tersembunyi? {
+            val b = baris.split('|', limit = 2)
+            if (b.size < 2 || b[1].isEmpty()) return null
+            val bendera = b[0].toIntOrNull() ?: return null
+            return Tersembunyi(b[1], bendera)
+        }
     }
 }
 

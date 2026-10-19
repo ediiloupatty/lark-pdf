@@ -173,7 +173,6 @@
     <string name="urungkan">Urungkan</string>
     <string name="hapus_catatan">Hapus catatan</string>
     <string name="ketuk_halaman">Ketuk halaman</string>
-    <string name="gambar_ulang">Gambar ulang</string>
     <string name="tempel">Tempel</string>
     <string name="bersihkan">Bersihkan</string>
     <string name="simpan_perubahan">Simpan perubahan?</string>
@@ -299,7 +298,7 @@
     <string name="sunting_gambar_judul">Teks dari gambar</string>
     <string name="sunting_gambar_isi">Teks ini bagian dari gambar hasil pindai. Teks lama akan ditutup warna latar, lalu teks baru ditulis di atasnya.</string>
     <string name="sunting_ttd_judul">PDF bertanda tangan digital</string>
-    <string name="sunting_ttd_isi">Mengubah teks membuat tanda tangan digitalnya tak sah lagi.</string>
+    <string name="sunting_ttd_isi">Mengubah isinya membuat tanda tangan digitalnya tak sah lagi.</string>
     <string name="word_ubah">Ubah ke Word</string>
     <string name="word_halaman">Membaca halaman %1$d dari %2$d</string>
     <string name="word_pindaian">Mengenali teks halaman %1$d</string>
@@ -373,4 +372,79 @@
     <string name="banding_cat_sebelumnya">Sebelumnya: %1$s</string>
     <string name="banding_cat_format">Format: %1$s</string>
     <string name="banding_gagal">PDF ini tak bisa dibandingkan</string>
+    <!-- Bahasa, widget, pintasan -->
+    <string name="bahasa_sistem">Ikuti sistem</string>
+    <string name="nama_pindaian">Pindaian %1$s</string>
+    <string name="widget_nama">Lanjutkan membaca</string>
+    <string name="widget_deskripsi">Lanjutkan PDF terakhir dari posisi terakhir, pindai, atau cari</string>
+    <string name="tambah_ke_layar_utama">Tambahkan ke layar utama</string>
+    <string name="pintasan_tak_didukung">Peluncur ini tak bisa menambah pintasan</string>
+    <string name="pintasan_nonaktif">Jejak sudah dihapus. Buka lagi PDF ini di Lark PDF.</string>
+    <!-- Bagikan, tautan, tanda tangan diketik/foto -->
+    <string name="buka_dari_tautan">Buka dari tautan</string>
+    <string name="buka_di_browser">Buka di browser</string>
+    <string name="unduh_tak_aman">Tautan ini tidak aman</string>
+    <string name="unduh_bukan_pdf">Tautan ini bukan PDF</string>
+    <string name="unduh_terlalu_besar">PDF ini lebih dari 512 MB</string>
+    <string name="unduh_jaringan">Tidak ada koneksi</string>
+    <string name="unduh_server">Situs membalas dengan galat %1$d</string>
+    <string name="unduh_penuh">Ruang penyimpanan tidak cukup</string>
+    <string name="ttd_gambar">Gambar</string>
+    <string name="ttd_ketik">Ketik</string>
+    <string name="ttd_foto">Foto</string>
+    <string name="ttd_ketik_nama">Nama Anda</string>
+    <string name="ttd_pindai_kertas">Pindai kertas</string>
+    <string name="ttd_pilih_foto">Pilih foto</string>
+    <string name="ttd_foto_kosong">Tanda tangan tidak terlihat</string>
+    <string name="ttd_ketebalan">Ketebalan</string>
+    <string name="ttd_hapus">Hapus tanda tangan</string>
+    <string name="ttd_ganti">Ganti tanda tangan</string>
+    <string name="kunci_ttd">Kunci tanda tangan</string>
+    <string name="ttd_buka_kunci">Buka kunci tanda tangan</string>
+    <string name="ttd_perlu_kunci_layar">Pasang kunci layar dulu</string>
+    <string name="ttd_dibuat_ulang">Kunci layar berubah. Buat tanda tangan lagi.</string>
+    <!-- Bentuk, ulangi -->
+    <string name="bentuk">Bentuk</string>
+    <string name="bentuk_garis">Garis</string>
+    <string name="bentuk_panah">Panah</string>
+    <string name="bentuk_kotak">Kotak</string>
+    <string name="bentuk_elips">Elips</string>
+    <string name="ulangi">Ulangi</string>
+    <string name="warna">Warna</string>
+    <!-- Sisip halaman, pisah per N/bab, izin -->
+    <string name="pisah_per_n">Tiap N halaman</string>
+    <string name="pisah_per_bab">Per bab</string>
+    <string name="halaman_per_pdf">Halaman per PDF</string>
+    <string name="sisipkan">Sisipkan</string>
+    <string name="halaman_kosong">Halaman kosong</string>
+    <string name="dari_pdf">Dari PDF</string>
+    <string name="dari_gambar">Dari gambar</string>
+    <string name="dibatasi">Dibatasi</string>
+    <plurals name="jumlah_pdf">
+        <item quantity="other">%1$d PDF</item>
+    </plurals>
+    <!-- Kisi halaman, per halaman -->
+    <string name="per_halaman">Per halaman</string>
+    <string name="semua_halaman">Semua halaman</string>
+    <!-- Edit gambar, papan ketik & tetikus -->
+    <string name="alat_edit_gambar">Edit gambar</string>
+    <string name="gambar_petunjuk">Ketuk gambar</string>
+    <string name="gambar_tambah">Tambah gambar</string>
+    <string name="gambar_ganti">Ganti gambar</string>
+    <string name="gambar_simpan">Simpan gambar</string>
+    <string name="gambar_hapus">Hapus gambar</string>
+    <string name="gambar_disimpan">Gambar disimpan di Download/Lark PDF</string>
+    <string name="gambar_galat_tak_bisa">Gambar ini tak bisa diubah</string>
+    <string name="gambar_galat">Gagal mengubah gambar</string>
+    <string name="gambar_galat_format">Berkas gambar ini tak terbaca</string>
+    <string name="nama_gambar_dari">%1$s – gambar hlm %2$d</string>
+    <string name="halaman_pertama">Halaman pertama</string>
+    <string name="halaman_terakhir">Halaman terakhir</string>
+    <string name="perbesar">Perbesar</string>
+    <string name="perkecil">Perkecil</string>
+    <string name="pas_lebar">Pas lebar</string>
+    <string name="pilih_semua">Pilih semua</string>
+    <string name="layar_penuh">Layar penuh</string>
+    <string name="tutup_dokumen">Tutup dokumen</string>
+    <string name="salin_tautan">Salin tautan</string>
 </resources>
