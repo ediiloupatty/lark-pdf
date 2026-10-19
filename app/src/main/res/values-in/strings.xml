@@ -447,4 +447,9 @@
     <string name="layar_penuh">Layar penuh</string>
     <string name="tutup_dokumen">Tutup dokumen</string>
     <string name="salin_tautan">Salin tautan</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">Kanan ke kiri</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Ganti nama</string>
+    <string name="gagal_ganti_nama">Berkas ini tak bisa diganti namanya</string>
 </resources>

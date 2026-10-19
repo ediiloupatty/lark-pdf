@@ -461,4 +461,9 @@
     <string name="layar_penuh">Tam ekran</string>
     <string name="tutup_dokumen">Belgeyi kapat</string>
     <string name="salin_tautan">Bağlantıyı kopyala</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">Sağdan sola</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Yeniden adlandır</string>
+    <string name="gagal_ganti_nama">Bu dosya yeniden adlandırılamıyor</string>
 </resources>

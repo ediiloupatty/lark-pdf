@@ -309,6 +309,9 @@ class Dokumen internal constructor(
     /** Izin dari pembuat PDF (cetak, salin). */
     suspend fun izin(): IzinPdf = IzinPdf.dari(engine.pakai { it.izin(id) })
 
+    /** Pembuat PDF meminta halaman dibaca dari kanan ke kiri (/Direction /R2L: Arab, Ibrani, manga). */
+    suspend fun kananKeKiri(): Boolean = engine.pakai { it.arah(id) } == 1
+
     /** Daftar isi (outline) dokumen; kosong bila tak ada. */
     suspend fun daftarIsi(): List<ButirIsi> =
         engine.pakai { it.daftarIsi(id) }.orEmpty().mapNotNull { it?.let(ButirIsi::urai) }

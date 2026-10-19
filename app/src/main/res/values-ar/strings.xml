@@ -517,4 +517,9 @@
     <string name="layar_penuh">ملء الشاشة</string>
     <string name="tutup_dokumen">إغلاق المستند</string>
     <string name="salin_tautan">نسخ الرابط</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">من اليمين إلى اليسار</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">إعادة التسمية</string>
+    <string name="gagal_ganti_nama">تعذّرت إعادة تسمية هذا الملف</string>
 </resources>

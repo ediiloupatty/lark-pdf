@@ -32,6 +32,7 @@
 #include "fpdf_signature.h"
 #include "fpdf_text.h"
 #include "fpdfview.h"
+#include "lark_arah.h"
 #include "lark_banding.h"
 #include "lark_redaksi.h"
 #include "lark_sunting.h"
@@ -960,6 +961,12 @@ Java_com_larkpdf_engine_NativeMesin_info(JNIEnv* env, jclass, jlong pegangan) {
 JNIEXPORT jint JNICALL
 Java_com_larkpdf_engine_NativeMesin_izin(JNIEnv*, jclass, jlong pegangan) {
     return static_cast<jint>(FPDF_GetDocPermissions(dari(pegangan)->doc));
+}
+
+// Arah baca dari /ViewerPreferences /Direction: 1 = kanan ke kiri (/R2L), 0 = kiri ke kanan atau tak ditentukan.
+JNIEXPORT jint JNICALL
+Java_com_larkpdf_engine_NativeMesin_arah(JNIEnv*, jclass, jlong pegangan) {
+    return kananKeKiri(dari(pegangan)->doc) ? 1 : 0;
 }
 
 // PDF baru dari halaman dokumen-dokumen terbuka, ditulis ke fdKeluar.

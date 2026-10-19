@@ -461,4 +461,9 @@
     <string name="layar_penuh">फ़ुल स्क्रीन</string>
     <string name="tutup_dokumen">दस्तावेज़ बंद करें</string>
     <string name="salin_tautan">लिंक कॉपी करें</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">दाएँ से बाएँ</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">नाम बदलें</string>
+    <string name="gagal_ganti_nama">इस फ़ाइल का नाम नहीं बदला जा सकता</string>
 </resources>

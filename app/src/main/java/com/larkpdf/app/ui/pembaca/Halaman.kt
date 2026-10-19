@@ -1,6 +1,7 @@
 package com.larkpdf.app.ui.pembaca
 
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -13,7 +14,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -88,6 +89,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -115,8 +117,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 const val ZOOM_MAKS = 5f
 
@@ -140,10 +144,11 @@ private class Ubin(val gambar: ImageBitmap, val zoom: Float, val x: Int, val y: 
 /**
  * Susunan halaman ke baris daftar: satu halaman per baris, atau [ganda] = dua
  * berdampingan (tablet/HP lipat terbuka) dengan sampul sendiri, lalu 2–3, 4–5, …
- * seperti buku. Halaman sebaris disamakan tingginya.
+ * seperti buku. Halaman sebaris disamakan tingginya. [kananKeKiri] = buku Arab/Ibrani/manga:
+ * halaman berikut di sebelah kiri, jadi 2–3 tampil sebagai 3 | 2.
  */
 @Stable
-class Tata(private val ukuran: List<Pair<Float, Float>>, val ganda: Boolean) {
+class Tata(private val ukuran: List<Pair<Float, Float>>, val ganda: Boolean, val kananKeKiri: Boolean = false) {
     val jumlah = ukuran.size
     val jumlahBaris = if (!ganda || jumlah == 0) jumlah else 1 + jumlah / 2
 
@@ -167,6 +172,12 @@ class Tata(private val ukuran: List<Pair<Float, Float>>, val ganda: Boolean) {
         return if (r.first == r.last) (lebar - celah) / (2 * jumlahRasio) else (lebar - celah) / jumlahRasio
     }
 
+    /** Halaman sebaris yang tampil di sebelah kiri [h]. */
+    fun diKiri(h: Int): IntRange {
+        val r = halaman(baris(h))
+        return if (kananKeKiri) (h + 1)..r.last else r.first until h
+    }
+
     /** Kiri halaman [h] di dalam barisnya, px. */
     fun kiriDiBaris(h: Int, lebar: Float, celah: Float): Float {
         val b = baris(h)
@@ -174,7 +185,7 @@ class Tata(private val ukuran: List<Pair<Float, Float>>, val ganda: Boolean) {
         val r = halaman(b)
         val lebarIsi = r.sumOf { (tinggi * rasio(it)).toDouble() }.toFloat() + celah * (r.count() - 1)
         var x = (lebar - lebarIsi) / 2
-        for (k in r.first until h) x += tinggi * rasio(k) + celah
+        for (k in diKiri(h)) x += tinggi * rasio(k) + celah
         return x
     }
 }
@@ -197,6 +208,20 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
     var pusat by mutableStateOf(Offset.Zero)
     val geserX = ScrollState(0)
 
+    /**
+     * Geser jari selagi mencubit yang tak bisa digulir (mis. mendatar pada 1×, atau melewati tepi dokumen), px tata letak:
+     * ditampilkan sebagai translasi lapisan, lalu ikut dihitung saat zoom diterapkan.
+     */
+    var sisaCubit by mutableStateOf(Offset.Zero)
+        private set
+
+    /**
+     * Geser mendatar yang dituju zoom baru selagi batas gulirnya belum terukur (px); isi digeser
+     * lewat lapisan sampai [geserX] bisa mencapainya. null = tak ada.
+     */
+    var geserTertunda by mutableStateOf<Float?>(null)
+        private set
+
     /** Per halaman: jarak geser jari mendatar (px) selagi berpindah; halaman tetangga tampil di sisi itu. */
     var geserHalaman by mutableFloatStateOf(0f)
         private set
@@ -214,6 +239,9 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
 
     /** Per halaman tanpa zoom: satu baris per layar, pindah dengan geser mendatar. */
     val berhalaman: Boolean get() = perHalaman && zoom <= 1.01f
+
+    /** Sisi layar halaman berikutnya saat dibalik mendatar: +1 kanan, −1 kiri (PDF kanan-ke-kiri). */
+    val sisiBerikut: Int get() = if (tata.kananKeKiri) -1 else 1
 
     /** Lebar baris (satu atau dua halaman) pada zoom sekarang. */
     fun lebarBarisPx() = lebarDasarPx * zoom
@@ -250,35 +278,74 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
         val r = tata.halaman(b)
         val lebarIsi = r.sumOf { (tinggi * tata.rasio(it)).toDouble() }.toFloat() + celah * (r.count() - 1)
         var x = (lebarBarisPx() - lebarIsi) / 2
-        for (k in r.first until h) x += tinggi * tata.rasio(k) + celah
+        for (k in tata.diKiri(h)) x += tinggi * tata.rasio(k) + celah
         return x
     }
 
     /** Lebar render halaman [h] pada zoom 1 (kunci cache gambarnya). */
     fun lebarRender(h: Int): Int = (lebarDasarPx * lebarHalamanPx(h) / lebarBarisPx().coerceAtLeast(1f)).roundToInt()
 
-    /** Terapkan [cubit] ke tata letak; titik [pusat] tetap di bawah jari. */
+    /** Cubit mulai: skala dari [titik], tanpa sisa geser. */
+    fun mulaiCubit(titik: Offset) {
+        pusat = titik
+        cubit = 1f
+        sisaCubit = Offset.Zero
+    }
+
+    /** Jari bergeser [delta] px tata letak selagi mencubit: digulir sejauh bisa, sisanya ditampilkan sebagai translasi. */
+    fun geserCubit(daftar: LazyListState, delta: Offset) {
+        val dy = if (delta.y != 0f) delta.y - daftar.dispatchRawDelta(delta.y) else 0f
+        val dx = if (delta.x != 0f) delta.x - geserX.dispatchRawDelta(delta.x) else 0f
+        if (dx != 0f || dy != 0f) sisaCubit += Offset(dx, dy)
+    }
+
+    /**
+     * Terapkan [cubit] ke tata letak; titik isi di bawah [pusat] tetap di bawah jari. Zoom, gulir tegak, dan
+     * posisi mendatar berganti di bingkai yang sama: selama batas gulir mendatar baru belum terukur,
+     * isi digeser lewat [geserTertunda] (tanpa ini posisi terpotong ke batas zoom lama).
+     */
     suspend fun terapkan(daftar: LazyListState) {
         val c = pusat
+        val sisa = sisaCubit
         val baru = (zoom * cubit).coerceIn(1f, ZOOM_MAKS)
         val faktor = baru / zoom
         if (abs(faktor - 1f) < 0.01f) {
-            animate(cubit, 1f, animationSpec = tween(160)) { v, _ -> cubit = v }
+            // Zoom tetap: skala dan geser yang melewati tepi kembali bersama.
+            val c0 = cubit
+            animate(0f, 1f, animationSpec = tween(160)) { p, _ ->
+                cubit = c0 + (1f - c0) * p
+                sisaCubit = sisa * (1f - p)
+            }
             if (berhalaman) jepret(daftar)
             return
         }
-        val item = daftar.layoutInfo.visibleItemsInfo.firstOrNull { c.y >= it.offset + atasPx && c.y < it.offset + atasPx + it.size }
-            ?: daftar.layoutInfo.visibleItemsInfo.firstOrNull()
-        val xKonten = geserX.value + c.x
+        // Titik tata letak (sebelum zoom) yang tampil di bawah pusat jari.
+        val x = c.x + sisa.x
+        val y = c.y + sisa.y
+        val terlihat = daftar.layoutInfo.visibleItemsInfo
+        val item = terlihat.firstOrNull { y >= it.offset + atasPx && y < it.offset + atasPx + it.size }
+            ?: terlihat.minByOrNull { abs(it.offset + atasPx + it.size / 2f - y) }
+        // Posisi dalam halaman dihitung dari halamannya (per halaman: halaman di tengah baris yang lebih tinggi).
+        val fy = item?.let { (y - (it.offset + atasPx + atasDiBarisPx(it.index))) / tinggiHalamanPx(it.index).coerceAtLeast(1f) }
+        val maksBaru = max(0f, lebarDasarPx * baru + 2 * kiriPx - lebarViewport)
+        val sasaranX = ((geserX.value + x - kiriPx) * faktor + kiriPx - c.x).coerceIn(0f, maksBaru)
+        geserTertunda = sasaranX
         zoom = baru
         cubit = 1f
-        if (item != null) {
-            val phi = ((c.y - (item.offset + atasPx)) / item.size.coerceAtLeast(1)).coerceIn(0f, 1f)
-            val atasLayar = c.y - phi * tinggiBarisPx(item.index)
-            gulirKe(daftar, item.index, (atasPx - atasLayar).roundToInt())
+        sisaCubit = Offset.Zero
+        if (item != null && fy != null) {
+            val b = item.index
+            val atasBaris = c.y - fy * tinggiHalamanPx(b) - atasDiBarisPx(b)
+            gulirKe(daftar, b, (atasPx - atasBaris).roundToInt())
         }
-        withFrameNanos { } // tunggu lebar konten baru terukur
-        geserX.scrollTo((((xKonten - kiriPx) * faktor) + kiriPx - c.x).roundToInt().coerceIn(0, geserX.maxValue))
+        withContext(NonCancellable) {
+            val bulat = sasaranX.roundToInt()
+            val maksLama = geserX.maxValue
+            // Batas baru terukur pada tata letak berikutnya; zoom keluar: batas lama sudah cukup.
+            if (bulat > maksLama) withTimeoutOrNull(500) { snapshotFlow { geserX.maxValue }.first { it >= bulat || it != maksLama } }
+            geserX.scrollTo(bulat)
+            geserTertunda = null
+        }
         if (berhalaman) jepret(daftar)
     }
 
@@ -290,11 +357,14 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
         daftar.animateScrollToItem(terbaik.index)
     }
 
+    /** Baris tetangga di [sisi] layar (+1 kanan, −1 kiri) dari baris [b]. */
+    fun barisDiSisi(b: Int, sisi: Int): Int = b + sisi * sisiBerikut
+
     /** Per halaman: jari menggeser halaman mendatar; di halaman pertama/terakhir tertahan. */
     fun seretHalaman(daftar: LazyListState, dx: Float) {
-        val b = daftar.firstVisibleItemIndex
         val baru = geserHalaman + dx
-        val mentok = (baru > 0f && b <= 0) || (baru < 0f && b >= tata.jumlahBaris - 1)
+        // Digeser ke kanan = tetangga di kiri masuk, dan sebaliknya.
+        val mentok = baru != 0f && barisDiSisi(daftar.firstVisibleItemIndex, if (baru > 0f) -1 else 1) !in 0 until tata.jumlahBaris
         val lebar = lebarViewport.toFloat()
         geserHalaman = (if (mentok) geserHalaman + dx * TAHANAN_TEPI else baru).coerceIn(-lebar, lebar)
     }
@@ -302,14 +372,15 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
     /** Jari diangkat: lanjut ke tetangga bila digeser cukup jauh atau cukup cepat ([laju] px/dtk), selain itu kembali. */
     suspend fun lepasHalaman(daftar: LazyListState, laju: Float, ambangLaju: Float) {
         val lebar = lebarViewport.toFloat()
-        val arah = when {
+        // Sisi tetangga yang dituju: digeser ke kiri = tetangga kanan.
+        val sisi = when {
             laju <= -ambangLaju -> 1
             laju >= ambangLaju -> -1
             geserHalaman < -lebar * AMBANG_BALIK -> 1
             geserHalaman > lebar * AMBANG_BALIK -> -1
             else -> 0
         }
-        balikHalaman(daftar, arah)
+        balikHalaman(daftar, sisi * sisiBerikut)
     }
 
     /** Pindah satu baris ke [arah] (+1 berikutnya, −1 sebelumnya) dengan geser mendatar; 0 = kembali di tempat. */
@@ -319,7 +390,8 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
             animate(geserHalaman, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { v, _ -> geserHalaman = v }
             return
         }
-        animate(geserHalaman, -arah * lebarViewport.toFloat(), animationSpec = tween(220, easing = FastOutSlowInEasing)) { v, _ -> geserHalaman = v }
+        // Halaman kini meluncur menjauhi sisi tetangga yang masuk.
+        animate(geserHalaman, -arah * sisiBerikut * lebarViewport.toFloat(), animationSpec = tween(220, easing = FastOutSlowInEasing)) { v, _ -> geserHalaman = v }
         // Tetangga yang sudah di tengah layar kini jadi baris daftar itu sendiri, di bingkai yang sama.
         withContext(NonCancellable) {
             daftar.scrollToItem(ke)
@@ -421,6 +493,73 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
             return
         }
         gulirKe(daftar, b, if (fy <= 0f) 0 else (atasDiBarisPx(b) + fy * tinggiHalamanPx(b)).roundToInt())
+    }
+
+    // Penggeser: jarak awal tiap baris dari awal isi daftar, dihitung ulang hanya bila ukurannya berubah.
+    private var petaAwal = FloatArray(0)
+    private var petaZoom = -1f
+    private var petaLebar = -1f
+    private var petaTinggi = -1
+    private var petaJarak = -1f
+
+    /**
+     * Jarak awal tiap baris dari awal isi daftar (px, tanpa padding); elemen terakhir = panjang seluruh isi.
+     * [jarak] = celah antarbaris daftar. Tinggi baris dibulatkan seperti saat diukur.
+     */
+    fun petaBaris(jarak: Float): FloatArray {
+        val n = tata.jumlahBaris
+        if (petaAwal.size != n + 1 || petaZoom != zoom || petaLebar != lebarDasarPx || petaTinggi != tinggiViewport || petaJarak != jarak) {
+            val a = FloatArray(n + 1)
+            for (b in 0 until n) a[b + 1] = a[b] + tinggiBarisPx(b).roundToInt() + if (b < n - 1) jarak else 0f
+            petaAwal = a
+            petaZoom = zoom
+            petaLebar = lebarDasarPx
+            petaTinggi = tinggiViewport
+            petaJarak = jarak
+        }
+        return petaAwal
+    }
+
+    /** Baris di jarak [s] px dari awal isi + sisa jarak di dalamnya. */
+    fun barisDiJarak(peta: FloatArray, s: Float): Pair<Int, Int> {
+        val n = peta.size - 1
+        if (n <= 0) return 0 to 0
+        var lo = 0
+        var hi = n - 1
+        while (lo < hi) {
+            val m = (lo + hi + 1) / 2
+            if (peta[m] <= s) lo = m else hi = m - 1
+        }
+        return lo to (s - peta[lo]).roundToInt().coerceAtLeast(0)
+    }
+
+    /** Batas gulir daftar (px): panjang isi + padding − tinggi layar. */
+    private fun gulirMaks(daftar: LazyListState, peta: FloatArray): Float {
+        val info = daftar.layoutInfo
+        return peta.last() + info.beforeContentPadding + info.afterContentPadding - info.viewportSize.height
+    }
+
+    /** Posisi gulir sebagai pecahan 0–1 seluruh dokumen, per piksel (bukan per halaman). */
+    fun pecahanGulir(daftar: LazyListState): Float {
+        if (!daftar.canScrollForward) return if (daftar.canScrollBackward) 1f else 0f
+        val peta = petaBaris(daftar.layoutInfo.mainAxisItemSpacing.toFloat())
+        val maks = gulirMaks(daftar, peta)
+        val i = daftar.firstVisibleItemIndex
+        if (maks <= 0f || i !in 0 until tata.jumlahBaris) return 0f
+        return ((peta[i] + daftar.firstVisibleItemScrollOffset) / maks).coerceIn(0f, 1f)
+    }
+
+    /** Penggeser diseret ke pecahan [f]: gulir tepat ke titik itu; per halaman = halaman terdekat. */
+    suspend fun gulirKePecahan(daftar: LazyListState, f: Float) {
+        val n = tata.jumlahBaris
+        if (n == 0) return
+        if (berhalaman) {
+            daftar.scrollToItem((f * (n - 1)).roundToInt().coerceIn(0, n - 1))
+            return
+        }
+        val peta = petaBaris(daftar.layoutInfo.mainAxisItemSpacing.toFloat())
+        val (b, sisa) = barisDiJarak(peta, f.coerceIn(0f, 1f) * gulirMaks(daftar, peta).coerceAtLeast(0f))
+        daftar.scrollToItem(b, sisa)
     }
 
     /** Halaman pertama di baris teratas layar. */
@@ -654,7 +793,8 @@ fun DaftarHalaman(
                                     }
                                     // Per halaman tanpa zoom: satu klik roda = satu halaman.
                                     kamera.berhalaman -> {
-                                        tumpukRoda += d.y + d.x
+                                        // Roda mendatar (touchpad) ke kanan = halaman di kanan.
+                                        tumpukRoda += d.y + d.x * kamera.sisiBerikut
                                         if (abs(tumpukRoda) >= 1f && !membalik) {
                                             val arah = if (tumpukRoda > 0f) 1 else -1
                                             tumpukRoda = 0f
@@ -694,26 +834,29 @@ fun DaftarHalaman(
                     var mencubit = false
                     do {
                         val peristiwa = awaitPointerEvent(PointerEventPass.Initial)
-                        if (peristiwa.changes.count { it.pressed } >= 2) {
+                        // Setelah cubit mulai, jari yang tersisa (jari dilepas tak bersamaan) tetap milik cubit: menggeser
+                        // tanpa lontaran, bukan diambil daftar sebagai gulir yang bisa melontar ke halaman lain.
+                        if (peristiwa.changes.count { it.pressed } >= 2 || (mencubit && peristiwa.changes.any { it.pressed })) {
                             if (!mencubit) {
                                 mencubit = true
-                                kamera.pusat = peristiwa.calculateCentroid(useCurrent = false)
-                                kamera.cubit = 1f
+                                kamera.mulaiCubit(peristiwa.pusatTetap(kini = false).takeIf { it.isSpecified } ?: peristiwa.calculateCentroid())
                             }
                             val cubitLama = kamera.cubit
-                            kamera.cubit = (kamera.cubit * peristiwa.calculateZoom())
+                            kamera.cubit = (kamera.cubit * peristiwa.zoomTetap())
                                 .coerceIn(0.8f / kamera.zoom, ZOOM_MAKS * 1.1f / kamera.zoom)
                             // Titik di bawah pusat jari ikut berpindah bersama jari.
-                            val lama = peristiwa.calculateCentroid(useCurrent = false)
-                            val kini = peristiwa.calculateCentroid(useCurrent = true)
+                            val lama = peristiwa.pusatTetap(kini = false)
+                            val kini = peristiwa.pusatTetap(kini = true)
                             if (lama.isSpecified && kini.isSpecified) {
                                 val p = kamera.pusat
                                 val dx = (lama.x - p.x) / cubitLama - (kini.x - p.x) / kamera.cubit
                                 val dy = (lama.y - p.y) / cubitLama - (kini.y - p.y) / kamera.cubit
-                                if (dy != 0f) daftar.dispatchRawDelta(dy)
-                                if (dx != 0f) kamera.geserX.dispatchRawDelta(dx)
+                                kamera.geserCubit(daftar, Offset(dx, dy))
                             }
-                            peristiwa.changes.forEach { if (it.positionChanged()) it.consume() }
+                            peristiwa.changes.forEach { it.consume() }
+                        } else if (mencubit) {
+                            // Jari terakhir diangkat: bukan ketukan (tak menyembunyikan kepala, tak membuka tautan).
+                            peristiwa.changes.forEach { it.consume() }
                         }
                     } while (peristiwa.changes.any { it.pressed })
                     if (mencubit) {
@@ -1077,6 +1220,9 @@ fun DaftarHalaman(
                 .graphicsLayer {
                     scaleX = kamera.cubit
                     scaleY = kamera.cubit
+                    // Geser selagi mencubit yang tak bisa digulir: isi tetap mengikuti jari.
+                    translationX = -kamera.sisaCubit.x * kamera.cubit
+                    translationY = -kamera.sisaCubit.y * kamera.cubit
                     transformOrigin = if (size.width > 0f && size.height > 0f) {
                         TransformOrigin(kamera.pusat.x / size.width, kamera.pusat.y / size.height)
                     } else {
@@ -1089,7 +1235,15 @@ fun DaftarHalaman(
             fun IsiBaris(b: Int) {
                 val tinggiHal = with(kepadatan) { kamera.tinggiHalamanPx(b).toDp() }
                 val atasHal = with(kepadatan) { kamera.atasDiBarisPx(b).toDp() }
-                Box(Modifier.width(lebarBaris).height(with(kepadatan) { kamera.tinggiBarisPx(b).toDp() })) {
+                // Tinggi dibaca saat diukur, bukan saat dikomposisi: gulir yang langsung mengukur ulang
+                // (scrollToItem tepat setelah zoom berganti) memakai tinggi zoom baru, bukan tinggi lama.
+                Box(
+                    Modifier.width(lebarBaris).layout { ukur, batas ->
+                        val tinggi = kamera.tinggiBarisPx(b).roundToInt()
+                        val isi = ukur.measure(batas.copy(minHeight = tinggi, maxHeight = tinggi))
+                        layout(isi.width, tinggi) { isi.place(0, 0) }
+                    },
+                ) {
                     for (i in tata.halaman(b)) {
                         val kiri = with(kepadatan) { kamera.kiriHalamanPx(i).toDp() }
                         val v = st.versi[i] ?: 0
@@ -1135,23 +1289,25 @@ fun DaftarHalaman(
                     .fillMaxHeight()
                     .horizontalScroll(kamera.geserX, enabled = bisaGulir && !berhalaman)
                     .width(lebarBaris + 24.dp)
-                    .graphicsLayer { translationX = kamera.geserHalaman },
+                    // Di dalam wadah gulir (setelah horizontalScroll): zoom baru yang batas gulirnya belum terukur
+                    // sudah tampil di posisi tujuannya, tanpa celah kosong di tepi.
+                    .graphicsLayer { translationX = kamera.geserHalaman + (kamera.geserTertunda?.let { kamera.geserX.value - it } ?: 0f) },
             ) {
                 items(tata.jumlahBaris, key = { it }) { b -> IsiBaris(b) }
             }
 
             if (kamera.perHalaman) {
                 // Tetangga di sisi arah geser, ikut meluncur bersama halaman yang sedang dibaca.
+                // Pasangan (sisi layar, baris); digeser ke kiri = tetangga kanan masuk.
                 val tetangga by remember(kamera) {
                     derivedStateOf {
                         val g = kamera.geserHalaman
-                        val b = daftar.firstVisibleItemIndex + if (g < 0f) 1 else -1
-                        if (g != 0f && b in 0 until tata.jumlahBaris) b else -1
+                        val sisi = if (g < 0f) 1 else -1
+                        val b = kamera.barisDiSisi(daftar.firstVisibleItemIndex, sisi)
+                        if (g != 0f && b in 0 until tata.jumlahBaris) sisi to b else null
                     }
                 }
-                val t = tetangga
-                if (t >= 0) {
-                    val sisi = if (t > daftar.firstVisibleItemIndex) 1f else -1f
+                tetangga?.let { (sisi, t) ->
                     Box(Modifier.padding(start = 12.dp).graphicsLayer { translationX = kamera.geserHalaman + sisi * kamera.lebarViewport }) {
                         IsiBaris(t)
                     }
@@ -1172,6 +1328,36 @@ fun DaftarHalaman(
 
 /** Keadaan yang menentukan ubin tajam mana yang perlu dirender. */
 private data class Pandangan(val zoom: Float, val geser: Int, val terlihat: List<Triple<Int, Int, Int>>, val versi: Map<Int, Int>)
+
+/**
+ * Pusat jari yang tertekan sebelum DAN sesudah peristiwa ini, posisi lama atau [kini]. Jari yang baru
+ * turun atau baru diangkat tak dihitung, jadi pusat tak melompat saat jumlah jari berubah.
+ */
+internal fun PointerEvent.pusatTetap(kini: Boolean): Offset {
+    var jumlah = 0
+    var x = 0f
+    var y = 0f
+    changes.forEach {
+        if (it.pressed && it.previousPressed) {
+            val p = if (kini) it.position else it.previousPosition
+            x += p.x
+            y += p.y
+            jumlah++
+        }
+    }
+    return if (jumlah == 0) Offset.Unspecified else Offset(x / jumlah, y / jumlah)
+}
+
+/** Perubahan jarak jari ke pusatnya (cubit), hanya dari jari yang tertekan sebelum dan sesudah; 1 = tetap. */
+internal fun PointerEvent.zoomTetap(): Float {
+    val tetap = changes.filter { it.pressed && it.previousPressed }
+    if (tetap.size < 2) return 1f
+    val a = pusatTetap(kini = false)
+    val b = pusatTetap(kini = true)
+    val lama = tetap.sumOf { (it.previousPosition - a).getDistance().toDouble() }
+    val baru = tetap.sumOf { (it.position - b).getDistance().toDouble() }
+    return if (lama <= 0.0 || baru <= 0.0) 1f else (baru / lama).toFloat()
+}
 
 /**
  * Seret untuk memilih teks, boleh lintas halaman: jari di dekat tepi atas/bawah
@@ -1465,27 +1651,39 @@ fun saringWarna(warna: WarnaHalaman): ColorFilter? = when (warna) {
     )
 }
 
-/** Penggeser halaman di tepi kanan; saat diseret, nomor halaman tampil di sebelahnya. */
+/**
+ * Penggeser halaman di tepi kanan; saat diseret, nomor halaman tampil di sebelahnya.
+ * Jempol mengikuti gulir per piksel (posisinya dibaca saat tata letak, tanpa komposisi ulang);
+ * per halaman = meluncur antarhalaman.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Penggeser(daftar: LazyListState, tata: Tata) {
+fun Penggeser(daftar: LazyListState, kamera: Kamera) {
+    val tata = kamera.tata
     val jumlah = tata.jumlahBaris
     val lingkup = rememberCoroutineScope()
     var seret by remember { mutableStateOf<Float?>(null) }
     val indeks by remember { derivedStateOf { daftar.firstVisibleItemIndex } }
+    val sasaran = remember(kamera) { derivedStateOf { kamera.pecahanGulir(daftar) } }
+    val luncur = remember(kamera) { Animatable(sasaran.value) }
+    LaunchedEffect(kamera) {
+        snapshotFlow { sasaran.value }.collectLatest { f ->
+            if (kamera.berhalaman && seret == null) luncur.animateTo(f, spring(stiffness = Spring.StiffnessMediumLow)) else luncur.snapTo(f)
+        }
+    }
     val kepadatan = LocalDensity.current
     val atas = with(kepadatan) { WindowInsets.statusBarsIgnoringVisibility.getTop(this).toDp() } + 96.dp
     val bawah = with(kepadatan) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() } + 64.dp
     BoxWithConstraints(Modifier.fillMaxHeight().width(120.dp).padding(top = atas, bottom = bawah)) {
         val tinggiJalur = with(kepadatan) { (maxHeight - 36.dp).toPx() }
-        val pecahan = seret ?: (indeks.toFloat() / maxOf(1, jumlah - 1))
-        val y = (tinggiJalur * pecahan.coerceIn(0f, 1f)).roundToInt()
+        // Dibaca di fase tata letak: gulir hanya menggeser jempol, Penggeser tak dikomposisi ulang tiap bingkai.
+        val y = { (tinggiJalur * (seret ?: if (kamera.berhalaman) luncur.value else sasaran.value).coerceIn(0f, 1f)).roundToInt() }
         val setengahJempol = with(kepadatan) { 18.dp.toPx() }
         Box(Modifier.align(Alignment.TopEnd).padding(end = 6.dp).width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Lark.warna.garis))
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .offset { IntOffset(0, y) }
+                .offset { IntOffset(0, y()) }
                 .padding(end = 2.dp)
                 .size(11.dp, 36.dp)
                 .clip(RoundedCornerShape(6.dp))
@@ -1508,11 +1706,11 @@ fun Penggeser(daftar: LazyListState, tata: Tata) {
                         true
                     }
                 }
-                .pointerInput(jumlah, tinggiJalur) {
+                .pointerInput(kamera, tinggiJalur) {
                     fun ke(posisiY: Float) {
                         val f = ((posisiY - setengahJempol) / tinggiJalur).coerceIn(0f, 1f)
                         seret = f
-                        lingkup.launch { daftar.scrollToItem((f * (jumlah - 1)).roundToInt()) }
+                        lingkup.launch { kamera.gulirKePecahan(daftar, f) }
                     }
                     detectVerticalDragGestures(
                         onDragStart = { ke(it.y) },
@@ -1525,7 +1723,7 @@ fun Penggeser(daftar: LazyListState, tata: Tata) {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .offset { IntOffset(-with(kepadatan) { 52.dp.roundToPx() }, y + 4) }
+                    .offset { IntOffset(-52.dp.roundToPx(), y() + 4) }
                     .clip(RoundedCornerShape(14.dp))
                     .background(Lark.warna.kapsul)
                     .padding(horizontal = 10.dp, vertical = 4.dp),

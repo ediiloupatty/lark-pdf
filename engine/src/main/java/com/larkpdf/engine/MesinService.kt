@@ -141,6 +141,11 @@ abstract class MesinService : Service() {
             NativeMesin.izin(p)
         }
 
+        override fun arah(dok: Long): Int = synchronized(kunci) {
+            val p = pegangan(dok) ?: return 0
+            NativeMesin.arah(p)
+        }
+
         override fun susun(dok: LongArray, daftar: IntArray, keluar: ParcelFileDescriptor): Int = synchronized(kunci) {
             try {
                 val p = LongArray(dok.size) { pegangan(dok[it]) ?: return -Galat.DOKUMEN_TAK_ADA.kode }

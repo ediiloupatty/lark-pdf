@@ -100,6 +100,22 @@ class PembacaState(
     var izin by mutableStateOf(IzinPdf.SEMUA)
         private set
 
+    /** Pembuat PDF meminta dibaca dari kanan ke kiri (/Direction /R2L). */
+    private var kananKeKiriPdf by mutableStateOf(false)
+
+    /** Pilihan sendiri untuk dokumen ini (tersimpan di Terbaru); null = ikut PDF. */
+    private var arahPaksa by mutableStateOf(lama?.kananKeKiri)
+
+    /** Halaman dibaca dari kanan ke kiri: dua halaman tampil 3 | 2, halaman berikut digeser masuk dari kiri. */
+    val kananKeKiri: Boolean get() = arahPaksa ?: kananKeKiriPdf
+
+    fun aturKananKeKiri(nilai: Boolean) {
+        // Sama dengan PDF-nya = tak perlu diingat (ikut PDF lagi).
+        arahPaksa = nilai.takeIf { it != kananKeKiriPdf }
+        val simpan = arahPaksa
+        lingkup.launch { wadah.terbaru.aturArah(uri, simpan) }
+    }
+
     private var dokumen: Dokumen? = null
     private var sandiAktif: String? = null
     private var sudahDipulihkan = false
@@ -176,6 +192,7 @@ class PembacaState(
                 tersembunyi.clear()
                 perbaruiRiwayat()
                 izin = runCatching { d.izin() }.getOrDefault(IzinPdf.SEMUA)
+                kananKeKiriPdf = runCatching { d.kananKeKiri() }.getOrDefault(false)
                 dokumen = d
                 sandiAktif = coba
                 keadaan = Keadaan.Siap(d.jumlahHalaman, ukuran)
@@ -760,6 +777,11 @@ class PembacaState(
     /** Redaksi [area] dari berkas [sumber] (berkas ini atau salinan tersimpannya) ke PDF baru [nama]. */
     suspend fun redaksi(sumber: String, area: Map<Int, List<Kotak>>, nama: String) =
         wadah.peredaksi.redaksi(sumber, sandiAktif, area, nama)
+
+    /** Berkas ini diganti namanya di tempat (URI tetap). */
+    fun namaDiganti(baru: String) {
+        nama = baru
+    }
 
     fun lupakanSandi() {
         wadah.lupakanSandi(uri)

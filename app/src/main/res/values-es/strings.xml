@@ -475,4 +475,9 @@
     <string name="layar_penuh">Pantalla completa</string>
     <string name="tutup_dokumen">Cerrar documento</string>
     <string name="salin_tautan">Copiar enlace</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">De derecha a izquierda</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Cambiar nombre</string>
+    <string name="gagal_ganti_nama">No se puede cambiar el nombre de este archivo</string>
 </resources>

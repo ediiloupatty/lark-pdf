@@ -465,4 +465,9 @@
     <string name="layar_penuh">Full screen</string>
     <string name="tutup_dokumen">Close document</string>
     <string name="salin_tautan">Copy link</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">Right to left</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Rename</string>
+    <string name="gagal_ganti_nama">This file can’t be renamed</string>
 </resources>

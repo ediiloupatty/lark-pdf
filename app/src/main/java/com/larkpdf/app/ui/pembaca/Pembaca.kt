@@ -17,6 +17,7 @@ import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -108,6 +109,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -122,6 +124,8 @@ import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.Bahasa
 import com.larkpdf.app.data.GambarMasuk
+import com.larkpdf.app.data.GantiNama
+import com.larkpdf.app.data.HasilGantiNama
 import com.larkpdf.app.data.TandaTangan
 import com.larkpdf.app.ui.mintaKunciLayar
 import com.larkpdf.app.data.WarnaHalaman
@@ -171,6 +175,8 @@ fun Pembaca(
     modeAwal: ModeAwal? = null,
     /** Anotasi tersimpan sebagai salinan (berkas asli tak bisa ditulis): buka salinannya di halaman ini. */
     onBukaSalinan: (Uri, Int) -> Unit = { _, _ -> },
+    /** Berkas ini diganti namanya dan penyedianya memberi URI baru: buka lagi lewat URI itu di halaman ini. */
+    onBukaLagi: (Uri, Int) -> Unit = { _, _ -> },
     /**
      * Permintaan dari luar (widget, pintasan, "Buka dengan") untuk meninggalkan dokumen ini:
      * dijalankan setelah perubahan yang belum disimpan ditanyakan dulu. Batal = [onBatalKeluar].
@@ -244,6 +250,14 @@ fun Pembaca(
     var dialogKeluar by remember { mutableStateOf<(() -> Unit)?>(null) }
     var menyimpan by remember { mutableStateOf(false) }
     val sibukHapus = remember { AtomicBoolean(false) }
+    var dialogNama by remember { mutableStateOf(false) }
+    // Ganti nama berkas milik app lain di MediaStore: dicoba lagi setelah pengguna mengizinkan.
+    var setelahIzin by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val mintaIzin = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        val lanjut = setelahIzin
+        setelahIzin = null
+        if (r.resultCode == Activity.RESULT_OK) lanjut?.invoke()
+    }
 
     // Formulir
     var isianAktif by remember { mutableStateOf<IsianAktif?>(null) }
@@ -484,6 +498,36 @@ fun Pembaca(
         if (st.berubah) simpan { u -> AksiDokumen.cetak(context, u, st.nama, s.jumlah) } else AksiDokumen.cetak(context, st.uri, st.nama, s.jumlah)
     }
 
+    /**
+     * Ganti nama berkas [u] di tempatnya: berkas ini, atau salinan yang baru saja memuat perubahannya
+     * (berkas asli tak bisa ditulis). URI baru = dibuka lagi lewat URI itu, di halaman yang sama.
+     */
+    fun gantiNamaBerkas(u: String, nama: String) {
+        lingkup.launch {
+            when (val hasil = GantiNama.ganti(context, Uri.parse(u), nama)) {
+                is HasilGantiNama.Berhasil -> {
+                    val baru = hasil.uri.toString()
+                    wadah.namaDiganti(u, baru, hasil.nama)
+                    when {
+                        baru == st.uri -> st.namaDiganti(hasil.nama)
+                        u != st.uri -> onBukaSalinan(hasil.uri, st.halamanKini)
+                        else -> onBukaLagi(hasil.uri, st.halamanKini)
+                    }
+                }
+                is HasilGantiNama.PerluIzin -> {
+                    setelahIzin = { gantiNamaBerkas(u, nama) }
+                    mintaIzin.launch(IntentSenderRequest.Builder(hasil.permintaan).build())
+                }
+                HasilGantiNama.TakBisa -> Toast.makeText(context, R.string.gagal_ganti_nama, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    /** Perubahan yang belum disimpan ditulis dulu, lalu berkas yang memuatnya diganti namanya. */
+    fun gantiNama(nama: String) {
+        if (st.berubah) simpan { u -> gantiNamaBerkas(u, nama) } else gantiNamaBerkas(st.uri, nama)
+    }
+
     // Tanda tangan tersimpan; yang terkunci dibuka dulu dengan sidik jari/PIN. Null = dibatalkan.
     suspend fun muatTtd(): List<TandaTangan>? {
         val simpanan = wadah.tandaTangan
@@ -593,7 +637,8 @@ fun Pembaca(
     ) {
         if (siap != null) {
             val ganda = layarLebar && duaHalaman
-            val tata = remember(siap, ganda) { Tata(siap.ukuran, ganda) }
+            val kananKeKiri = st.kananKeKiri
+            val tata = remember(siap, ganda, kananKeKiri) { Tata(siap.ukuran, ganda, kananKeKiri) }
             val daftar = remember(st) { LazyListState(firstVisibleItemIndex = tata.baris(st.halamanAwal.coerceIn(0, maxOf(0, siap.jumlah - 1)))) }
             // Per halaman selalu mulai pas satu halaman (tanpa zoom tersimpan).
             val kamera = remember(st, tata, perHalaman) { Kamera(tata, if (perHalaman) 1f else st.zoomAwal, perHalaman) }
@@ -850,11 +895,13 @@ fun Pembaca(
                         AksiTombol.ATAS -> if (geserGambar) dorongGambar(0f, -dorongPt) else lingkup.launch { kamera.gulirTombol(daftar, -langkahPanah) }
                         AksiTombol.KIRI, AksiTombol.KANAN -> {
                             val arah = if (aksi == AksiTombol.KANAN) 1 else -1
+                            // Ganti halaman ikut arah baca: di PDF kanan-ke-kiri panah kiri = halaman berikut.
+                            val langkah = arah * kamera.sisiBerikut
                             when {
                                 geserGambar -> dorongGambar(arah * dorongPt, 0f)
                                 kamera.zoom > 1.01f -> lingkup.launch { kamera.geserTombol(arah * langkahPanah) }
-                                kamera.berhalaman -> lingkup.launch { kamera.balikHalaman(daftar, arah) }
-                                else -> lingkup.launch { kamera.lompat(daftar, (st.halamanKini + arah).coerceIn(0, siap.jumlah - 1)) }
+                                kamera.berhalaman -> lingkup.launch { kamera.balikHalaman(daftar, langkah) }
+                                else -> lingkup.launch { kamera.lompat(daftar, (st.halamanKini + langkah).coerceIn(0, siap.jumlah - 1)) }
                             }
                         }
                         AksiTombol.AWAL -> lingkup.launch { kamera.lompat(daftar, 0) }
@@ -1228,7 +1275,7 @@ fun Pembaca(
                 onTekan = { if (!masukanTeks) runCatching { fokusPembaca.requestFocus() } },
             ) }
             AnimatedVisibility(chrome && siap.jumlah > 3 && pilihan == null && mode == ModeSentuh.BACA && isianAktif == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(AbsoluteAlignment.CenterRight)) {
-                KiriKeKanan { Penggeser(daftar, tata) }
+                KiriKeKanan { Penggeser(daftar, kamera) }
             }
             AnimatedVisibility(chrome || cariAktif || redaksi || ttdDigital != null || suntingTeks || suntingGambar, enter = fadeIn(), exit = fadeOut()) {
                 if (cariAktif) {
@@ -1266,6 +1313,7 @@ fun Pembaca(
                         onKembali = { keluar(onTutup) },
                         onPosisi = { dialogLompat = true },
                         onKisi = { kisi = true },
+                        onNama = { dialogNama = true },
                         onSimpan = if (st.berubah) ({ simpan(null) }) else null,
                         ttd = hasilTtd,
                         onTtd = { lembarPeriksaTtd = true },
@@ -1464,6 +1512,7 @@ fun Pembaca(
                     penanda = remember(penanda) { penanda.map { it.halaman }.toSet() },
                     temuan = temuan,
                     warna = warnaHalaman,
+                    kananKeKiri = tata.kananKeKiri,
                     onPilih = { h ->
                         kisi = false
                         // Halaman yang sedang dibaca: cukup ditutup, tanpa chip "Kembali ke".
@@ -1688,6 +1737,10 @@ fun Pembaca(
                 menu = false
                 lembarInfo = true
             },
+            onGantiNama = {
+                menu = false
+                dialogNama = true
+            },
             onTutup = { menu = false },
         )
     }
@@ -1721,6 +1774,12 @@ fun Pembaca(
             }, onBatal = { dialogPenanda = null })
         }
         if (lembarInfo) LembarInfo(st, siap.jumlah, siap.ukuran.firstOrNull(), onTutup = { lembarInfo = false })
+        if (dialogNama) {
+            DialogGantiNama(st.nama, onSimpan = { nama ->
+                dialogNama = false
+                gantiNama(nama)
+            }, onBatal = { dialogNama = false })
+        }
     }
     teksTerjemah?.let { t ->
         val tujuanAwal = remember { tujuanBawaan(wadah.penerjemah, context) }
@@ -1976,6 +2035,41 @@ private fun ChipKembali(halaman: Int, onClick: () -> Unit, onTutup: () -> Unit) 
     }
 }
 
+/** Karakter yang dilarang sistem berkas: tak bisa diketik di nama berkas. */
+private const val DILARANG_DI_NAMA = "\\/:*?\"<>|"
+
+/** Ganti nama berkas PDF ini (ekstensi tetap). Simpan aktif bila namanya berubah dan tak kosong. */
+@Composable
+private fun DialogGantiNama(namaAwal: String, onSimpan: (String) -> Unit, onBatal: () -> Unit) {
+    var nilai by remember { mutableStateOf(TextFieldValue(namaAwal, TextRange(0, namaAwal.length))) }
+    val fokus = remember { FocusRequester() }
+    val bersih = nilai.text.trim()
+    val bisa = bersih.isNotEmpty() && bersih != namaAwal
+    AlertDialog(
+        onDismissRequest = onBatal,
+        containerColor = Lark.warna.permukaan,
+        title = { Text(stringResource(R.string.ganti_nama), style = Huruf.judulLembar, color = Lark.warna.teks) },
+        text = {
+            OutlinedTextField(
+                value = nilai,
+                onValueChange = { v -> nilai = v.copy(text = v.text.filterNot { it in DILARANG_DI_NAMA || it < ' ' }.take(120)) },
+                suffix = { Text(".pdf", color = Lark.warna.teks2) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (bisa) onSimpan(bersih) }),
+                modifier = Modifier.focusRequester(fokus),
+            )
+            LaunchedEffect(Unit) { fokus.requestFocus() }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSimpan(bersih) }, enabled = bisa) {
+                Text(stringResource(R.string.simpan), color = if (bisa) Lark.warna.aksenTeks else Lark.warna.teks3)
+            }
+        },
+        dismissButton = { TextButton(onClick = onBatal) { Text(stringResource(R.string.batal), color = Lark.warna.teks2) } },
+    )
+}
+
 @Composable
 private fun Kepala(
     nama: String,
@@ -1983,6 +2077,8 @@ private fun Kepala(
     onKembali: () -> Unit,
     onPosisi: (() -> Unit)? = null,
     onKisi: (() -> Unit)? = null,
+    /** Judul diketuk: ganti nama berkas. */
+    onNama: (() -> Unit)? = null,
     onSimpan: (() -> Unit)? = null,
     ttd: List<HasilTtd> = emptyList(),
     onTtd: () -> Unit = {},
@@ -1999,7 +2095,25 @@ private fun Kepala(
         IconButton(onClick = onKembali) {
             Icon(Ikon.kembali, contentDescription = stringResource(R.string.kembali), tint = Lark.warna.teks, modifier = Modifier.size(22.dp))
         }
-        Text(nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(
+            nama,
+            style = Huruf.barisTebal,
+            color = Lark.warna.teks,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (onNama == null) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClickLabel = stringResource(R.string.ganti_nama), onClick = onNama)
+                            .padding(horizontal = 4.dp, vertical = 8.dp)
+                    },
+                ),
+        )
         if (ttd.isNotEmpty()) {
             IconButton(onClick = onTtd) {
                 Icon(Ikon.perisai, contentDescription = stringResource(R.string.alat_ttd_digital), tint = warnaSemuaTtd(ttd), modifier = Modifier.size(20.dp))
@@ -2210,6 +2324,7 @@ private fun LembarDokumen(
     onLompat: () -> Unit,
     onPenanda: (bertanda: Boolean) -> Unit,
     onKunciRotasi: () -> Unit,
+    onGantiNama: () -> Unit,
     onBagikan: () -> Unit,
     onCetak: () -> Unit,
     onInfo: () -> Unit,
@@ -2265,6 +2380,14 @@ private fun LembarDokumen(
                     nilai = stringResource(if (perHalaman) R.string.aktif else R.string.mati),
                     warnaIkon = if (perHalaman) Lark.warna.aksen else Lark.warna.teks2,
                 )
+                // Bawaan dari PDF (/Direction /R2L); bisa diubah per dokumen, mis. manga tanpa tanda itu.
+                BarisIkon(
+                    Ikon.kananKeKiri,
+                    stringResource(R.string.kanan_ke_kiri),
+                    onClick = { st.aturKananKeKiri(!st.kananKeKiri) },
+                    nilai = stringResource(if (st.kananKeKiri) R.string.aktif else R.string.mati),
+                    warnaIkon = if (st.kananKeKiri) Lark.warna.aksen else Lark.warna.teks2,
+                )
                 BarisIkon(
                     Ikon.kunciRotasi,
                     stringResource(R.string.kunci_rotasi),
@@ -2289,6 +2412,7 @@ private fun LembarDokumen(
                 BarisIkon(Ikon.editGambar, stringResource(R.string.alat_edit_gambar), onClick = onSuntingGambar)
                 BarisIkon(Ikon.redaksi, stringResource(R.string.alat_redaksi), onClick = onRedaksi)
                 BarisIkon(Ikon.perisai, stringResource(R.string.alat_ttd_digital), onClick = onTtdDigital)
+                BarisIkon(Ikon.pena, stringResource(R.string.ganti_nama), onClick = onGantiNama)
                 BarisIkon(Ikon.bagikan, stringResource(R.string.bagikan), onClick = onBagikan)
                 if (st.izin.cetak) {
                     BarisIkon(Ikon.cetak, stringResource(R.string.cetak), onClick = onCetak)

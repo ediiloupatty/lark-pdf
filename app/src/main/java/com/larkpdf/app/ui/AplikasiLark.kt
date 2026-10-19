@@ -342,6 +342,8 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Masukan?>) {
                         lingkup.launch { wadah.semuaPdf.muat() }
                         buka(u, simpanIzin = false, sumber = labelLark, halaman = h)
                     },
+                    // Ganti nama memberi URI baru: asal di Terbaru sudah ikut pindah, izinnya sudah disimpan GantiNama.
+                    onBukaLagi = { u, h -> buka(u, simpanIzin = false, halaman = h) },
                     mintaKeluar = mintaKeluar,
                     onBatalKeluar = { mintaKeluar = null },
                     onAturHalaman = {

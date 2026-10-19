@@ -447,4 +447,9 @@
     <string name="layar_penuh">เต็มหน้าจอ</string>
     <string name="tutup_dokumen">ปิดเอกสาร</string>
     <string name="salin_tautan">คัดลอกลิงก์</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">ขวาไปซ้าย</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">เปลี่ยนชื่อ</string>
+    <string name="gagal_ganti_nama">เปลี่ยนชื่อไฟล์นี้ไม่ได้</string>
 </resources>

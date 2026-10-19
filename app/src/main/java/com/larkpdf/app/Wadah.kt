@@ -126,6 +126,22 @@ class Wadah(private val app: Context) {
         penerima.hapus(uri)
     }
 
+    /**
+     * Berkas diganti namanya di tempatnya. Bila URI-nya ikut berubah (penyedia dokumen), sandi yang diingat
+     * pindah ke URI baru dan sampul lama dibuang; widget, pintasan, dan indeks Cari mengikuti Terbaru.
+     */
+    suspend fun namaDiganti(lama: String, baru: String, nama: String) {
+        if (baru != lama) {
+            withContext(Dispatchers.IO) {
+                brankas.ambil(lama)?.let { brankas.simpan(baru, it) }
+                brankas.lupa(lama)
+                sampul.hapus(lama)
+            }
+        }
+        terbaru.gantiNama(lama, baru, nama)
+        lingkup.launch { semuaPdf.muat() }
+    }
+
     /** Bahasa app berganti (pilihan di Setelan, atau bahasa sistem): widget dan pintasan ikut. */
     fun bahasaBerganti() {
         versiBahasa.value++

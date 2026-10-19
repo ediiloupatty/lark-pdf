@@ -59,6 +59,9 @@ internal object NativeMesin {
     /** Bit izin /P; -1 = semua (tanpa enkripsi atau dibuka dengan password pemilik). */
     @JvmStatic external fun izin(pegangan: Long): Int
 
+    /** /ViewerPreferences /Direction: 1 = kanan ke kiri (/R2L), 0 = kiri ke kanan. */
+    @JvmStatic external fun arah(pegangan: Long): Int
+
     /** Jumlah halaman PDF baru, atau galat negatif. [daftar] = [indeksSumber, halaman, putar] berulang. */
     @JvmStatic external fun susun(sumber: LongArray, daftar: IntArray, fdKeluar: Int): Int
 

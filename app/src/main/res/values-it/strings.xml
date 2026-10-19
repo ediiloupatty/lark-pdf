@@ -475,4 +475,9 @@
     <string name="layar_penuh">Schermo intero</string>
     <string name="tutup_dokumen">Chiudi documento</string>
     <string name="salin_tautan">Copia link</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">Da destra a sinistra</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Rinomina</string>
+    <string name="gagal_ganti_nama">Impossibile rinominare questo file</string>
 </resources>

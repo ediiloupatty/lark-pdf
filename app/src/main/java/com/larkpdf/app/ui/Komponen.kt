@@ -55,7 +55,7 @@ import java.util.Locale
 
 /** Huruf kapital menurut bahasa app (Turki: i → İ, bukan I). */
 @Composable
-fun String.kapital(): String = uppercase(LocalConfiguration.current.locales[0] ?: Locale.getDefault())
+fun String.kapital(): String = uppercase(LocalConfiguration.current.locales[0] ?: Locale.ROOT)
 
 /**
  * Isi yang tata letaknya berupa geometri halaman PDF (posisi ubin, zoom, sentuhan):
@@ -64,6 +64,12 @@ fun String.kapital(): String = uppercase(LocalConfiguration.current.locales[0] ?
 @Composable
 fun KiriKeKanan(isi: @Composable () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = isi)
+}
+
+/** Susunan halaman PDF menurut arah baca dokumennya ([kananKeKiri] = /Direction /R2L), apa pun bahasa app. */
+@Composable
+fun ArahHalaman(kananKeKiri: Boolean, isi: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (kananKeKiri) LayoutDirection.Rtl else LayoutDirection.Ltr, content = isi)
 }
 
 @Composable

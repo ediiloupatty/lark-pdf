@@ -46,6 +46,9 @@ interface IMesin {
     // Bit izin /P (lihat IzinPdf); -1 = semua diizinkan.
     int izin(long dok);
 
+    // /ViewerPreferences /Direction: 1 = kanan ke kiri (/R2L), 0 = kiri ke kanan.
+    int arah(long dok);
+
     // PDF baru dari halaman dokumen terbuka, ditulis ke keluar. daftar = [indeksSumber, halaman, putar] berulang;
     // [-1, lebar, tinggi] = halaman kosong (1/100 poin). Mengembalikan jumlah halaman, atau galat negatif.
     int susun(in long[] dok, in int[] daftar, in ParcelFileDescriptor keluar);

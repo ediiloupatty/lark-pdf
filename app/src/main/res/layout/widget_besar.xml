@@ -2,13 +2,15 @@
 <!-- Widget besar (4×2 tegak ke atas): kepala (merek + Buka berkas, Cari, Pindai), kartu lanjutkan,
      lalu 1–4 dokumen terbaru (r1–r4) sesuai tinggi widget. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_latar"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:padding="@dimen/widget_tepi">
+    android:padding="@dimen/widget_tepi"
+    tools:ignore="UseAppTint">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -172,7 +174,7 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <View
+    <FrameLayout
         android:id="@+id/w_garis"
         android:layout_width="match_parent"
         android:layout_height="1dp"

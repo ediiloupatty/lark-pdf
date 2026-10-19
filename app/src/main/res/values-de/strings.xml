@@ -461,4 +461,9 @@
     <string name="layar_penuh">Vollbild</string>
     <string name="tutup_dokumen">Dokument schließen</string>
     <string name="salin_tautan">Link kopieren</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">Von rechts nach links</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Umbenennen</string>
+    <string name="gagal_ganti_nama">Diese Datei kann nicht umbenannt werden</string>
 </resources>

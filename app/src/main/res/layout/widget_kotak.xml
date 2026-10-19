@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget kotak (2×2): sampul besar, nama, halaman, kemajuan. Ketuk = lanjut membaca. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_latar"
     android:clipToOutline="true"
-    android:padding="14dp">
+    android:padding="14dp"
+    tools:ignore="UseAppTint">
 
     <LinearLayout
         android:id="@+id/w_isi"

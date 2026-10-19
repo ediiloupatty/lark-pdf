@@ -1,7 +1,10 @@
 package com.larkpdf.app.ui.pembaca
 
+import androidx.compose.foundation.lazy.LazyListState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.roundToInt
 
 class TataTest {
     private val a4 = 595f to 842f
@@ -41,8 +44,94 @@ class TataTest {
         assertEquals((lebar - lebarHal) / 2, t.kiriDiBaris(0, lebar, celah), 0.01f)
     }
 
-    private fun kamera(ukuran: List<Pair<Float, Float>>, perHalaman: Boolean, ganda: Boolean = false) =
-        Kamera(Tata(ukuran, ganda), perHalaman = perHalaman).apply {
+    @Test
+    fun kananKeKiriHalamanBerikutDiKiri() {
+        val t = Tata(List(4) { a4 }, ganda = true, kananKeKiri = true)
+        val lebar = 1000f
+        val celah = 20f
+        val lebarHal = t.tinggiBaris(1, lebar, celah) * t.rasio(1)
+        // 2–3 tampil sebagai 3 | 2 (indeks 1 dan 2): halaman berikut di kiri.
+        assertEquals(0f, t.kiriDiBaris(2, lebar, celah), 0.01f)
+        assertEquals(lebarHal + celah, t.kiriDiBaris(1, lebar, celah), 0.01f)
+        assertEquals(2..2, t.diKiri(1))
+        assertEquals(IntRange.EMPTY, t.diKiri(2))
+        // Sampul dan halaman terakhir yang sendirian tetap di tengah.
+        assertEquals((lebar - lebarHal) / 2, t.kiriDiBaris(0, lebar, celah), 0.01f)
+        assertEquals((lebar - lebarHal) / 2, t.kiriDiBaris(3, lebar, celah), 0.01f)
+    }
+
+    @Test
+    fun kananKeKiriLebarBerbedaTetapRapat() {
+        // Halaman 2 mendatar di sebelah halaman 3 tegak: kiri = 3 (tegak), kanan = 2 (mendatar).
+        val ukuran = listOf(a4, 842f to 595f, a4)
+        val t = Tata(ukuran, ganda = true, kananKeKiri = true)
+        val tinggi = t.tinggiBaris(1, 1000f, 20f)
+        assertEquals(0f, t.kiriDiBaris(2, 1000f, 20f), 0.01f)
+        assertEquals(tinggi * t.rasio(2) + 20f, t.kiriDiBaris(1, 1000f, 20f), 0.01f)
+        assertEquals(1000f, t.kiriDiBaris(1, 1000f, 20f) + tinggi * t.rasio(1), 0.01f)
+    }
+
+    @Test
+    fun kananKeKiriTanpaDuaHalamanTakBerubah() {
+        val ltr = Tata(List(3) { a4 }, ganda = false)
+        val rtl = Tata(List(3) { a4 }, ganda = false, kananKeKiri = true)
+        for (h in 0..2) assertEquals(ltr.kiriDiBaris(h, 1000f, 20f), rtl.kiriDiBaris(h, 1000f, 20f), 0f)
+    }
+
+    @Test
+    fun kameraKananKeKiriSamaDenganTata() {
+        val t = Tata(List(4) { a4 }, ganda = true, kananKeKiri = true)
+        val k = kamera(List(4) { a4 }, perHalaman = false, ganda = true, kananKeKiri = true)
+        for (h in 0..3) assertEquals(t.kiriDiBaris(h, 1000f, 20f), k.kiriHalamanPx(h), 0.01f)
+    }
+
+    @Test
+    fun sisiHalamanBerikut() {
+        val ltr = kamera(List(3) { a4 }, perHalaman = true)
+        val rtl = kamera(List(3) { a4 }, perHalaman = true, kananKeKiri = true)
+        assertEquals(1, ltr.sisiBerikut)
+        assertEquals(-1, rtl.sisiBerikut)
+        // Dari halaman 2 (indeks 1): tetangga kanan = halaman 3 biasa, halaman 1 di PDF kanan-ke-kiri.
+        assertEquals(2, ltr.barisDiSisi(1, 1))
+        assertEquals(0, rtl.barisDiSisi(1, 1))
+        assertEquals(2, rtl.barisDiSisi(1, -1))
+    }
+
+    @Test
+    fun seretDiHalamanPertamaTertahanHanyaKeArahSebelumnya() {
+        // Halaman pertama: menggeser ke kanan membuka tetangga kiri = tak ada (biasa) atau halaman 2 (kanan ke kiri).
+        val daftar = LazyListState(firstVisibleItemIndex = 0)
+        val ltr = kamera(List(3) { a4 }, perHalaman = true)
+        val rtl = kamera(List(3) { a4 }, perHalaman = true, kananKeKiri = true)
+        ltr.seretHalaman(daftar, 100f)
+        rtl.seretHalaman(daftar, 100f)
+        assertTrue(ltr.geserHalaman < 100f)
+        assertEquals(100f, rtl.geserHalaman, 0f)
+        rtl.seretHalaman(daftar, -300f)
+        assertTrue(rtl.geserHalaman > -200f)
+    }
+
+    @Test
+    fun petaGulirPenggeser() {
+        val k = kamera(List(3) { a4 }, perHalaman = false)
+        val peta = k.petaBaris(30f)
+        val tinggi = (1000f * 842f / 595f).roundToInt().toFloat()
+        assertEquals(4, peta.size)
+        assertEquals(0f, peta[0], 0f)
+        assertEquals(tinggi + 30f, peta[1], 0f)
+        // Panjang isi: tiga baris + dua celah (tanpa celah setelah baris terakhir).
+        assertEquals(3 * tinggi + 60f, peta[3], 0f)
+        assertEquals(0 to 0, k.barisDiJarak(peta, 0f))
+        assertEquals(0 to 100, k.barisDiJarak(peta, 100f))
+        assertEquals(1 to 0, k.barisDiJarak(peta, tinggi + 30f))
+        assertEquals(2 to 5, k.barisDiJarak(peta, peta[2] + 5f))
+        // Di celah antarbaris: masih baris sebelumnya, sisa melewati tingginya (daftar yang meneruskan ke baris berikut).
+        assertEquals(0, k.barisDiJarak(peta, tinggi + 10f).first)
+        assertEquals(2, k.barisDiJarak(peta, peta[3] + 500f).first)
+    }
+
+    private fun kamera(ukuran: List<Pair<Float, Float>>, perHalaman: Boolean, ganda: Boolean = false, kananKeKiri: Boolean = false) =
+        Kamera(Tata(ukuran, ganda, kananKeKiri), perHalaman = perHalaman).apply {
             lebarViewport = 1024
             tinggiViewport = 2000
             lebarDasarPx = 1000f

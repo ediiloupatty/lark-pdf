@@ -475,4 +475,9 @@
     <string name="layar_penuh">Tela cheia</string>
     <string name="tutup_dokumen">Fechar documento</string>
     <string name="salin_tautan">Copiar link</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">Da direita para a esquerda</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Renomear</string>
+    <string name="gagal_ganti_nama">Não é possível renomear este arquivo</string>
 </resources>

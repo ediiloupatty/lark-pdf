@@ -447,4 +447,9 @@
     <string name="layar_penuh">全螢幕</string>
     <string name="tutup_dokumen">關閉文件</string>
     <string name="salin_tautan">複製連結</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">從右到左</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">重新命名</string>
+    <string name="gagal_ganti_nama">無法重新命名此檔案</string>
 </resources>

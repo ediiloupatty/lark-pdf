@@ -447,4 +447,9 @@
     <string name="layar_penuh">全画面表示</string>
     <string name="tutup_dokumen">ドキュメントを閉じる</string>
     <string name="salin_tautan">リンクをコピー</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">右開き</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">名前を変更</string>
+    <string name="gagal_ganti_nama">このファイルの名前は変更できません</string>
 </resources>

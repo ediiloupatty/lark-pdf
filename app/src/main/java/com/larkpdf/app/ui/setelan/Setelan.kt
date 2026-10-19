@@ -153,6 +153,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                 LabelBagian(stringResource(R.string.privasi), Modifier.padding(top = 18.dp))
                 // Kunci tanda tangan memakai BiometricPrompt dengan PIN/pola (Android 10+).
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val teksBukaKunci = stringResource(R.string.ttd_buka_kunci)
                     BarisNilai(
                         stringResource(R.string.kunci_ttd),
                         {
@@ -162,7 +163,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                                     // Mematikan kunci = membuktikan pemiliknya dulu, lalu ditulis ulang tanpa kunci.
                                     val a = activity ?: return@launch
                                     if (simpanan.jumlah() > 0) {
-                                        if (!mintaKunciLayar(a, context.getString(R.string.ttd_buka_kunci))) return@launch
+                                        if (!mintaKunciLayar(a, teksBukaKunci)) return@launch
                                         simpanan.muat()
                                     }
                                     simpanan.aturKunci(false)
@@ -275,7 +276,7 @@ private fun <T> LembarPilihan(judul: String, pilihan: List<Pair<T, String>>, ter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LembarBahasa(terpilih: String, onPilih: (String) -> Unit, onTutup: () -> Unit) {
-    val lokal = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val lokal = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val pilihan = remember { listOf(Bahasa.SISTEM) + Bahasa.TAG }
     ModalBottomSheet(onDismissRequest = onTutup, containerColor = Lark.warna.permukaan, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
         Text(stringResource(R.string.bahasa), style = Huruf.judulLembar, color = Lark.warna.teks, modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp))

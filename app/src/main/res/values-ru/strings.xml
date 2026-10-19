@@ -489,4 +489,9 @@
     <string name="layar_penuh">Полноэкранный режим</string>
     <string name="tutup_dokumen">Закрыть документ</string>
     <string name="salin_tautan">Копировать ссылку</string>
+    <!-- Arah baca kanan ke kiri -->
+    <string name="kanan_ke_kiri">Справа налево</string>
+    <!-- Ganti nama berkas -->
+    <string name="ganti_nama">Переименовать</string>
+    <string name="gagal_ganti_nama">Этот файл нельзя переименовать</string>
 </resources>

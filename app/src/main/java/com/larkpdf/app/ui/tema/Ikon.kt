@@ -71,6 +71,14 @@ object Ikon {
     val kisi = garis("kisi", kotak(4f, 3.5f, 6.5f, 7.5f, 1.2f), kotak(13.5f, 3.5f, 6.5f, 7.5f, 1.2f), kotak(4f, 13f, 6.5f, 7.5f, 1.2f), kotak(13.5f, 13f, 6.5f, 7.5f, 1.2f))
     // Satu halaman dengan panah geser kiri-kanan: per halaman.
     val perHalaman = garis("per_halaman", kotak(7f, 3.5f, 10f, 17f, 1.5f), "M4 10l-2 2 2 2", "M20 10l2 2-2 2")
+    // Buku terbuka + panah ke kiri: arah baca kanan ke kiri (arah dokumen, jadi tak ikut dicerminkan).
+    val kananKeKiri = garis(
+        "kanan_ke_kiri",
+        "M3 4.5A1.5 1.5 0 0 1 4.5 3H11v11H4.5A1.5 1.5 0 0 1 3 12.5z",
+        "M13 3h6.5A1.5 1.5 0 0 1 21 4.5v8a1.5 1.5 0 0 1-1.5 1.5H13z",
+        "M20 19.5H4.5",
+        "M7.5 16.5l-3 3 3 3",
+    )
     val seret = garis("seret", "M5 9h14M5 15h14", tebal = 2f)
     val putar = garis("putar", "M20 11a8 8 0 1 0-2.3 5.7", "M20 5v6h-6")
     val hapus = garis("hapus", "M4 7h16", "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12", "M10 11v6M14 11v6")

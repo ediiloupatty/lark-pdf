@@ -19,6 +19,7 @@ data class Penanda(val halaman: Int, val nama: String)
 /**
  * Satu dokumen yang pernah dibuka. [tetap] = izin bacanya permanen, jadi bisa dibuka lagi kapan saja.
  * Posisi baca = [halaman] + [fy] (pecahan tinggi halaman yang sudah lewat di atas layar) + [zoom].
+ * [kananKeKiri] = arah baca yang dipilih sendiri untuk dokumen ini; null = ikut PDF (/Direction).
  */
 data class Entri(
     val uri: String,
@@ -33,6 +34,7 @@ data class Entri(
     val favorit: Boolean = false,
     val bersandi: Boolean = false,
     val tetap: Boolean = false,
+    val kananKeKiri: Boolean? = null,
 )
 
 /**
@@ -76,6 +78,16 @@ class RepoTerbaru(context: Context) {
         daftar.map { e -> if (e.uri != uri) e else e.copy(penanda = e.penanda.filter { it.halaman != halaman }) }
     }
 
+    /** Berkas diganti namanya; [baru] = URI-nya sekarang (bisa sama). Favorit, posisi, dan penanda ikut. */
+    suspend fun gantiNama(lama: String, baru: String, nama: String) = ubah { daftar ->
+        daftar.filter { it.uri != baru || baru == lama }.map { if (it.uri == lama) it.copy(uri = baru, nama = nama) else it }
+    }
+
+    /** null = kembali ikut arah baca dari PDF. */
+    suspend fun aturArah(uri: String, kananKeKiri: Boolean?) = ubah { daftar ->
+        daftar.map { if (it.uri == uri) it.copy(kananKeKiri = kananKeKiri) else it }
+    }
+
     suspend fun aturFavorit(uri: String, favorit: Boolean) = ubah { daftar ->
         daftar.map { if (it.uri == uri) it.copy(favorit = favorit) else it }
     }
@@ -110,7 +122,8 @@ class RepoTerbaru(context: Context) {
                     .put("jumlahHalaman", it.jumlahHalaman)
                     .put("favorit", it.favorit)
                     .put("bersandi", it.bersandi)
-                    .put("tetap", it.tetap),
+                    .put("tetap", it.tetap)
+                    .apply { it.kananKeKiri?.let { k -> put("kananKeKiri", k) } },
             )
         }
         val keluar = berkas.startWrite()
@@ -150,6 +163,7 @@ private fun urai(berkas: AtomicFile): List<Entri> = runCatching {
             favorit = o.optBoolean("favorit"),
             bersandi = o.optBoolean("bersandi"),
             tetap = o.optBoolean("tetap"),
+            kananKeKiri = if (o.has("kananKeKiri")) o.optBoolean("kananKeKiri") else null,
         )
     }
 }.getOrDefault(emptyList())

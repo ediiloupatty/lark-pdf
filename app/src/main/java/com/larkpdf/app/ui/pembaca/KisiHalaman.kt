@@ -51,7 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.larkpdf.app.R
 import com.larkpdf.app.data.WarnaHalaman
-import com.larkpdf.app.ui.KiriKeKanan
+import com.larkpdf.app.ui.ArahHalaman
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
@@ -69,6 +69,8 @@ fun KisiHalaman(
     penanda: Set<Int>,
     temuan: Map<Int, Int>,
     warna: WarnaHalaman,
+    /** PDF dibaca dari kanan ke kiri: halaman disusun mulai dari kanan, seperti bukunya. */
+    kananKeKiri: Boolean,
     onPilih: (Int) -> Unit,
     onKeHalaman: () -> Unit,
     onTutup: () -> Unit,
@@ -106,8 +108,8 @@ fun KisiHalaman(
                 Icon(Ikon.keHalaman, contentDescription = stringResource(R.string.ke_halaman), tint = Lark.warna.teks2, modifier = Modifier.size(20.dp))
             }
         }
-        // Urutan halaman PDF tetap kiri-ke-kanan, juga saat app berbahasa Arab (sama dengan Atur halaman).
-        KiriKeKanan {
+        // Urutan halaman ikut arah baca PDF, bukan bahasa app (app berbahasa Arab tetap kiri-ke-kanan untuk PDF biasa).
+        ArahHalaman(kananKeKiri) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(96.dp),
                 state = grid,

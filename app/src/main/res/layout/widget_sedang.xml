@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget sedang (3×2 dan 4×2 saat pendek): kartu lanjutkan; mulai 240 dp lebar + Pindai & Cari (w_aksi). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,7 +9,8 @@
     android:clipToOutline="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="@dimen/widget_tepi">
+    android:padding="@dimen/widget_tepi"
+    tools:ignore="UseAppTint">
 
     <FrameLayout
         android:layout_width="0dp"
