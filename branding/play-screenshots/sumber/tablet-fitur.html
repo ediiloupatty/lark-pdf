@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  Screenshot tablet Play (7 & 10 inci): satu gambar 1920x1080 berisi semua fitur, tanpa screenshot.
+  Dirender susun.py; {FONT} dan {IKON} diganti path file sebelum render.
+-->
+<html lang="en"><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Jakarta"; src: url("{FONT}"); font-weight: 200 800; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    position: relative; color: #fff; font-family: "Jakarta", "Segoe UI", sans-serif;
+    background: radial-gradient(120% 140% at 10% 6%, #FF7B61 0%, #EF3445 34%, #B8122F 72%, #6E0A22 100%);
+  }
+  .kiri { position: absolute; left: 110px; top: 0; bottom: 0; width: 440px; display: flex; flex-direction: column; justify-content: center; }
+  .kiri img { width: 176px; height: 176px; border-radius: 40px; box-shadow: 0 24px 48px rgb(60 0 15 / 0.45); }
+  h1 { margin: 44px 0 0; font-weight: 800; font-size: 76px; line-height: 1; letter-spacing: -0.025em; }
+  .tag { margin: 24px 0 0; font-weight: 500; font-size: 30px; line-height: 1.35; color: rgb(255 255 255 / 0.9); }
+  .janji { margin: 40px 0 0; font-weight: 700; font-size: 24px; letter-spacing: 0.06em; color: #FFE3D6; }
+
+  .fitur { position: absolute; left: 640px; right: 100px; top: 0; bottom: 0; display: grid; align-content: center;
+           grid-template-columns: repeat(3, 1fr); column-gap: 64px; row-gap: 64px; }
+  h2 { margin: 0 0 14px; padding-bottom: 14px; border-bottom: 2px solid rgb(255 255 255 / 0.28);
+       font-weight: 700; font-size: 21px; letter-spacing: 0.16em; text-transform: uppercase; color: #9FF3EC; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { font-weight: 500; font-size: 26px; line-height: 1.62; white-space: nowrap; }
+</style></head>
+<body>
+  <div class="kiri">
+    <img src="{IKON}" alt="">
+    <h1>Lark PDF<br>Reader</h1>
+    <p class="tag">Every PDF tool you need,<br>in one simple app.</p>
+    <p class="janji">FREE · NO ADS · NO ACCOUNT</p>
+  </div>
+  <div class="fitur">
+    <section><h2>Read</h2><ul>
+      <li>Smooth zoom &amp; scrolling</li><li>Search, bookmarks, contents</li><li>Page by page or two pages</li><li>Night &amp; sepia pages</li><li>Right-to-left reading</li></ul></section>
+    <section><h2>Annotate &amp; sign</h2><ul>
+      <li>Highlight, pen &amp; notes</li><li>Lines, arrows &amp; shapes</li><li>Draw or type signatures</li><li>Digital signatures (PAdES)</li><li>Undo &amp; redo</li></ul></section>
+    <section><h2>Edit</h2><ul>
+      <li>Fill in forms</li><li>Edit text &amp; images</li><li>Redact sensitive text</li><li>Insert, rotate &amp; reorder</li><li>Saves to the original file</li></ul></section>
+    <section><h2>Organize</h2><ul>
+      <li>Merge &amp; split</li><li>Compress files</li><li>Password lock &amp; unlock</li><li>Compare two PDFs</li><li>Rename in place</li></ul></section>
+    <section><h2>Scan &amp; convert</h2><ul>
+      <li>Scan with your camera</li><li>OCR: scans to text</li><li>Images to PDF</li><li>PDF to Word</li><li>Translate text</li></ul></section>
+    <section><h2>Everyday</h2><ul>
+      <li>Search inside all PDFs</li><li>Read aloud, screen off</li><li>Home screen widgets</li><li>Keyboard, mouse &amp; stylus</li><li>18 languages</li></ul></section>
+  </div>
+</body></html>

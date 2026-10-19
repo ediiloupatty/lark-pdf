@@ -1,0 +1,42 @@
+Lark PDF Reader opens your PDFs instantly and gives you every tool you need, with no ads and no account.
+
+READ
+• Smooth scrolling, pinch zoom, page by page or two pages side by side
+• Search text, copy, table of contents, bookmarks and links
+• Picks up where you left off
+• Light and dark theme, night and sepia page colors
+• Right-to-left reading for Arabic, Hebrew and manga
+• All PDFs on your phone in one list, sorted by folder
+• Search inside the text of all your PDFs at once
+
+ANNOTATE AND SIGN
+• Highlight, draw, notes, lines, arrows and shapes
+• Signatures: draw, type or use a photo
+• Digital signatures (PAdES) and signature check
+• Undo and redo
+• Changes are saved to the original file, no copies
+
+EDIT
+• Fill in forms
+• Edit text and images in the PDF
+• Redact: permanently remove sensitive text
+• Insert, delete, rotate and reorder pages
+
+PDF TOOLS
+• Merge, split by pages or chapters
+• Compress to make files smaller
+• Lock with a password or remove it
+• Images to PDF, PDF to Word
+• Compare two PDFs
+• Scan paper documents with your camera
+• OCR: turn scans into searchable text
+• Read aloud, even with the screen off
+• Translate text
+
+MORE
+• Rename files in place
+• Home screen widgets and shortcuts
+• Keyboard, mouse and stylus support
+• 18 languages
+
+Lark PDF Reader is free with no ads. If you like it, you can support development with an optional donation inside the app.

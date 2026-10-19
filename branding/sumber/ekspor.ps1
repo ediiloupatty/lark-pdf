@@ -48,6 +48,17 @@ function Perkecil([string]$dari, [string]$ke, [int]$sisi) {
 Copy-Item (Join-Path $sementara "ikon.png") (Join-Path $final "play-store-1024.png")
 Perkecil (Join-Path $sementara "ikon.png") (Join-Path $final "play-store-512.png") 512
 
+# Gambar fitur Play 1024x500 (memakai depan.svg konsep a-kilat); Play minta tanpa alfa: simpan 24-bit.
+& powershell -ExecutionPolicy Bypass -File $render (Join-Path $PSScriptRoot "gambar-fitur.html") (Join-Path $sementara "fitur.png") 1024 500 | Out-Null
+$fitur = [System.Drawing.Image]::FromFile((Join-Path $sementara "fitur.png"))
+try {
+    $bmp = New-Object System.Drawing.Bitmap $fitur.Width, $fitur.Height, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.DrawImage($fitur, 0, 0, $fitur.Width, $fitur.Height)
+    $bmp.Save((Join-Path $final "play-gambar-fitur-1024x500.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+} finally { $fitur.Dispose() }
+
 # Adaptive icon: lapisan 108 dp per density; minSdk 28 jadi tanpa PNG lama.
 $density = [ordered]@{ "mdpi" = 108; "hdpi" = 162; "xhdpi" = 216; "xxhdpi" = 324; "xxxhdpi" = 432 }
 $res = Join-Path $final "android-res"
@@ -68,7 +79,8 @@ $xml = @"
 "@
 New-Item -ItemType Directory -Force (Join-Path $res "mipmap-anydpi-v26") | Out-Null
 foreach ($nama in "ic_launcher.xml", "ic_launcher_round.xml") {
-    Set-Content -Path (Join-Path $res "mipmap-anydpi-v26\$nama") -Value $xml -Encoding utf8
+    # Tanpa BOM (Set-Content -Encoding utf8 di PowerShell 5.1 menulis BOM).
+    [System.IO.File]::WriteAllText((Join-Path $res "mipmap-anydpi-v26\$nama"), $xml + "`n", (New-Object System.Text.UTF8Encoding $false))
 }
 
 # Situs: favicon, ikon PWA, apple-touch-icon.

@@ -30,3 +30,6 @@ engine/third_party/qpdf/
 
 # Alat uji redaksi di komputer (diunduh engine/uji-komputer/jalankan.sh, SHA-256 dikunci di skrip)
 engine/uji-komputer/alat/
+
+# Python
+__pycache__/

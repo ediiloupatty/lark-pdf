@@ -127,7 +127,11 @@ def svg(body: str, defs: str) -> str:
 
 # ---------------------------------------------------------------- konsep A
 def kilat():
-    """Kilat: halaman putih + petir amber berkilau di latar merah PDF."""
+    """Kilat: halaman putih + petir amber berkilau di latar merah PDF.
+
+    Aksen biru Lark Audio (#4FEBDF -> #0A57C2) di lembar belakang dan baris teks
+    (pilihan user 19 Okt 2026, varian D): satu keluarga dengan ikon Lark Audio.
+    """
     bs = 2.7
     btx, bty = CX - 6 - 52 * bs, Y0 + 196
     bolt = bolt_d(bs, btx, bty)
@@ -153,7 +157,11 @@ def kilat():
         '<stop offset="0.68" stop-color="#FF9C19"/><stop offset="1" stop-color="#FF6200"/>'
         "</linearGradient>"
         '<linearGradient id="paper2" x1="0" y1="0" x2="1" y2="1">'
-        '<stop offset="0" stop-color="#FFE4DE"/><stop offset="1" stop-color="#F3A9A6"/></linearGradient>'
+        '<stop offset="0" stop-color="#4FEBDF"/><stop offset="0.5" stop-color="#18A6DC"/>'
+        '<stop offset="1" stop-color="#0A57C2"/></linearGradient>'
+        # Satu gradien melintang untuk semua baris teks (koordinat halaman, bukan per baris).
+        f'<linearGradient id="garis" gradientUnits="userSpaceOnUse" x1="{f(X0 + 52)}" y1="0" x2="{f(X0 + 52 + 236)}" y2="0">'
+        '<stop offset="0" stop-color="#1FD3D0"/><stop offset="1" stop-color="#0B63CC"/></linearGradient>'
         '<linearGradient id="bevel" x1="0" y1="0" x2="0.4" y2="1">'
         '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/>'
         '<stop offset="0.45" stop-color="#FFF3C0" stop-opacity="0.18"/>'
@@ -184,7 +192,7 @@ def kilat():
         + f'<path d="{page_d()}" fill="url(#paper)" filter="url(#pageShadow)"/>'
         '<g clip-path="url(#pageClip)">'
         f'<path d="{flap_d(-12, 14)}" fill="#3A0612" opacity="0.32" filter="url(#soft)"/>'
-        f'<g fill="#CBD3DF">{lines([(66, 150, 30), (118, 176, 22), (166, 236, 22)])}</g>'
+        f'<g fill="url(#garis)">{lines([(66, 150, 30), (118, 176, 22), (166, 236, 22)])}</g>'
         f'<ellipse cx="{f(bcx)}" cy="{f(bcy + 30)}" rx="230" ry="250" fill="url(#amber)"/>'
         "</g>"
         f'<path d="{flap_d()}" fill="url(#flap)"/>'
@@ -369,7 +377,7 @@ def kaca():
 
 
 KONSEP = {
-    "a-kilat": ("Kilat", "Petir amber di halaman putih, merah khas PDF", kilat),
+    "a-kilat": ("Kilat", "Petir amber di halaman putih, merah khas PDF, aksen biru Lark Audio", kilat),
     "b-keluarga": ("Keluarga Lark", "Ubin aqua Lark Audio, label PDF koral", keluarga),
     "c-kaca": ("Kaca", "Halaman kaca di langit fajar, huruf PDF neon", kaca),
 }

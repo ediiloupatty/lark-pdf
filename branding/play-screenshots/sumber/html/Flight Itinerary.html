@@ -1,0 +1,18 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Flight Itinerary</title><style>
+@font-face { font-family: "Jakarta"; src: url("file:///D:/lark/pdf/app/src/main/res/font/plus_jakarta_sans.ttf"); font-weight: 200 800; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.hal { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; }
+.hal:last-child { page-break-after: auto; }
+h1, h2, h3, .sans { font-family: "Jakarta", "Segoe UI", sans-serif; }
+body { font-family: Georgia, "Times New Roman", serif; color: #1D1F24; }
+
+    .sampul { background: linear-gradient(150deg, #FF8A5B, #E8343F); color: #fff; }
+    .sampul .t { position: absolute; left: 20mm; right: 20mm; top: 34mm; }
+    .sampul h1 { font-size: 40pt; font-weight: 800; line-height: 1; margin: 0 0 6mm; letter-spacing: -.02em; }
+    .sampul .s { font: 500 13pt "Jakarta"; opacity: .9; }
+    .sampul .garis { position: absolute; left: 20mm; right: 20mm; bottom: 30mm; }
+    .sampul .garis div { height: 3mm; border-radius: 2mm; background: rgba(255,255,255,.35); margin-top: 5mm; }
+    .isi { padding: 22mm; font-size: 11pt; line-height: 1.6; }
+    </style></head><body><section class="hal sampul"><div class="t"><h1>Flight Itinerary</h1><div class="s">Jakarta → Ambon → Banda Neira</div></div><div class="garis"><div style="width:80%"></div><div style="width:62%"></div><div style="width:70%"></div></div></section><section class="hal isi"><p>Flight 1: Jakarta to Ambon, 06:10–11:35.</p><p>Flight 2: Ambon to Banda Neira, 08:00–08:50.</p><p>Baggage allowance: 20 kg.</p></section></body></html>

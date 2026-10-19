@@ -1,0 +1,101 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><title>The Banda Sea – Field Guide</title><style>
+@font-face { font-family: "Jakarta"; src: url("file:///D:/lark/pdf/app/src/main/res/font/plus_jakarta_sans.ttf"); font-weight: 200 800; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.hal { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; }
+.hal:last-child { page-break-after: auto; }
+h1, h2, h3, .sans { font-family: "Jakarta", "Segoe UI", sans-serif; }
+body { font-family: Georgia, "Times New Roman", serif; color: #1D1F24; }
+
+    .sampul { background: #062F6B; color: #fff; }
+    .sampul .gambar { position: absolute; inset: 0; }
+    .sampul .judul { position: absolute; left: 18mm; right: 18mm; top: 20mm; }
+    .sampul .seri { font: 600 10pt "Jakarta"; letter-spacing: .18em; text-transform: uppercase; color: #FFF3E4; }
+    .sampul h1 { font-size: 46pt; line-height: .98; margin: 6mm 0 0; font-weight: 800; color: #10233F; letter-spacing: -.02em; }
+    .sampul .kaki { position: absolute; left: 18mm; right: 18mm; bottom: 16mm; display: flex; justify-content: space-between; font: 500 11pt "Jakarta"; color: #DDF3FF; }
+    .isi { padding: 20mm 18mm; }
+    .isi h2 { font-size: 24pt; margin: 0 0 2mm; color: #0B4F96; letter-spacing: -.01em; }
+    .isi .sub { font: 500 11pt "Jakarta"; color: #5B6577; margin: 0 0 8mm; }
+    .kolom { columns: 2; column-gap: 9mm; font-size: 10.6pt; line-height: 1.55; text-align: justify; hyphens: auto; }
+    .kolom p { margin: 0 0 3.5mm; }
+    .kolom p:first-child::first-letter { float: left; font: 800 34pt/0.9 "Jakarta"; color: #E8483F; padding: 1mm 2mm 0 0; }
+    .ilus { height: 70mm; border-radius: 4mm; overflow: hidden; margin: 6mm 0; }
+    .fakta { break-inside: avoid; background: #EAF5FB; border-radius: 3mm; padding: 4mm 5mm; margin: 2mm 0 4mm; font: 400 9.6pt/1.5 "Jakarta"; color: #12385F; }
+    .fakta b { display: block; font-weight: 700; margin-bottom: 1mm; color: #0B4F96; }
+    table { width: 100%; border-collapse: collapse; font: 400 10pt "Jakarta"; margin-top: 4mm; }
+    th { text-align: left; font-weight: 700; color: #0B4F96; border-bottom: 1.4pt solid #0B4F96; padding: 2mm 1mm; }
+    td { border-bottom: .5pt solid #CBD8E4; padding: 2.2mm 1mm; }
+    .no { position: absolute; bottom: 10mm; right: 18mm; font: 500 9pt "Jakarta"; color: #8A93A3; }
+    </style></head><body>
+    <section class="hal sampul"><div class="gambar"><svg viewBox="0 0 210 150" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">
+<defs>
+<linearGradient id="langit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A6B"/><stop offset=".45" stop-color="#FFC58A"/><stop offset="1" stop-color="#FFE7C2"/></linearGradient>
+<linearGradient id="laut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB5C9"/><stop offset=".5" stop-color="#0B6FB8"/><stop offset="1" stop-color="#062F6B"/></linearGradient>
+<radialGradient id="mentari" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".6" stop-color="#FFD27A"/><stop offset="1" stop-color="#FFB45C" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="210" height="150" fill="url(#langit)"/>
+<circle cx="142.8" cy="54.0" r="30.0" fill="url(#mentari)"/>
+<path d="M0 75.0 Q25.2 54.0 46.2 63.0 Q63.0 45.0 84.0 69.0 L84.0 78.0 L0 78.0Z" fill="#2E5B4F"/>
+<path d="M163.8 75.0 Q180.6 60.0 197.39999999999998 70.5 Q205.79999999999998 66.0 210 69.0 L210 78.0 L163.8 78.0Z" fill="#3D6E5E"/>
+<rect y="75.0" width="210" height="75.0" fill="url(#laut)"/>
+<path d="M0 84.00000000000001 Q52.5 79.5 105.0 85.49999999999999 T210 84.00000000000001 V150 H0Z" fill="#0E86C2" opacity=".55"/>
+<path d="M0 99.0 Q63.0 91.5 115.50000000000001 100.5 T210 97.5 V150 H0Z" fill="#0A5FA6" opacity=".7"/>
+<path d="M0 120.0 Q42.0 111.0 94.5 120.0 T210 117.0 V150 H0Z" fill="#073F7D"/>
+<g fill="#FF7A59"><path d="M25.2 150 q2 -16 6 -22 q-1 9 3 14 q2 -12 6 -15 q-2 12 1 23Z"/><path d="M147.0 150 q3 -14 8 -19 q-2 8 2 12 q3 -10 7 -12 q-3 10 -1 19Z" fill="#FFB347"/></g>
+<g fill="#FFD166"><ellipse cx="73.5" cy="129.0" rx="5" ry="2.4"/><path d="M78.5 129.0 l3 -2.2 v4.4Z"/><ellipse cx="88.2" cy="135.0" rx="4" ry="1.9"/><path d="M92.2 135.0 l2.6 -1.8 v3.6Z"/></g>
+</svg></div>
+      <div class="judul"><div class="seri">Field Guide · No. 12</div><h1>The Banda<br>Sea</h1></div>
+      <div class="kaki"><span>Reefs, islands &amp; the old spice route</span><span>2026 Edition</span></div></section>
+    <section class="hal isi"><h2>Welcome to the Coral Triangle</h2><p class="sub">Where the reef meets the deep sea</p>
+      <div class="kolom"><p>The Banda Sea sits at the heart of the Coral Triangle, a stretch of ocean that holds more kinds of reef-building coral than anywhere else on Earth. Its islands rise steeply from water more than four kilometres deep, so the open sea and the reef are often only a few strokes apart.</p><p>For centuries these islands were the only source of nutmeg and mace, and the old spice forts still look over the harbours. Today most visitors come for what lies below the surface: walls of hard coral, schooling fish, and some of the clearest water in Indonesia.</p><p>The best months for diving are April to May and October to November, when the trade winds fall away and the sea turns glassy. Between June and August the southeast monsoon brings cooler water and upwelling, which in turn brings hammerhead sharks to the deeper pinnacles.</p>
+        <div class="fakta"><b>At a glance</b>Water 27–29 °C · Visibility 20–40 m · Best months Apr–May, Oct–Nov · Currency IDR</div>
+        <p>Reefs here recovered quickly after past bleaching events, thanks to strong currents that carry larvae between islands. Local villages manage many sites under sasi, a customary rule that closes an area to fishing for a season so stocks can recover.</p><p>Bring reef-safe sunscreen, a light wetsuit and a dry bag for boat transfers. Mobile signal is patchy away from the main town, so download maps and guides before you leave. Fresh water is limited on the smaller islands; refill bottles at your guesthouse.</p><p>Above all, look but do not touch. A single fin kick can break coral that took decades to grow. Keep a little distance, move slowly, and the reef will come to you.</p></div>
+      <div class="ilus"><svg viewBox="0 0 210 70" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">
+<defs>
+<linearGradient id="langit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A6B"/><stop offset=".45" stop-color="#FFC58A"/><stop offset="1" stop-color="#FFE7C2"/></linearGradient>
+<linearGradient id="laut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB5C9"/><stop offset=".5" stop-color="#0B6FB8"/><stop offset="1" stop-color="#062F6B"/></linearGradient>
+<radialGradient id="mentari" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".6" stop-color="#FFD27A"/><stop offset="1" stop-color="#FFB45C" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="210" height="70" fill="url(#langit)"/>
+<circle cx="142.8" cy="25.2" r="14.0" fill="url(#mentari)"/>
+<path d="M0 35.0 Q25.2 25.2 46.2 29.4 Q63.0 21.0 84.0 32.2 L84.0 36.4 L0 36.4Z" fill="#2E5B4F"/>
+<path d="M163.8 35.0 Q180.6 28.0 197.39999999999998 32.9 Q205.79999999999998 30.8 210 32.2 L210 36.4 L163.8 36.4Z" fill="#3D6E5E"/>
+<rect y="35.0" width="210" height="35.0" fill="url(#laut)"/>
+<path d="M0 39.2 Q52.5 37.1 105.0 39.9 T210 39.2 V70 H0Z" fill="#0E86C2" opacity=".55"/>
+<path d="M0 46.2 Q63.0 42.699999999999996 115.50000000000001 46.900000000000006 T210 45.5 V70 H0Z" fill="#0A5FA6" opacity=".7"/>
+<path d="M0 56.0 Q42.0 51.8 94.5 56.0 T210 54.6 V70 H0Z" fill="#073F7D"/>
+<g fill="#FF7A59"><path d="M25.2 70 q2 -16 6 -22 q-1 9 3 14 q2 -12 6 -15 q-2 12 1 23Z"/><path d="M147.0 70 q3 -14 8 -19 q-2 8 2 12 q3 -10 7 -12 q-3 10 -1 19Z" fill="#FFB347"/></g>
+<g fill="#FFD166"><ellipse cx="73.5" cy="60.199999999999996" rx="5" ry="2.4"/><path d="M78.5 60.199999999999996 l3 -2.2 v4.4Z"/><ellipse cx="88.2" cy="63.0" rx="4" ry="1.9"/><path d="M92.2 63.0 l2.6 -1.8 v3.6Z"/></g>
+</svg></div><div class="no">2</div></section>
+    <section class="hal isi"><h2>Ten dive sites worth the trip</h2><p class="sub">From easy reef slopes to deep pinnacles</p>
+      <table><tr><th>Site</th><th>Depth</th><th>Level</th><th>Highlights</th></tr>
+      <tr><td>Lava Flow</td><td>5–30 m</td><td>Easy</td><td>Table corals, turtles</td></tr>
+      <tr><td>Batu Kapal</td><td>10–40 m</td><td>Advanced</td><td>Hammerheads, tuna</td></tr>
+      <tr><td>Sonegat</td><td>5–25 m</td><td>Easy</td><td>Soft corals, frogfish</td></tr>
+      <tr><td>Hatta Wall</td><td>8–45 m</td><td>Intermediate</td><td>Sea fans, Napoleon wrasse</td></tr>
+      <tr><td>Skaru</td><td>12–35 m</td><td>Advanced</td><td>Grey reef sharks</td></tr>
+      <tr><td>Keraka</td><td>3–20 m</td><td>Easy</td><td>Mandarinfish at dusk</td></tr>
+      <tr><td>Ai Island</td><td>6–30 m</td><td>Intermediate</td><td>Schooling barracuda</td></tr></table>
+      <div class="kolom" style="margin-top:8mm"><p>Start the day early at Lava Flow, where coral has grown over the 1988 eruption of Gunung Api in only a few decades. Plate corals the size of dining tables cover the slope, and turtles rest in the shallows.</p><p>Sharks and rays follow the currents around the outer islands. Most dives here are gentle drifts; your guide will drop a surface marker so the boat can follow. Stay close to the group and watch your air.</p><p>In the afternoon, snorkel the house reef or walk up to the fort for the sunset. Evenings are quiet: grilled fish, a cup of spiced coffee, and a sky full of stars.</p></div><div class="no">3</div></section>
+    <section class="hal isi"><h2>Respect the reef</h2><p class="sub">Five simple rules</p>
+      <div class="kolom"><p>Keep your fins off the reef and your hands to yourself. Never feed fish. Take nothing but photos, and leave nothing but bubbles. Choose operators who use mooring buoys instead of anchors. Carry your rubbish back to the main island, where it can be sorted and shipped out.</p>
+      <p>Thank you for travelling gently. The people of Banda have looked after these waters for generations, and every careful visitor helps them keep doing so.</p></div>
+      <div class="ilus" style="height:110mm"><svg viewBox="0 0 210 110" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">
+<defs>
+<linearGradient id="langit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A6B"/><stop offset=".45" stop-color="#FFC58A"/><stop offset="1" stop-color="#FFE7C2"/></linearGradient>
+<linearGradient id="laut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB5C9"/><stop offset=".5" stop-color="#0B6FB8"/><stop offset="1" stop-color="#062F6B"/></linearGradient>
+<radialGradient id="mentari" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".6" stop-color="#FFD27A"/><stop offset="1" stop-color="#FFB45C" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="210" height="110" fill="url(#langit)"/>
+<circle cx="142.8" cy="39.6" r="22.0" fill="url(#mentari)"/>
+<path d="M0 55.0 Q25.2 39.6 46.2 46.199999999999996 Q63.0 33.0 84.0 50.6 L84.0 57.2 L0 57.2Z" fill="#2E5B4F"/>
+<path d="M163.8 55.0 Q180.6 44.0 197.39999999999998 51.699999999999996 Q205.79999999999998 48.4 210 50.6 L210 57.2 L163.8 57.2Z" fill="#3D6E5E"/>
+<rect y="55.0" width="210" height="55.0" fill="url(#laut)"/>
+<path d="M0 61.60000000000001 Q52.5 58.300000000000004 105.0 62.699999999999996 T210 61.60000000000001 V110 H0Z" fill="#0E86C2" opacity=".55"/>
+<path d="M0 72.60000000000001 Q63.0 67.1 115.50000000000001 73.7 T210 71.5 V110 H0Z" fill="#0A5FA6" opacity=".7"/>
+<path d="M0 88.0 Q42.0 81.4 94.5 88.0 T210 85.8 V110 H0Z" fill="#073F7D"/>
+<g fill="#FF7A59"><path d="M25.2 110 q2 -16 6 -22 q-1 9 3 14 q2 -12 6 -15 q-2 12 1 23Z"/><path d="M147.0 110 q3 -14 8 -19 q-2 8 2 12 q3 -10 7 -12 q-3 10 -1 19Z" fill="#FFB347"/></g>
+<g fill="#FFD166"><ellipse cx="73.5" cy="94.6" rx="5" ry="2.4"/><path d="M78.5 94.6 l3 -2.2 v4.4Z"/><ellipse cx="88.2" cy="99.0" rx="4" ry="1.9"/><path d="M92.2 99.0 l2.6 -1.8 v3.6Z"/></g>
+</svg></div><div class="no">4</div></section>
+    </body></html>
