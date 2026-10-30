@@ -4,137 +4,217 @@
   "saweriaUrl": "",
   "email": "ediloupatty@gmail.com",
   "appName": "Lark PDF Reader",
-  "appTagline": "Simple & Fast",
+  "shortName": "Lark PDF",
   "packageId": "com.larkpdf.app",
   "company": "Larkon Technologies",
-  "updated": "2026-10-09",
+  "updated": "2026-10-30",
   "defaultLocale": "id",
+  "layar": ["beranda", "baca-sampul", "anotasi-palet", "ttd-ketik", "cari", "alat"],
   "locales": {
     "id": {
-      "label": "Indonesia",
+      "label": "Bahasa Indonesia",
       "short": "ID",
       "path": "",
       "htmlLang": "id",
       "og": "id_ID",
       "slugs": {
+        "features": "fitur",
+        "help": "bantuan",
+        "about": "tentang",
         "privacy": "privasi",
-        "terms": "ketentuan",
-        "help": "bantuan"
+        "terms": "ketentuan"
       },
       "t": {
         "skip": "Lewati ke konten",
-        "langLabel": "Bahasa",
-        "nav": {
-          "privacy": "Privasi",
-          "terms": "Ketentuan",
-          "help": "Bantuan",
+        "menu": "Menu",
+        "tabs": {
           "home": "Beranda",
           "features": "Fitur",
-          "tech": "Teknologi",
-          "about": "Tentang",
-          "donate": "Donasi"
+          "help": "Bantuan",
+          "about": "Tentang"
         },
+        "download": "Unduh",
+        "footerDesc": "Pembaca dan editor PDF untuk Android. Gratis, tanpa iklan, tanpa akun.",
+        "footerSite": "Situs",
+        "footerLang": "Bahasa",
+        "tocLabel": "Daftar isi",
         "updatedLabel": "Berlaku sejak",
         "dateFormat": "9 Oktober 2026",
         "contactLabel": "Kontak",
-        "contactPending": "Alamat email dukungan diumumkan sebelum rilis.",
         "notFoundTitle": "Halaman tidak ditemukan",
         "notFoundBody": "Tautan ini sudah tidak ada atau salah ketik.",
         "notFoundBack": "Kembali ke beranda",
         "home": {
-          "title": "Lark PDF Reader: Simple & Fast — buka PDF dalam sekejap",
-          "desc": "Pembaca dan editor PDF Android yang 100% gratis: tanpa iklan, tanpa akun, tanpa langganan.",
+          "title": "Lark PDF Reader: Mudah & Cepat — pembaca PDF gratis untuk Android",
+          "desc": "Baca, stabilo, tanda tangani, isi, dan edit PDF di Android. Gratis, tanpa iklan, tanpa akun. Dokumen tak pernah diunggah.",
           "eyebrow": "Pembaca PDF untuk Android",
-          "lead": "Buka PDF dari WhatsApp, email, atau Drive dalam sekejap. Semua fitur gratis, tanpa iklan, tanpa akun.",
-          "heroLead": "Pembaca dan editor PDF lengkap\nuntuk Android, cepat, aman, dan ringan.",
-          "badgeText": "100% Gratis • Tanpa Iklan",
+          "tagline": "Mudah & Cepat",
+          "lead": "Buka PDF dari WhatsApp, email, atau Drive seketika. Baca, stabilo, tanda tangani, isi, dan edit, semuanya di HP, tanpa iklan dan tanpa akun.",
+          "ticks": ["Gratis", "Tanpa iklan", "Tanpa akun"],
+          "playBtn": "Unduh di Google Play",
           "soon": "Segera di Google Play",
-          "playBtn": "Download di Play Store",
-          "playAlt": "Temukan di Google Play",
-          "privacyLink": "Kebijakan privasi",
-          "learnMore": "Pelajari lebih lanjut",
-          "learnMoreBtn": "Pelajari Lebih Lanjut",
-          "iconAlt": "Ikon Lark PDF Reader: halaman dengan petir",
-          "navRead": "Baca",
-          "navEdit": "Sunting",
-          "navTools": "Alat",
-          "navMore": "Lainnya",
-          "whyLabel": "Kenapa",
-          "why": [
-            {
-              "k": "Cepat",
-              "v": "Halaman pertama tampil dalam kurang dari sedetik."
-            },
-            {
-              "k": "Privat",
-              "v": "Dokumen diproses di HP dan tak pernah diunggah."
-            },
-            {
-              "k": "Gratis",
-              "v": "Semua fitur terbuka. Tanpa iklan, tanpa langganan."
-            }
+          "seeFeatures": "Lihat fitur",
+          "factsLabel": "Sekilas",
+          "factsTitle": "Ringan, privat, dan gratis",
+          "facts": [
+            { "icon": "berkas", "k": "Semua fitur", "v": "Gratis" },
+            { "icon": "larangan", "k": "Iklan", "v": "Tidak ada" },
+            { "icon": "orang", "k": "Akun", "v": "Tidak perlu" },
+            { "icon": "perisai", "k": "Dokumen diunggah", "v": "Tidak pernah" },
+            { "icon": "bahasa", "k": "Bahasa", "v": "18" },
+            { "icon": "hp", "k": "Android", "v": "9 ke atas" }
           ],
-          "featSectionLabel": "Fitur Utama",
-          "featTitle": "Semua yang Anda\nButuhkan dalam Satu Aplikasi",
-          "featDesc": "Baca, sunting, kelola, dan amankan dokumen PDF\ndengan mudah dan efisien.",
-          "featureIcons": [
-            { "icon": "baca", "label": "Baca" },
-            { "icon": "sunting", "label": "Sunting" },
-            { "icon": "keamanan", "label": "Keamanan" },
-            { "icon": "alat", "label": "Alat" },
-            { "icon": "ocr", "label": "OCR" },
-            { "icon": "terjemah", "label": "Terjemah" },
-            { "icon": "tts", "label": "TTS" },
-            { "icon": "pindai", "label": "Pindai" }
-          ],
-          "featureList": [
-            "Render halaman, mode baca, navigasi lengkap",
-            "Sunting teks, anotasi, dan isi formulir",
-            "Redaksi & lindungi PDF dengan enkripsi",
-            "Konversi PDF ke Word, pisah & gabung file",
-            "OCR & terjemahan on-device",
-            "Baca keras (TTS) dan pindai dokumen"
-          ],
-          "toolsTitle": "Alat PDF",
-          "toolItems": [
-            { "icon": "pisah", "label": "Pisah PDF" },
-            { "icon": "word", "label": "Ubah ke Word" },
-            { "icon": "atur", "label": "Atur Halaman" },
-            { "icon": "kunci", "label": "Lindungi PDF" }
-          ],
-          "translateTitle": "Terjemah",
-          "translateBtn": "Terjemahkan",
-          "techSectionLabel": "Arsitektur & Teknologi",
-          "techTitle": "Mesin PDF Andal\ndengan Teknologi Modern",
-          "techDesc": "Ditenagai oleh Lark Engine, mesin PDF native\nbuatan sendiri yang aman, stabil, dan cepat.",
-          "archInput": "UI & Fitur",
-          "archData": "Data Layer",
-          "archTools": "Tools & AI",
-          "archFeatures": "Fitur",
-          "archModules": "Modul",
-          "archAppDesc": "Aplikasi Android",
-          "archEngineDesc": "Lark Engine",
-          "archIsolated": "Proses Terisolasi",
-          "archDeps": "Dependensi",
-          "archDonation": "Donasi",
-          "footerDesc": "Proyek dari Larkon Technologies,\nuntuk produktivitas yang lebih baik.",
-          "versionPill": "v1.0 Target: September 2027",
-          "featLabel": "Fitur",
+          "screensLabel": "Tampilan",
+          "screensTitle": "Lihat tampilannya",
+          "screenAlt": "Tangkapan layar app:",
+          "screens": ["Beranda", "Baca", "Anotasi", "Tanda tangan", "Cari", "Alat"],
+          "featLabel": "Fitur pilihan",
+          "featTitle": "Semua alat PDF dalam satu app",
           "feats": [
-            "Buka dari WhatsApp, Gmail, Drive, dan Files",
-            "Cari dan salin teks, PDF berpassword",
-            "Mode malam, sepia, dan reflow",
-            "Stabilo, catatan, tanda tangan, isi formulir",
-            "Gabung, pisah, kompres, atur halaman",
-            "Pindai, OCR, terjemah, baca keras",
-            "Edit teks, PDF ke Word, ringkas AI",
-            "Tablet, layar lipat, keyboard, mouse"
+            { "icon": "pindai", "k": "Pindai dokumen", "v": "Kertas jadi PDF lewat kamera" },
+            { "icon": "stabilo", "k": "Stabilo, catatan, dan bentuk", "v": "Coret langsung di halaman" },
+            { "icon": "tandaTangan", "k": "Tanda tangan", "v": "Gambar, ketik, foto, atau digital (PAdES)" },
+            { "icon": "formulir", "k": "Isi formulir", "v": "Tersimpan langsung ke berkas asli" },
+            { "icon": "ocr", "k": "Kenali teks (OCR)", "v": "Hasil pindaian jadi bisa dicari" },
+            { "icon": "word", "k": "PDF ke Word", "v": "Plus gabung, pisah, dan kompres" }
           ],
+          "allFeatures": "Semua fitur",
           "safeLabel": "Keamanan",
-          "safe": "Setiap PDF dibuka di proses terisolasi milik Lark Engine, mesin PDF kami, tanpa izin apa pun. PDF berbahaya terkurung di sana, jauh dari data Anda.",
-          "donateLabel": "Dukung",
-          "donate": "Semua fitur gratis. Bila terbantu,",
-          "donateLink": "dukung lewat Saweria"
+          "safeHeading": "Dokumen Anda tetap milik Anda",
+          "safeCards": [
+            { "icon": "perisai", "k": "Aman dari PDF berbahaya", "v": "Setiap PDF dibuka di proses terisolasi milik Lark Engine, mesin PDF kami, tanpa izin apa pun. PDF berbahaya terkurung di sana, jauh dari data Anda." },
+            { "icon": "larangan", "k": "Tanpa iklan dan pelacak", "v": "Tidak ada iklan, analitik, atau pelacak. Semua pemrosesan, termasuk OCR, berjalan di HP; dokumen tak pernah diunggah." }
+          ],
+          "privacyLink": "Baca kebijakan privasi",
+          "ctaTitle": "Lark PDF Reader: Mudah & Cepat",
+          "ctaText": "Buka, tanda tangani, dan edit PDF di HP. Gratis, tanpa iklan, tanpa akun."
+        },
+        "features": {
+          "title": "Fitur",
+          "desc": "Semua fitur Lark PDF Reader: baca, anotasi, tanda tangan, isi formulir, edit, pindai, OCR, gabung, pisah, kompres, dan lainnya. Semuanya gratis.",
+          "heading": "Semua yang Anda butuhkan untuk PDF",
+          "intro": "Semua fitur gratis, tanpa iklan dan tanpa akun.",
+          "groups": [
+            {
+              "h": "Baca",
+              "items": [
+                { "icon": "modeBaca", "k": "Baca dengan mulus", "v": "Gulir mulus, zoom cubit, per halaman atau dua halaman berdampingan" },
+                { "icon": "cari", "k": "Cari dan salin teks", "v": "Di satu dokumen atau di semua PDF sekaligus" },
+                { "icon": "daftarIsi", "k": "Daftar isi, penanda, dan tautan", "v": "Lompat ke bagian mana pun" },
+                { "icon": "penanda", "k": "Lanjut dari halaman terakhir", "v": "Posisi baca tiap berkas diingat" },
+                { "icon": "warnaHalaman", "k": "Tema terang dan gelap", "v": "Warna halaman malam dan sepia" },
+                { "icon": "kananKeKiri", "k": "Baca dari kanan ke kiri", "v": "Untuk bahasa Arab, Ibrani, dan manga" },
+                { "icon": "folder", "k": "Semua PDF di HP", "v": "Satu daftar, dikelompokkan per folder" }
+              ]
+            },
+            {
+              "h": "Anotasi & tanda tangan",
+              "items": [
+                { "icon": "stabilo", "k": "Stabilo dan pena", "v": "Tandai dan coret langsung di halaman" },
+                { "icon": "catatan", "k": "Catatan, garis, panah, dan bentuk", "v": "Beri komentar di mana saja" },
+                { "icon": "tandaTangan", "k": "Tanda tangan", "v": "Gambar, ketik, atau pakai foto" },
+                { "icon": "perisai", "k": "Tanda tangan digital", "v": "PAdES, lengkap dengan pemeriksaan tanda tangan" },
+                { "icon": "urung", "k": "Urungkan dan ulangi", "v": "Salah coret tinggal dibatalkan" },
+                { "icon": "berkas", "k": "Tersimpan ke berkas asli", "v": "Tanpa salinan tambahan" }
+              ]
+            },
+            {
+              "h": "Edit",
+              "items": [
+                { "icon": "formulir", "k": "Isi formulir", "v": "Isi kolom dan kotak centang, lalu simpan" },
+                { "icon": "editTeks", "k": "Edit teks", "v": "Ubah tulisan langsung di dalam PDF" },
+                { "icon": "editGambar", "k": "Edit gambar", "v": "Langsung di dalam PDF" },
+                { "icon": "redaksi", "k": "Redaksi", "v": "Hapus teks sensitif secara permanen" },
+                { "icon": "aturHalaman", "k": "Atur halaman", "v": "Sisipkan, hapus, putar, dan urutkan" }
+              ]
+            },
+            {
+              "h": "Alat PDF",
+              "items": [
+                { "icon": "pindai", "aksen": true, "k": "Pindai dokumen", "v": "Kertas jadi PDF lewat kamera" },
+                { "icon": "ocr", "k": "Kenali teks (OCR)", "v": "Hasil pindaian jadi teks yang bisa dicari" },
+                { "icon": "gabung", "k": "Gabung dan pisah", "v": "Pisah per halaman atau per bab" },
+                { "icon": "kompres", "k": "Kompres", "v": "Perkecil ukuran berkas" },
+                { "icon": "gembok", "k": "Kunci dengan password", "v": "Atau hapus password-nya" },
+                { "icon": "word", "k": "PDF ke Word", "v": "Juga gambar ke PDF" },
+                { "icon": "bandingkan", "k": "Bandingkan dua PDF", "v": "Lihat bagian yang berubah" },
+                { "icon": "bacaKeras", "k": "Baca keras", "v": "Tetap jalan saat layar mati" },
+                { "icon": "terjemah", "k": "Terjemahkan teks", "v": "Model bahasa berjalan di HP" }
+              ]
+            },
+            {
+              "h": "Lainnya",
+              "items": [
+                { "icon": "pena", "k": "Ganti nama berkas", "v": "Langsung di tempatnya" },
+                { "icon": "layarUtama", "k": "Widget dan pintasan", "v": "Di layar utama" },
+                { "icon": "papanKetik", "k": "Keyboard, mouse, dan stylus", "v": "Nyaman juga di tablet dan layar lipat" },
+                { "icon": "bahasa", "k": "18 bahasa", "v": "Termasuk Arab, Jepang, dan Hindi" }
+              ]
+            }
+          ]
+        },
+        "help": {
+          "title": "Bantuan",
+          "desc": "Jawaban singkat seputar Lark PDF Reader.",
+          "heading": "Ada yang bisa dibantu?",
+          "intro": "Jawaban singkat seputar Lark PDF Reader. Belum terjawab? Kirim email kepada kami.",
+          "faqLabel": "Pertanyaan umum",
+          "moreTitle": "Masih butuh bantuan?",
+          "sections": [
+            {
+              "h": "Menjadikannya pembuka PDF bawaan",
+              "p": [
+                "Buka sebuah PDF dari WhatsApp atau Files, pilih Lark PDF Reader, lalu ketuk Selalu."
+              ]
+            },
+            {
+              "h": "Kenapa ada permintaan Akses semua file?",
+              "p": [
+                "Hanya untuk fitur Semua PDF, yang menampilkan semua PDF di perangkat. Tanpa izin itu Anda tetap bisa membuka PDF lewat Buka dengan, Terbaru, dan Tambah folder."
+              ]
+            },
+            {
+              "h": "PDF berpassword",
+              "p": [
+                "Ketik password dari pengirim dokumen; bank sering memakai tanggal lahir."
+              ]
+            },
+            {
+              "h": "Benarkah semua gratis?",
+              "p": [
+                "Ya. Semua fitur gratis, tanpa iklan dan tanpa langganan. Tombol Dukung di Setelan untuk donasi sukarela; tidak membuka fitur apa pun."
+              ]
+            },
+            {
+              "h": "Apakah dokumen saya diunggah?",
+              "p": [
+                "Tidak. Semua pemrosesan, termasuk OCR dan AI, berjalan di perangkat."
+              ]
+            }
+          ]
+        },
+        "about": {
+          "title": "Tentang",
+          "desc": "Tentang Lark PDF Reader: status rilis, pembuat, dukungan, kontak, dan bahasa situs.",
+          "heading": "Tentang Lark PDF Reader",
+          "intro": "Pembaca dan editor PDF Android dari Larkon Technologies. Gratis, tanpa iklan, dan dokumen diproses di HP.",
+          "appLabel": "Aplikasi",
+          "status": "Status",
+          "statusSoon": "Segera di Google Play",
+          "statusLive": "Di Google Play",
+          "package": "Nama paket",
+          "android": "Android",
+          "androidValue": "9 ke atas",
+          "engine": "Mesin PDF",
+          "engineValue": "Lark Engine",
+          "maker": "Pembuat",
+          "supportLabel": "Dukung",
+          "supportTitle": "Dukung Lark PDF",
+          "supportLive": "Semua fitur tetap gratis. Donasi lewat Saweria.",
+          "supportSoon": "Semua fitur tetap gratis. Donasi sukarela dibuka di app setelah rilis.",
+          "legalLabel": "Legal",
+          "emailLabel": "Email",
+          "langLabel": "Bahasa situs"
         },
         "privacy": {
           "title": "Kebijakan Privasi",
@@ -242,42 +322,6 @@
               ]
             }
           ]
-        },
-        "help": {
-          "title": "Bantuan",
-          "desc": "Jawaban singkat seputar Lark PDF Reader.",
-          "sections": [
-            {
-              "h": "Menjadikannya pembuka PDF bawaan",
-              "p": [
-                "Buka sebuah PDF dari WhatsApp atau Files, pilih Lark PDF Reader, lalu ketuk Selalu."
-              ]
-            },
-            {
-              "h": "Kenapa ada permintaan Akses semua file?",
-              "p": [
-                "Hanya untuk fitur Semua PDF, yang menampilkan semua PDF di perangkat. Tanpa izin itu Anda tetap bisa membuka PDF lewat Buka dengan, Terbaru, dan Tambah folder."
-              ]
-            },
-            {
-              "h": "PDF berpassword",
-              "p": [
-                "Ketik password dari pengirim dokumen; bank sering memakai tanggal lahir."
-              ]
-            },
-            {
-              "h": "Benarkah semua gratis?",
-              "p": [
-                "Ya. Semua fitur gratis, tanpa iklan dan tanpa langganan. Tombol Dukung di Setelan untuk donasi sukarela; tidak membuka fitur apa pun."
-              ]
-            },
-            {
-              "h": "Apakah dokumen saya diunggah?",
-              "p": [
-                "Tidak. Semua pemrosesan, termasuk OCR dan AI, berjalan di perangkat."
-              ]
-            }
-          ]
         }
       }
     },
@@ -288,124 +332,203 @@
       "htmlLang": "en",
       "og": "en_US",
       "slugs": {
+        "features": "features",
+        "help": "help",
+        "about": "about",
         "privacy": "privacy",
-        "terms": "terms",
-        "help": "help"
+        "terms": "terms"
       },
       "t": {
         "skip": "Skip to content",
-        "langLabel": "Language",
-        "nav": {
-          "privacy": "Privacy",
-          "terms": "Terms",
-          "help": "Help",
+        "menu": "Menu",
+        "tabs": {
           "home": "Home",
           "features": "Features",
-          "tech": "Technology",
-          "about": "About",
-          "donate": "Donate"
+          "help": "Help",
+          "about": "About"
         },
+        "download": "Download",
+        "footerDesc": "A PDF reader and editor for Android. Free, no ads, no account.",
+        "footerSite": "Site",
+        "footerLang": "Language",
+        "tocLabel": "Contents",
         "updatedLabel": "Effective",
         "dateFormat": "October 9, 2026",
         "contactLabel": "Contact",
-        "contactPending": "A support email will be announced before launch.",
         "notFoundTitle": "Page not found",
         "notFoundBody": "This link no longer exists or has a typo.",
         "notFoundBack": "Back to home",
         "home": {
-          "title": "Lark PDF Reader: Simple & Fast — open PDFs in a blink",
-          "desc": "A 100% free PDF reader and editor for Android: no ads, no account, no subscription.",
+          "title": "Lark PDF Reader: Simple & Fast — free PDF reader for Android",
+          "desc": "Read, highlight, sign, fill and edit PDFs on Android. Free, no ads, no account. Your documents are never uploaded.",
           "eyebrow": "PDF reader for Android",
-          "lead": "Open PDFs from WhatsApp, email, or Drive in a blink. Every feature free, no ads, no account.",
-          "heroLead": "A complete PDF reader and editor\nfor Android, fast, secure, and lightweight.",
-          "badgeText": "100% Free • No Ads",
+          "tagline": "Simple & Fast",
+          "lead": "Open PDFs from WhatsApp, email or Drive in a blink. Read, highlight, sign, fill and edit, all on your phone, with no ads and no account.",
+          "ticks": ["Free", "No ads", "No account"],
+          "playBtn": "Get it on Google Play",
           "soon": "Coming soon to Google Play",
-          "playBtn": "Download on Play Store",
-          "playAlt": "Get it on Google Play",
-          "privacyLink": "Privacy policy",
-          "learnMore": "Learn more",
-          "learnMoreBtn": "Learn More",
-          "iconAlt": "Lark PDF Reader icon: a page with a lightning bolt",
-          "navRead": "Read",
-          "navEdit": "Edit",
-          "navTools": "Tools",
-          "navMore": "More",
-          "whyLabel": "Why",
-          "why": [
-            {
-              "k": "Fast",
-              "v": "The first page shows in under a second."
-            },
-            {
-              "k": "Private",
-              "v": "Documents are processed on your phone and never uploaded."
-            },
-            {
-              "k": "Free",
-              "v": "Every feature unlocked. No ads, no subscription."
-            }
+          "seeFeatures": "See features",
+          "factsLabel": "At a glance",
+          "factsTitle": "Light, private and free",
+          "facts": [
+            { "icon": "berkas", "k": "All features", "v": "Free" },
+            { "icon": "larangan", "k": "Ads", "v": "None" },
+            { "icon": "orang", "k": "Account", "v": "Not needed" },
+            { "icon": "perisai", "k": "Documents uploaded", "v": "Never" },
+            { "icon": "bahasa", "k": "Languages", "v": "18" },
+            { "icon": "hp", "k": "Android", "v": "9 and up" }
           ],
-          "featSectionLabel": "Key Features",
-          "featTitle": "Everything You Need\nin One App",
-          "featDesc": "Read, edit, manage, and secure PDF documents\neasily and efficiently.",
-          "featureIcons": [
-            { "icon": "baca", "label": "Read" },
-            { "icon": "sunting", "label": "Edit" },
-            { "icon": "keamanan", "label": "Security" },
-            { "icon": "alat", "label": "Tools" },
-            { "icon": "ocr", "label": "OCR" },
-            { "icon": "terjemah", "label": "Translate" },
-            { "icon": "tts", "label": "TTS" },
-            { "icon": "pindai", "label": "Scan" }
-          ],
-          "featureList": [
-            "Page rendering, reading modes, full navigation",
-            "Text editing, annotations, and form filling",
-            "Redact & protect PDFs with encryption",
-            "Convert PDF to Word, split & merge files",
-            "OCR & on-device translation",
-            "Read aloud (TTS) and document scanning"
-          ],
-          "toolsTitle": "PDF Tools",
-          "toolItems": [
-            { "icon": "pisah", "label": "Split PDF" },
-            { "icon": "word", "label": "Convert to Word" },
-            { "icon": "atur", "label": "Organize Pages" },
-            { "icon": "kunci", "label": "Protect PDF" }
-          ],
-          "translateTitle": "Translate",
-          "translateBtn": "Translate",
-          "techSectionLabel": "Architecture & Technology",
-          "techTitle": "Reliable PDF Engine\nwith Modern Technology",
-          "techDesc": "Powered by Lark Engine, a custom-built native\nPDF engine that is secure, stable, and fast.",
-          "archInput": "UI & Features",
-          "archData": "Data Layer",
-          "archTools": "Tools & AI",
-          "archFeatures": "Features",
-          "archModules": "Modules",
-          "archAppDesc": "Android App",
-          "archEngineDesc": "Lark Engine",
-          "archIsolated": "Isolated Process",
-          "archDeps": "Dependencies",
-          "archDonation": "Donations",
-          "footerDesc": "A project from Larkon Technologies,\nfor better productivity.",
-          "versionPill": "v1.0 Target: September 2027",
-          "featLabel": "Features",
+          "screensLabel": "Screens",
+          "screensTitle": "See it in action",
+          "screenAlt": "App screenshot:",
+          "screens": ["Home", "Reading", "Annotate", "Signature", "Search", "Tools"],
+          "featLabel": "Highlights",
+          "featTitle": "Every PDF tool in one app",
           "feats": [
-            "Open from WhatsApp, Gmail, Drive, and Files",
-            "Search and copy text, password-protected PDFs",
-            "Night, sepia, and reflow modes",
-            "Highlights, notes, signatures, form filling",
-            "Merge, split, compress, organize pages",
-            "Scan, OCR, translate, read aloud",
-            "Edit text, PDF to Word, AI summaries",
-            "Tablets, foldables, keyboard, mouse"
+            { "icon": "pindai", "k": "Scan documents", "v": "Paper to PDF with your camera" },
+            { "icon": "stabilo", "k": "Highlights, notes and shapes", "v": "Mark up right on the page" },
+            { "icon": "tandaTangan", "k": "Signatures", "v": "Draw, type, photo or digital (PAdES)" },
+            { "icon": "formulir", "k": "Fill in forms", "v": "Saved straight to the original file" },
+            { "icon": "ocr", "k": "Recognize text (OCR)", "v": "Make scans searchable" },
+            { "icon": "word", "k": "PDF to Word", "v": "Plus merge, split and compress" }
           ],
+          "allFeatures": "All features",
           "safeLabel": "Security",
-          "safe": "Every PDF opens in an isolated process run by Lark Engine, our PDF engine, with no permissions at all. A malicious PDF stays trapped there, away from your data.",
-          "donateLabel": "Support",
-          "donate": "Every feature is free. If it helps you,",
-          "donateLink": "support us on Saweria"
+          "safeHeading": "Your documents stay yours",
+          "safeCards": [
+            { "icon": "perisai", "k": "Safe from malicious PDFs", "v": "Every PDF opens in an isolated process run by Lark Engine, our PDF engine, with no permissions at all. A malicious PDF stays trapped there, away from your data." },
+            { "icon": "larangan", "k": "No ads, no trackers", "v": "No ads, analytics or trackers. All processing, including OCR, runs on your phone; documents are never uploaded." }
+          ],
+          "privacyLink": "Read the privacy policy",
+          "ctaTitle": "Lark PDF Reader: Simple & Fast",
+          "ctaText": "Open, sign and edit PDFs on your phone. Free, no ads, no account."
+        },
+        "features": {
+          "title": "Features",
+          "desc": "Every Lark PDF Reader feature: read, annotate, sign, fill forms, edit, scan, OCR, merge, split, compress and more. All free.",
+          "heading": "Everything you need for PDFs",
+          "intro": "Every feature is free, with no ads and no account.",
+          "groups": [
+            {
+              "h": "Read",
+              "items": [
+                { "icon": "modeBaca", "k": "Smooth reading", "v": "Smooth scrolling, pinch zoom, page by page or two pages side by side" },
+                { "icon": "cari", "k": "Search and copy text", "v": "In one document or across all your PDFs at once" },
+                { "icon": "daftarIsi", "k": "Contents, bookmarks and links", "v": "Jump to any part" },
+                { "icon": "penanda", "k": "Pick up where you left off", "v": "Your reading position is saved per file" },
+                { "icon": "warnaHalaman", "k": "Light and dark theme", "v": "Night and sepia page colors" },
+                { "icon": "kananKeKiri", "k": "Right-to-left reading", "v": "For Arabic, Hebrew and manga" },
+                { "icon": "folder", "k": "All PDFs on your phone", "v": "One list, sorted by folder" }
+              ]
+            },
+            {
+              "h": "Annotate & sign",
+              "items": [
+                { "icon": "stabilo", "k": "Highlight and draw", "v": "Mark up right on the page" },
+                { "icon": "catatan", "k": "Notes, lines, arrows and shapes", "v": "Comment anywhere" },
+                { "icon": "tandaTangan", "k": "Signatures", "v": "Draw, type or use a photo" },
+                { "icon": "perisai", "k": "Digital signatures", "v": "PAdES, with signature check" },
+                { "icon": "urung", "k": "Undo and redo", "v": "Take back any stroke" },
+                { "icon": "berkas", "k": "Saved to the original file", "v": "No extra copies" }
+              ]
+            },
+            {
+              "h": "Edit",
+              "items": [
+                { "icon": "formulir", "k": "Fill in forms", "v": "Fill in fields and checkboxes, then save" },
+                { "icon": "editTeks", "k": "Edit text", "v": "Change words right inside the PDF" },
+                { "icon": "editGambar", "k": "Edit images", "v": "Right inside the PDF" },
+                { "icon": "redaksi", "k": "Redact", "v": "Permanently remove sensitive text" },
+                { "icon": "aturHalaman", "k": "Organize pages", "v": "Insert, delete, rotate and reorder" }
+              ]
+            },
+            {
+              "h": "PDF tools",
+              "items": [
+                { "icon": "pindai", "aksen": true, "k": "Scan documents", "v": "Paper to PDF with your camera" },
+                { "icon": "ocr", "k": "Recognize text (OCR)", "v": "Turn scans into searchable text" },
+                { "icon": "gabung", "k": "Merge and split", "v": "Split by pages or chapters" },
+                { "icon": "kompres", "k": "Compress", "v": "Make files smaller" },
+                { "icon": "gembok", "k": "Lock with a password", "v": "Or remove it" },
+                { "icon": "word", "k": "PDF to Word", "v": "And images to PDF" },
+                { "icon": "bandingkan", "k": "Compare two PDFs", "v": "See what changed" },
+                { "icon": "bacaKeras", "k": "Read aloud", "v": "Keeps going with the screen off" },
+                { "icon": "terjemah", "k": "Translate text", "v": "Language models run on your phone" }
+              ]
+            },
+            {
+              "h": "More",
+              "items": [
+                { "icon": "pena", "k": "Rename files", "v": "Right where they are" },
+                { "icon": "layarUtama", "k": "Widgets and shortcuts", "v": "On your home screen" },
+                { "icon": "papanKetik", "k": "Keyboard, mouse and stylus", "v": "Comfortable on tablets and foldables too" },
+                { "icon": "bahasa", "k": "18 languages", "v": "Including Arabic, Japanese and Hindi" }
+              ]
+            }
+          ]
+        },
+        "help": {
+          "title": "Help",
+          "desc": "Quick answers about Lark PDF Reader.",
+          "heading": "How can we help?",
+          "intro": "Quick answers about Lark PDF Reader. Still stuck? Send us an email.",
+          "faqLabel": "Common questions",
+          "moreTitle": "Still need help?",
+          "sections": [
+            {
+              "h": "Make it your default PDF app",
+              "p": [
+                "Open a PDF from WhatsApp or Files, choose Lark PDF Reader, then tap Always."
+              ]
+            },
+            {
+              "h": "Why does it ask for All files access?",
+              "p": [
+                "Only for All PDFs, which lists every PDF on your device. Without it you can still open PDFs via Open with, Recent, and Add folder."
+              ]
+            },
+            {
+              "h": "Password-protected PDFs",
+              "p": [
+                "Enter the password from the sender; banks often use your date of birth."
+              ]
+            },
+            {
+              "h": "Is everything really free?",
+              "p": [
+                "Yes. Every feature is free, with no ads and no subscription. The Support button in Settings is for voluntary donations; it unlocks nothing."
+              ]
+            },
+            {
+              "h": "Are my documents uploaded?",
+              "p": [
+                "No. All processing, including OCR and AI, happens on your device."
+              ]
+            }
+          ]
+        },
+        "about": {
+          "title": "About",
+          "desc": "About Lark PDF Reader: release status, maker, support, contact and site language.",
+          "heading": "About Lark PDF Reader",
+          "intro": "An Android PDF reader and editor from Larkon Technologies. Free, no ads, and your documents are processed on your phone.",
+          "appLabel": "App",
+          "status": "Status",
+          "statusSoon": "Coming soon to Google Play",
+          "statusLive": "On Google Play",
+          "package": "Package name",
+          "android": "Android",
+          "androidValue": "9 and up",
+          "engine": "PDF engine",
+          "engineValue": "Lark Engine",
+          "maker": "Made by",
+          "supportLabel": "Support",
+          "supportTitle": "Support Lark PDF",
+          "supportLive": "Every feature stays free. Donate via Saweria.",
+          "supportSoon": "Every feature stays free. Optional donations open in the app after launch.",
+          "legalLabel": "Legal",
+          "emailLabel": "Email",
+          "langLabel": "Site language"
         },
         "privacy": {
           "title": "Privacy Policy",
@@ -510,42 +633,6 @@
               "h": "Changes",
               "p": [
                 "These terms may be updated; the date above shows the version in effect."
-              ]
-            }
-          ]
-        },
-        "help": {
-          "title": "Help",
-          "desc": "Quick answers about Lark PDF Reader.",
-          "sections": [
-            {
-              "h": "Make it your default PDF app",
-              "p": [
-                "Open a PDF from WhatsApp or Files, choose Lark PDF Reader, then tap Always."
-              ]
-            },
-            {
-              "h": "Why does it ask for All files access?",
-              "p": [
-                "Only for All PDFs, which lists every PDF on your device. Without it you can still open PDFs via Open with, Recent, and Add folder."
-              ]
-            },
-            {
-              "h": "Password-protected PDFs",
-              "p": [
-                "Enter the password from the sender; banks often use your date of birth."
-              ]
-            },
-            {
-              "h": "Is everything really free?",
-              "p": [
-                "Yes. Every feature is free, with no ads and no subscription. The Support button in Settings is for voluntary donations; it unlocks nothing."
-              ]
-            },
-            {
-              "h": "Are my documents uploaded?",
-              "p": [
-                "No. All processing, including OCR and AI, happens on your device."
               ]
             }
           ]
