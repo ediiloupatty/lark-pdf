@@ -494,4 +494,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Переименовать</string>
     <string name="gagal_ganti_nama">Этот файл нельзя переименовать</string>
+    <string name="statistik_anonim">Анонимный подсчёт</string>
+    <string name="statistik_anonim_ket">Пока приложение открыто, раз в минуту оно отправляет небольшой сигнал без идентификатора, чтобы мы знали, сколько устройств активно. Без документов и личных данных.</string>
 </resources>

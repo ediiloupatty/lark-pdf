@@ -452,4 +452,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">이름 바꾸기</string>
     <string name="gagal_ganti_nama">이 파일은 이름을 바꿀 수 없습니다</string>
+    <string name="statistik_anonim">익명 사용 집계</string>
+    <string name="statistik_anonim_ket">앱이 열려 있는 동안 1분마다 ID 없는 작은 신호를 보내 사용 중인 기기 수를 파악합니다. 문서나 개인 정보는 보내지 않습니다.</string>
 </resources>

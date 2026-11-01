@@ -84,6 +84,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
     val menyala by wadah.setelan.layarMenyala.collectAsState(true)
     val perHalaman by wadah.setelan.perHalaman.collectAsState(false)
     val ocrPindai by wadah.setelan.ocrPindai.collectAsState(true)
+    val statistik by wadah.setelan.statistikAnonim.collectAsState(true)
     val ttdTerkunci by wadah.tandaTangan.terkunci.collectAsState()
     var lembar by remember { mutableStateOf<Lembar?>(null) }
     var tanyaHapus by remember { mutableStateOf(false) }
@@ -176,6 +177,18 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                         panah = false,
                     )
                 }
+                BarisNilai(
+                    stringResource(R.string.statistik_anonim),
+                    { lingkup.launch { wadah.setelan.aturStatistikAnonim(!statistik) } },
+                    stringResource(if (statistik) R.string.aktif else R.string.mati),
+                    panah = false,
+                )
+                Text(
+                    stringResource(R.string.statistik_anonim_ket),
+                    style = Huruf.kecil,
+                    color = Lark.warna.teks3,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
                 BarisNilai(stringResource(R.string.hapus_jejak), { tanyaHapus = true }, warnaJudul = Lark.warna.merah, panah = false)
 
                 LabelBagian(stringResource(R.string.lainnya), Modifier.padding(top = 18.dp))

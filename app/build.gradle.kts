@@ -41,7 +41,14 @@ android {
     }
 
     buildTypes {
+        // Hitungan perangkat aktif anonim (data/Detak.kt, web/src/worker.js). Debug tak mengirim apa pun,
+        // jadi uji di komputer tak ikut terhitung. Ganti host saat domain sendiri dipasang (workers.dev
+        // diblokir DNS sebagian ISP).
+        debug {
+            buildConfigField("String", "URL_DETAK", "\"\"")
+        }
         release {
+            buildConfigField("String", "URL_DETAK", "\"https://larkon-pdf.ediloupatty.workers.dev/api/detak\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

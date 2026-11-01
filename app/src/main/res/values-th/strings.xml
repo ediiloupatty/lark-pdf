@@ -452,4 +452,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">เปลี่ยนชื่อ</string>
     <string name="gagal_ganti_nama">เปลี่ยนชื่อไฟล์นี้ไม่ได้</string>
+    <string name="statistik_anonim">นับการใช้งานแบบไม่ระบุตัวตน</string>
+    <string name="statistik_anonim_ket">ขณะเปิดแอป แอปจะส่งสัญญาณเล็ก ๆ ที่ไม่มี ID ทุกนาที เพื่อให้เรารู้ว่ามีอุปกรณ์ใช้งานอยู่กี่เครื่อง ไม่มีเอกสารหรือข้อมูลส่วนตัว</string>
 </resources>

@@ -452,4 +452,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">名前を変更</string>
     <string name="gagal_ganti_nama">このファイルの名前は変更できません</string>
+    <string name="statistik_anonim">匿名の利用カウント</string>
+    <string name="statistik_anonim_ket">アプリを開いている間、1分ごとにIDを含まない小さな信号を送り、使用中の端末数を把握します。文書や個人データは送信しません。</string>
 </resources>

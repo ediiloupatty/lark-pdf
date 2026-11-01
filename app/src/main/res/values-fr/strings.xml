@@ -480,4 +480,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Renommer</string>
     <string name="gagal_ganti_nama">Impossible de renommer ce fichier</string>
+    <string name="statistik_anonim">Comptage anonyme</string>
+    <string name="statistik_anonim_ket">Tant que l’app est ouverte, elle envoie chaque minute un petit signal sans identifiant pour savoir combien d’appareils sont actifs. Aucun document ni donnée personnelle.</string>
 </resources>

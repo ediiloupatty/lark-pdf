@@ -7,7 +7,7 @@
   "shortName": "Lark PDF",
   "packageId": "com.larkpdf.app",
   "company": "Larkon Technologies",
-  "updated": "2026-10-30",
+  "updated": "2026-11-01",
   "defaultLocale": "id",
   "layar": ["beranda", "baca-sampul", "anotasi-palet", "ttd-ketik", "cari", "alat"],
   "locales": {
@@ -83,7 +83,7 @@
           "safeHeading": "Dokumen Anda tetap milik Anda",
           "safeCards": [
             { "icon": "perisai", "k": "Aman dari PDF berbahaya", "v": "Setiap PDF dibuka di proses terisolasi milik Lark Engine, mesin PDF kami, tanpa izin apa pun. PDF berbahaya terkurung di sana, jauh dari data Anda." },
-            { "icon": "larangan", "k": "Tanpa iklan dan pelacak", "v": "Tidak ada iklan, analitik, atau pelacak. Semua pemrosesan, termasuk OCR, berjalan di HP; dokumen tak pernah diunggah." }
+            { "icon": "larangan", "k": "Tanpa iklan dan pelacak", "v": "Tidak ada iklan atau pelacak, hanya hitungan anonim perangkat aktif yang bisa dimatikan. Semua pemrosesan, termasuk OCR, berjalan di HP; dokumen tak pernah diunggah." }
           ],
           "privacyLink": "Baca kebijakan privasi",
           "ctaTitle": "Lark PDF Reader: Mudah & Cepat",
@@ -223,7 +223,7 @@
             {
               "h": "Ringkasnya",
               "p": [
-                "Lark PDF Reader tidak mengumpulkan, mengunggah, atau membagikan dokumen dan data pribadi Anda. Tidak ada iklan, analitik, atau pelacak."
+                "Lark PDF Reader tidak mengumpulkan, mengunggah, atau membagikan dokumen dan data pribadi Anda. Tidak ada iklan atau pelacak. Satu-satunya yang dikirim ke kami adalah hitungan anonim perangkat aktif, tanpa ID, dan bisa dimatikan."
               ]
             },
             {
@@ -236,7 +236,15 @@
             {
               "h": "Kapan aplikasi memakai internet",
               "p": [
-                "Hanya untuk: donasi lewat Google Play, mengunduh model bahasa untuk fitur di perangkat (OCR, terjemah, AI), dan membuka PDF dari tautan yang Anda pilih. Dokumen Anda tidak pernah dikirim ke mana pun."
+                "Hanya untuk: donasi lewat Google Play, mengunduh model bahasa untuk fitur di perangkat (OCR, terjemah, AI), membuka PDF dari tautan yang Anda pilih, dan hitungan anonim di bawah. Dokumen Anda tidak pernah dikirim ke mana pun."
+              ]
+            },
+            {
+              "h": "Hitungan anonim perangkat aktif",
+              "p": [
+                "Supaya kami tahu berapa orang memakai Lark PDF, selagi aplikasi terbuka di layar ia mengirim satu sinyal kecil tiap menit ke server kami (Cloudflare). Isinya hanya versi aplikasi dan apakah aplikasi baru dibuka.",
+                "Sinyal itu tanpa ID perangkat, ID iklan, akun, atau isi dokumen. Server tidak menyimpan alamat IP, jenis HP, atau lokasi; yang disimpan hanya jumlah per menit dan per versi aplikasi, lalu dihapus setelah 40 hari. Karena tanpa ID, hitungan ini tak bisa dihubungkan ke Anda atau ke perangkat Anda.",
+                "Matikan kapan saja di Setelan > Privasi > Hitungan anonim."
               ]
             },
             {
@@ -397,7 +405,7 @@
           "safeHeading": "Your documents stay yours",
           "safeCards": [
             { "icon": "perisai", "k": "Safe from malicious PDFs", "v": "Every PDF opens in an isolated process run by Lark Engine, our PDF engine, with no permissions at all. A malicious PDF stays trapped there, away from your data." },
-            { "icon": "larangan", "k": "No ads, no trackers", "v": "No ads, analytics or trackers. All processing, including OCR, runs on your phone; documents are never uploaded." }
+            { "icon": "larangan", "k": "No ads, no trackers", "v": "No ads or trackers, only an anonymous count of active devices that you can turn off. All processing, including OCR, runs on your phone; documents are never uploaded." }
           ],
           "privacyLink": "Read the privacy policy",
           "ctaTitle": "Lark PDF Reader: Simple & Fast",
@@ -537,7 +545,7 @@
             {
               "h": "In short",
               "p": [
-                "Lark PDF Reader does not collect, upload, or share your documents or personal data. No ads, analytics, or trackers."
+                "Lark PDF Reader does not collect, upload, or share your documents or personal data. No ads or trackers. The only thing sent to us is an anonymous count of active devices, with no ID, and you can turn it off."
               ]
             },
             {
@@ -550,7 +558,15 @@
             {
               "h": "When the app uses the internet",
               "p": [
-                "Only for donations through Google Play, downloading language models for on-device features (OCR, translation, AI), and opening PDFs from links you choose. Your documents are never sent anywhere."
+                "Only for donations through Google Play, downloading language models for on-device features (OCR, translation, AI), opening PDFs from links you choose, and the anonymous count below. Your documents are never sent anywhere."
+              ]
+            },
+            {
+              "h": "Anonymous count of active devices",
+              "p": [
+                "So we know how many people use Lark PDF, while the app is open on screen it sends one tiny signal per minute to our server (Cloudflare). It contains only the app version and whether the app was just opened.",
+                "The signal carries no device ID, advertising ID, account, or document content. The server does not store IP addresses, phone models, or location; it keeps only totals per minute and per app version, deleted after 40 days. With no ID, the count cannot be linked to you or your device.",
+                "Turn it off anytime in Settings > Privacy > Anonymous usage count."
               ]
             },
             {

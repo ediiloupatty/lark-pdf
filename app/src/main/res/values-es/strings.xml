@@ -480,4 +480,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Cambiar nombre</string>
     <string name="gagal_ganti_nama">No se puede cambiar el nombre de este archivo</string>
+    <string name="statistik_anonim">Recuento anónimo de uso</string>
+    <string name="statistik_anonim_ket">Mientras la app está abierta, envía cada minuto una pequeña señal sin ID para saber cuántos dispositivos están activos. Sin documentos ni datos personales.</string>
 </resources>

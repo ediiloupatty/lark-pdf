@@ -522,4 +522,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">إعادة التسمية</string>
     <string name="gagal_ganti_nama">تعذّرت إعادة تسمية هذا الملف</string>
+    <string name="statistik_anonim">إحصاء استخدام مجهول</string>
+    <string name="statistik_anonim_ket">أثناء فتح التطبيق، يرسل إشارة صغيرة بلا معرّف كل دقيقة لنعرف عدد الأجهزة النشطة. لا مستندات ولا بيانات شخصية.</string>
 </resources>

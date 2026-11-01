@@ -470,4 +470,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Rename</string>
     <string name="gagal_ganti_nama">This file can’t be renamed</string>
+    <string name="statistik_anonim">Anonymous usage count</string>
+    <string name="statistik_anonim_ket">While the app is open, it sends a tiny signal with no ID once a minute so we know how many devices are active. No documents or personal data.</string>
 </resources>

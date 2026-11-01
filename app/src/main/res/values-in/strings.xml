@@ -452,4 +452,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Ganti nama</string>
     <string name="gagal_ganti_nama">Berkas ini tak bisa diganti namanya</string>
+    <string name="statistik_anonim">Hitungan anonim</string>
+    <string name="statistik_anonim_ket">Selagi app terbuka, tiap menit app mengirim sinyal kecil tanpa ID supaya kami tahu berapa perangkat aktif. Tanpa dokumen atau data pribadi.</string>
 </resources>

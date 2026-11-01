@@ -20,7 +20,7 @@ Pembaca dan editor PDF Android, 100% gratis, tanpa iklan; mesin PDF sendiri (Lar
 | `branding/sumber/` | `buat_logo.py` (generator SVG), `ekspor.ps1` (semua ukuran), `render.ps1` (SVG/HTML → PNG lewat Edge headless) |
 | `branding/konsep/` | Tiga konsep logo (`a-kilat`, `b-keluarga`, `c-kaca`) + `pratinjau.html/png` |
 | `branding/final/` | Konsep terpilih: ikon Play 512/1024, `android-res/` (adaptive icon 5 density + monokrom), `web/` |
-| `web/` | Situs statis ID/EN bergaya app (tema gelap, baris ikon, bilah navigasi kapsul): `build.mjs` → `public/`, teks di `i18n/strings.json`, gaya di `src/site.css`, huruf + screenshot dari app lewat `src/siapkan_aset.py`, gambar OG dari `src/og.html`; deploy lewat `wrangler.jsonc` (wrangler 4.149.0 terkunci di `package.json`) |
+| `web/` | Situs statis ID/EN bergaya app (tema gelap, baris ikon, bilah navigasi kapsul): `build.mjs` → `public/`, teks di `i18n/strings.json`, gaya di `src/site.css`, huruf + screenshot dari app lewat `src/siapkan_aset.py`, gambar OG dari `src/og.html`; deploy lewat `wrangler.jsonc` (wrangler 4.149.0 terkunci di `package.json`). `/api/*` dilayani `src/worker.js`: hitungan perangkat aktif anonim dari app (`data/Detak.kt`, tanpa ID, bisa dimatikan di Setelan) disimpan Durable Object `Hitungan` (`src/penghitung.js`), dibaca Lark Console lewat `/api/admin/ringkasan` |
 | `docs/` | PRD dan catatan rilis |
 
 ## Perintah
@@ -43,7 +43,9 @@ npm install               # sekali: wrangler lokal
 py -I src\siapkan_aset.py # bila huruf atau screenshot app berubah
 node build.mjs            # tulis ulang public/
 start public\index.html   # pratinjau langsung (tautan relatif, tanpa server)
-npm run deploy            # build + wrangler deploy (Worker aset statis larkon-pdf)
+npm test                  # uji penghitung perangkat aktif (Node 22.13+, node:sqlite)
+npm run deploy            # build + wrangler deploy (Worker larkon-pdf: aset statis + /api/*)
+npx wrangler secret put ADMIN_TOKEN   # sekali: sama dengan pdfStatsToken di local.properties Lark Console
 ```
 
 Ganti domain: tambahkan route `custom_domain` di `web/wrangler.jsonc`, ubah `origin` di `web/i18n/strings.json`, lalu `npm run deploy`. Link Saweria: isi `saweriaUrl` di berkas yang sama (kosong = blok Dukung tak tampil).

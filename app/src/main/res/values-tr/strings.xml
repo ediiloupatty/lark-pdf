@@ -466,4 +466,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Yeniden adlandır</string>
     <string name="gagal_ganti_nama">Bu dosya yeniden adlandırılamıyor</string>
+    <string name="statistik_anonim">Anonim kullanım sayımı</string>
+    <string name="statistik_anonim_ket">Uygulama açıkken, kaç cihazın etkin olduğunu bilmemiz için dakikada bir kimliksiz küçük bir sinyal gönderir. Belge veya kişisel veri gönderilmez.</string>
 </resources>

@@ -452,4 +452,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">重命名</string>
     <string name="gagal_ganti_nama">无法重命名此文件</string>
+    <string name="statistik_anonim">匿名使用统计</string>
+    <string name="statistik_anonim_ket">应用打开时，每分钟发送一个不含 ID 的小信号，让我们知道有多少设备正在使用。不含文档或个人数据。</string>
 </resources>

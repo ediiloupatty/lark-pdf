@@ -452,4 +452,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Đổi tên</string>
     <string name="gagal_ganti_nama">Không thể đổi tên tệp này</string>
+    <string name="statistik_anonim">Đếm ẩn danh</string>
+    <string name="statistik_anonim_ket">Khi ứng dụng đang mở, mỗi phút ứng dụng gửi một tín hiệu nhỏ không kèm ID để chúng tôi biết có bao nhiêu thiết bị đang hoạt động. Không gửi tài liệu hay dữ liệu cá nhân.</string>
 </resources>

@@ -494,4 +494,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Zmień nazwę</string>
     <string name="gagal_ganti_nama">Nie można zmienić nazwy tego pliku</string>
+    <string name="statistik_anonim">Anonimowe liczenie</string>
+    <string name="statistik_anonim_ket">Gdy aplikacja jest otwarta, co minutę wysyła mały sygnał bez identyfikatora, abyśmy wiedzieli, ile urządzeń jest aktywnych. Bez dokumentów i danych osobowych.</string>
 </resources>

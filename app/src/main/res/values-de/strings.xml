@@ -466,4 +466,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Umbenennen</string>
     <string name="gagal_ganti_nama">Diese Datei kann nicht umbenannt werden</string>
+    <string name="statistik_anonim">Anonyme Nutzungszählung</string>
+    <string name="statistik_anonim_ket">Solange die App geöffnet ist, sendet sie einmal pro Minute ein kleines Signal ohne ID, damit wir wissen, wie viele Geräte aktiv sind. Keine Dokumente, keine persönlichen Daten.</string>
 </resources>

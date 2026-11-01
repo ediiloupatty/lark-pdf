@@ -466,4 +466,6 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">नाम बदलें</string>
     <string name="gagal_ganti_nama">इस फ़ाइल का नाम नहीं बदला जा सकता</string>
+    <string name="statistik_anonim">गुमनाम उपयोग गिनती</string>
+    <string name="statistik_anonim_ket">ऐप खुला रहने पर हर मिनट बिना ID वाला एक छोटा संकेत भेजा जाता है, ताकि हम जान सकें कि कितने डिवाइस सक्रिय हैं। कोई दस्तावेज़ या निजी डेटा नहीं।</string>
 </resources>
