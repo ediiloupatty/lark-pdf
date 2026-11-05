@@ -33,3 +33,6 @@ engine/uji-komputer/alat/
 
 # Python
 __pycache__/
+
+# Profil Edge headless untuk review situs
+web/.edge-review*/

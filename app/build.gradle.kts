@@ -20,8 +20,8 @@ android {
         applicationId = "com.larkpdf.app"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
         // Sama dengan ABI Lark Engine. Tanpa ini pustaka androidx membawa lib/x86,
         // sehingga HP x86 bisa memasang app yang mesinnya tak ada.
         ndk {
@@ -48,7 +48,7 @@ android {
             buildConfigField("String", "URL_DETAK", "\"\"")
         }
         release {
-            buildConfigField("String", "URL_DETAK", "\"https://larkon-pdf.ediloupatty.workers.dev/api/detak\"")
+            buildConfigField("String", "URL_DETAK", "\"https://larkpdf.com/api/detak\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
