@@ -454,4 +454,18 @@
     <string name="gagal_ganti_nama">無法重新命名此檔案</string>
     <string name="statistik_anonim">匿名使用統計</string>
     <string name="statistik_anonim_ket">應用程式開啟時，每分鐘傳送一個不含 ID 的小訊號，讓我們知道有多少裝置正在使用。不含文件或個人資料。</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">回報問題</string>
+    <string name="laporan_masalah">問題</string>
+    <string name="laporan_saran">建議</string>
+    <string name="laporan_pesan">你的留言</string>
+    <string name="laporan_email">用於回覆的電子郵件（選填）</string>
+    <string name="laporan_ikut">一併傳送：應用程式版本、手機型號、Android 版本。</string>
+    <string name="kirim">傳送</string>
+    <string name="laporan_terkirim">已傳送，謝謝！</string>
+    <string name="laporan_antre">尚未連線，稍後將自動傳送。</string>
+    <string name="crash_judul">Lark PDF 意外關閉</string>
+    <string name="crash_isi">傳送報告以便我們修正？包含錯誤記錄、應用程式版本和手機型號，絕不包含你的文件。</string>
+    <string name="jangan">不傳送</string>
 </resources>

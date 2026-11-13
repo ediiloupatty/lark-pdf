@@ -482,4 +482,18 @@
     <string name="gagal_ganti_nama">Não é possível renomear este arquivo</string>
     <string name="statistik_anonim">Contagem anônima de uso</string>
     <string name="statistik_anonim_ket">Enquanto o app está aberto, ele envia a cada minuto um pequeno sinal sem ID para sabermos quantos aparelhos estão ativos. Sem documentos nem dados pessoais.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Informar um problema</string>
+    <string name="laporan_masalah">Problema</string>
+    <string name="laporan_saran">Sugestão</string>
+    <string name="laporan_pesan">Sua mensagem</string>
+    <string name="laporan_email">E-mail para resposta (opcional)</string>
+    <string name="laporan_ikut">Também enviado: versão do app, modelo do celular, versão do Android.</string>
+    <string name="kirim">Enviar</string>
+    <string name="laporan_terkirim">Enviado. Obrigado!</string>
+    <string name="laporan_antre">Sem conexão. Será enviado automaticamente depois.</string>
+    <string name="crash_judul">O Lark PDF fechou inesperadamente</string>
+    <string name="crash_isi">Enviar um relatório para que possamos corrigir? Contém o registro do erro, a versão do app e o modelo do celular. Nunca seus documentos.</string>
+    <string name="jangan">Não enviar</string>
 </resources>

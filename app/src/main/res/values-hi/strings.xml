@@ -468,4 +468,18 @@
     <string name="gagal_ganti_nama">इस फ़ाइल का नाम नहीं बदला जा सकता</string>
     <string name="statistik_anonim">गुमनाम उपयोग गिनती</string>
     <string name="statistik_anonim_ket">ऐप खुला रहने पर हर मिनट बिना ID वाला एक छोटा संकेत भेजा जाता है, ताकि हम जान सकें कि कितने डिवाइस सक्रिय हैं। कोई दस्तावेज़ या निजी डेटा नहीं।</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">समस्या की रिपोर्ट करें</string>
+    <string name="laporan_masalah">समस्या</string>
+    <string name="laporan_saran">सुझाव</string>
+    <string name="laporan_pesan">आपका संदेश</string>
+    <string name="laporan_email">जवाब के लिए ईमेल (वैकल्पिक)</string>
+    <string name="laporan_ikut">साथ में भेजा जाता है: ऐप वर्ज़न, फ़ोन मॉडल, Android वर्ज़न।</string>
+    <string name="kirim">भेजें</string>
+    <string name="laporan_terkirim">भेज दिया गया। धन्यवाद!</string>
+    <string name="laporan_antre">कनेक्शन नहीं है। बाद में अपने आप भेजा जाएगा।</string>
+    <string name="crash_judul">Lark PDF अचानक बंद हो गया</string>
+    <string name="crash_isi">इसे ठीक करने के लिए रिपोर्ट भेजें? इसमें गड़बड़ी का लॉग, ऐप वर्ज़न और फ़ोन मॉडल होता है। आपके दस्तावेज़ कभी नहीं।</string>
+    <string name="jangan">न भेजें</string>
 </resources>

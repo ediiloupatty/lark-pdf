@@ -496,4 +496,18 @@
     <string name="gagal_ganti_nama">Nie można zmienić nazwy tego pliku</string>
     <string name="statistik_anonim">Anonimowe liczenie</string>
     <string name="statistik_anonim_ket">Gdy aplikacja jest otwarta, co minutę wysyła mały sygnał bez identyfikatora, abyśmy wiedzieli, ile urządzeń jest aktywnych. Bez dokumentów i danych osobowych.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Zgłoś problem</string>
+    <string name="laporan_masalah">Problem</string>
+    <string name="laporan_saran">Sugestia</string>
+    <string name="laporan_pesan">Twoja wiadomość</string>
+    <string name="laporan_email">E-mail do odpowiedzi (opcjonalnie)</string>
+    <string name="laporan_ikut">Wysyłane też: wersja aplikacji, model telefonu, wersja Androida.</string>
+    <string name="kirim">Wyślij</string>
+    <string name="laporan_terkirim">Wysłano. Dziękujemy!</string>
+    <string name="laporan_antre">Brak połączenia. Zgłoszenie zostanie wysłane automatycznie później.</string>
+    <string name="crash_judul">Lark PDF nieoczekiwanie się zamknął</string>
+    <string name="crash_isi">Wysłać raport, abyśmy mogli to naprawić? Zawiera dziennik błędu, wersję aplikacji i model telefonu. Nigdy Twoich dokumentów.</string>
+    <string name="jangan">Nie wysyłaj</string>
 </resources>

@@ -524,4 +524,18 @@
     <string name="gagal_ganti_nama">تعذّرت إعادة تسمية هذا الملف</string>
     <string name="statistik_anonim">إحصاء استخدام مجهول</string>
     <string name="statistik_anonim_ket">أثناء فتح التطبيق، يرسل إشارة صغيرة بلا معرّف كل دقيقة لنعرف عدد الأجهزة النشطة. لا مستندات ولا بيانات شخصية.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">الإبلاغ عن مشكلة</string>
+    <string name="laporan_masalah">مشكلة</string>
+    <string name="laporan_saran">اقتراح</string>
+    <string name="laporan_pesan">رسالتك</string>
+    <string name="laporan_email">بريد إلكتروني للرد (اختياري)</string>
+    <string name="laporan_ikut">يُرسل أيضًا: إصدار التطبيق وطراز الهاتف وإصدار Android.</string>
+    <string name="kirim">إرسال</string>
+    <string name="laporan_terkirim">تم الإرسال. شكرًا لك!</string>
+    <string name="laporan_antre">لا يوجد اتصال. سيُرسل تلقائيًا لاحقًا.</string>
+    <string name="crash_judul">أُغلق Lark PDF بشكل غير متوقع</string>
+    <string name="crash_isi">هل تريد إرسال تقرير لنتمكن من إصلاح المشكلة؟ يتضمن سجل الخطأ وإصدار التطبيق وطراز الهاتف. لا يتضمن مستنداتك أبدًا.</string>
+    <string name="jangan">عدم الإرسال</string>
 </resources>

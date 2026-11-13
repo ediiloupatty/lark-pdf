@@ -468,4 +468,18 @@
     <string name="gagal_ganti_nama">Bu dosya yeniden adlandırılamıyor</string>
     <string name="statistik_anonim">Anonim kullanım sayımı</string>
     <string name="statistik_anonim_ket">Uygulama açıkken, kaç cihazın etkin olduğunu bilmemiz için dakikada bir kimliksiz küçük bir sinyal gönderir. Belge veya kişisel veri gönderilmez.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Sorun bildir</string>
+    <string name="laporan_masalah">Sorun</string>
+    <string name="laporan_saran">Öneri</string>
+    <string name="laporan_pesan">Mesajınız</string>
+    <string name="laporan_email">Yanıt için e-posta (isteğe bağlı)</string>
+    <string name="laporan_ikut">Ayrıca gönderilir: uygulama sürümü, telefon modeli, Android sürümü.</string>
+    <string name="kirim">Gönder</string>
+    <string name="laporan_terkirim">Gönderildi. Teşekkürler!</string>
+    <string name="laporan_antre">Bağlantı yok. Daha sonra otomatik olarak gönderilecek.</string>
+    <string name="crash_judul">Lark PDF beklenmedik şekilde kapandı</string>
+    <string name="crash_isi">Düzeltebilmemiz için rapor gönderilsin mi? Hata kaydını, uygulama sürümünü ve telefon modelini içerir. Belgeleriniz asla gönderilmez.</string>
+    <string name="jangan">Gönderme</string>
 </resources>

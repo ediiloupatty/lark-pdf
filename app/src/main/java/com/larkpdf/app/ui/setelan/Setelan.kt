@@ -73,7 +73,7 @@ import com.larkpdf.app.ui.tema.Lark
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private enum class Lembar { TEMA, BAHASA, WARNA, DUKUNG }
+private enum class Lembar { TEMA, BAHASA, WARNA, DUKUNG, LAPORAN }
 
 @Composable
 fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
@@ -192,6 +192,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                 BarisNilai(stringResource(R.string.hapus_jejak), { tanyaHapus = true }, warnaJudul = Lark.warna.merah, panah = false)
 
                 LabelBagian(stringResource(R.string.lainnya), Modifier.padding(top = 18.dp))
+                BarisNilai(stringResource(R.string.laporkan_masalah), { lembar = Lembar.LAPORAN })
                 BarisNilai(stringResource(R.string.bantuan), { bukaAman(context, Intent(Intent.ACTION_VIEW, Uri.parse(urlBantuan))) })
                 BarisNilai(stringResource(R.string.tentang), onLisensi, BuildConfig.VERSION_NAME)
             }
@@ -228,6 +229,7 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
             onTutup = { lembar = null },
         )
         Lembar.DUKUNG -> LembarDukung(wadah, onTutup = { lembar = null })
+        Lembar.LAPORAN -> LembarLaporan(wadah.pelapor, onTutup = { lembar = null })
         null -> Unit
     }
 

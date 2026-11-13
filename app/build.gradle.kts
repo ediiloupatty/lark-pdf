@@ -20,8 +20,11 @@ android {
         applicationId = "com.larkpdf.app"
         minSdk = 28
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.0"
+        // Laporkan masalah dan laporan crash (data/Pelapor.kt, web/src/laporan.js). Semua build mengirim:
+        // laporan hanya terkirim saat pengguna menekan Kirim.
+        buildConfigField("String", "URL_LAPORAN", "\"https://larkpdf.com/api/laporan\"")
         // Sama dengan ABI Lark Engine. Tanpa ini pustaka androidx membawa lib/x86,
         // sehingga HP x86 bisa memasang app yang mesinnya tak ada.
         ndk {

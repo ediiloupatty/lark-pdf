@@ -454,4 +454,18 @@
     <string name="gagal_ganti_nama">Không thể đổi tên tệp này</string>
     <string name="statistik_anonim">Đếm ẩn danh</string>
     <string name="statistik_anonim_ket">Khi ứng dụng đang mở, mỗi phút ứng dụng gửi một tín hiệu nhỏ không kèm ID để chúng tôi biết có bao nhiêu thiết bị đang hoạt động. Không gửi tài liệu hay dữ liệu cá nhân.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Báo cáo sự cố</string>
+    <string name="laporan_masalah">Sự cố</string>
+    <string name="laporan_saran">Góp ý</string>
+    <string name="laporan_pesan">Tin nhắn của bạn</string>
+    <string name="laporan_email">Email để phản hồi (không bắt buộc)</string>
+    <string name="laporan_ikut">Gửi kèm: phiên bản ứng dụng, mẫu điện thoại, phiên bản Android.</string>
+    <string name="kirim">Gửi</string>
+    <string name="laporan_terkirim">Đã gửi. Cảm ơn bạn!</string>
+    <string name="laporan_antre">Không có kết nối. Sẽ tự động gửi sau.</string>
+    <string name="crash_judul">Lark PDF đã đóng đột ngột</string>
+    <string name="crash_isi">Gửi báo cáo để chúng tôi khắc phục? Gồm nhật ký lỗi, phiên bản ứng dụng và mẫu điện thoại. Không bao giờ gồm tài liệu của bạn.</string>
+    <string name="jangan">Không gửi</string>
 </resources>

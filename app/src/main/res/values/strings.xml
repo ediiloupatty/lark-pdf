@@ -472,4 +472,18 @@
     <string name="gagal_ganti_nama">This file can’t be renamed</string>
     <string name="statistik_anonim">Anonymous usage count</string>
     <string name="statistik_anonim_ket">While the app is open, it sends a tiny signal with no ID once a minute so we know how many devices are active. No documents or personal data.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Report a problem</string>
+    <string name="laporan_masalah">Problem</string>
+    <string name="laporan_saran">Suggestion</string>
+    <string name="laporan_pesan">Your message</string>
+    <string name="laporan_email">Email for a reply (optional)</string>
+    <string name="laporan_ikut">Also sent: app version, phone model, Android version.</string>
+    <string name="kirim">Send</string>
+    <string name="laporan_terkirim">Sent. Thank you!</string>
+    <string name="laporan_antre">No connection. It will be sent automatically later.</string>
+    <string name="crash_judul">Lark PDF closed unexpectedly</string>
+    <string name="crash_isi">Send a report so we can fix it? It contains the error log, app version, and phone model. Never your documents.</string>
+    <string name="jangan">Don’t send</string>
 </resources>

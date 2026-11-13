@@ -17,6 +17,7 @@ keystore.properties
 # Node / Cloudflare
 node_modules/
 .wrangler/
+.dev.vars
 
 # Windows
 Thumbs.db

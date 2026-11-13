@@ -454,4 +454,18 @@
     <string name="gagal_ganti_nama">このファイルの名前は変更できません</string>
     <string name="statistik_anonim">匿名の利用カウント</string>
     <string name="statistik_anonim_ket">アプリを開いている間、1分ごとにIDを含まない小さな信号を送り、使用中の端末数を把握します。文書や個人データは送信しません。</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">問題を報告</string>
+    <string name="laporan_masalah">問題</string>
+    <string name="laporan_saran">提案</string>
+    <string name="laporan_pesan">メッセージ</string>
+    <string name="laporan_email">返信用メールアドレス（任意）</string>
+    <string name="laporan_ikut">あわせて送信：アプリのバージョン、機種、Androidのバージョン。</string>
+    <string name="kirim">送信</string>
+    <string name="laporan_terkirim">送信しました。ありがとうございます！</string>
+    <string name="laporan_antre">接続されていません。後で自動的に送信されます。</string>
+    <string name="crash_judul">Lark PDFが予期せず終了しました</string>
+    <string name="crash_isi">修正のためにレポートを送信しますか？エラーログ、アプリのバージョン、機種が含まれます。ドキュメントは含まれません。</string>
+    <string name="jangan">送信しない</string>
 </resources>

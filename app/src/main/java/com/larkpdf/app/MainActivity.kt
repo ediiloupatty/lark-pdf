@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.larkpdf.app.data.Bahasa
 import com.larkpdf.app.data.ModulTerjemah
+import com.larkpdf.app.ui.setelan.DialogCrash
 import com.larkpdf.app.data.Tema
 import com.larkpdf.app.ui.AplikasiLark
 import com.larkpdf.app.ui.pembaca.PintasanPembaca
@@ -63,6 +64,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) terima(intent)
         // Hitungan perangkat aktif anonim: hanya selagi app terlihat di layar.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { wadah.detak.jalankan() } }
+        // Crash sejak dibuka terakhir ditawarkan untuk dikirim; laporan yang tertunda luring dikirim.
+        lifecycleScope.launch { wadah.pelapor.mulai() }
         setContent {
             val tema by wadah.setelan.tema.collectAsState(Tema.GELAP)
             val gelap = when (tema) {
@@ -81,6 +84,7 @@ class MainActivity : ComponentActivity() {
             }
             LarkTema(gelap) {
                 AplikasiLark(wadah, masuk)
+                DialogCrash(wadah.pelapor)
             }
         }
     }

@@ -454,4 +454,18 @@
     <string name="gagal_ganti_nama">Berkas ini tak bisa diganti namanya</string>
     <string name="statistik_anonim">Hitungan anonim</string>
     <string name="statistik_anonim_ket">Selagi app terbuka, tiap menit app mengirim sinyal kecil tanpa ID supaya kami tahu berapa perangkat aktif. Tanpa dokumen atau data pribadi.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Laporkan masalah</string>
+    <string name="laporan_masalah">Masalah</string>
+    <string name="laporan_saran">Saran</string>
+    <string name="laporan_pesan">Tulis pesan</string>
+    <string name="laporan_email">Email untuk balasan (opsional)</string>
+    <string name="laporan_ikut">Ikut terkirim: versi app, model HP, versi Android.</string>
+    <string name="kirim">Kirim</string>
+    <string name="laporan_terkirim">Terkirim. Terima kasih!</string>
+    <string name="laporan_antre">Belum tersambung. Laporan dikirim otomatis nanti.</string>
+    <string name="crash_judul">Lark PDF tertutup tiba-tiba</string>
+    <string name="crash_isi">Kirim laporan agar bisa diperbaiki? Isinya catatan galat, versi app, dan model HP. Tanpa isi dokumen.</string>
+    <string name="jangan">Jangan kirim</string>
 </resources>

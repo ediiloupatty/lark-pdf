@@ -12,6 +12,8 @@ import android.os.Process
 import com.larkpdf.app.data.Bahasa
 import com.larkpdf.app.data.Brankas
 import com.larkpdf.app.data.Detak
+import com.larkpdf.app.data.PencatatCrash
+import com.larkpdf.app.data.Pelapor
 import com.larkpdf.app.data.DokLuar
 import com.larkpdf.app.data.Donasi
 import com.larkpdf.app.data.IndeksTeks
@@ -74,6 +76,9 @@ class Wadah(private val app: Context) {
     val penerima = Penerima(app)
     val pengunduh = Pengunduh(app)
     val detak = Detak(setelan)
+
+    /** Laporkan masalah dan tawaran kirim crash. Laporan hanya terkirim bila pengguna menekan Kirim. */
+    val pelapor by lazy { Pelapor(app) }
 
     /** Terjemahan & pengenal bahasa: pustakanya baru dimuat saat pertama dipakai. */
     val penerjemah by lazy { Penerjemah(app) }
@@ -231,6 +236,7 @@ class LarkApp : Application() {
     override fun onCreate() {
         super.onCreate()
         if (Process.isIsolated()) return
+        PencatatCrash.pasang(this)
         Bahasa.pindahkanKeSistem(this)
         // 13+: konfigurasi app memuat bahasa app; 9–12: yang dikabarkan onConfigurationChanged = bahasa sistem.
         bahasaTerakhir = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) resources.configuration.locales else Resources.getSystem().configuration.locales
