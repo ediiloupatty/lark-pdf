@@ -9,6 +9,13 @@
   "name": "larkon-pdf",
   "main": "src/worker.js",
   "compatibility_date": "2026-10-09",
+  // Domain utama larkpdf.com (zona Cloudflare akun cochaulan, terdaftar di Rumahweb).
+  // www dialihkan ke apex lewat Redirect Rule di dasbor (aset dilayani tanpa Worker).
+  // workers.dev tetap hidup untuk build app lama yang masih memanggil alamat itu.
+  "routes": [
+    { "pattern": "larkpdf.com", "custom_domain": true },
+    { "pattern": "www.larkpdf.com", "custom_domain": true }
+  ],
   "workers_dev": true,
   "preview_urls": false,
   "assets": {

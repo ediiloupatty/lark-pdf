@@ -1,5 +1,7 @@
-# Aset situs yang diambil dari app: huruf Plus Jakarta Sans (subset Latin, WOFF)
-# beserta lisensinya, dan screenshot layar app (WebP 480 px).
+# Aset situs yang diambil dari app: screenshot layar app (WebP 480 px).
+# Huruf situs = huruf keluarga Lark (Plus Jakarta Sans variabel + JetBrains Mono, OFL),
+# disalin apa adanya dari situs Lark Audio (D:/lark/audio/site/public/fonts) ke
+# public/fonts/ beserta lisensinya; huruf() lama (WOFF dari TTF app) tidak dipakai lagi.
 #
 #   py -I web\src\siapkan_aset.py
 #
@@ -46,17 +48,18 @@ def huruf():
 def layar():
     folder = PUBLIC / "img/layar"
     folder.mkdir(parents=True, exist_ok=True)
+    # Dua ukuran per layar: 480 px (nama.webp) dan 960 px (nama-2x.webp) untuk srcset.
     for lama in folder.glob("*.webp"):
-        if lama.stem not in LAYAR:
+        if lama.stem.removesuffix("-2x") not in LAYAR:
             lama.unlink()
     for nama in LAYAR:
         gambar = Image.open(REPO / f"branding/play-screenshots/mentah/{nama}.png").convert("RGB")
-        tinggi = round(gambar.height * LEBAR_LAYAR / gambar.width)
-        tujuan = folder / f"{nama}.webp"
-        gambar.resize((LEBAR_LAYAR, tinggi), Image.LANCZOS).save(tujuan, "WEBP", quality=82, method=6)
-        print(f"{tujuan.name}: {LEBAR_LAYAR}x{tinggi}, {tujuan.stat().st_size // 1024} KB")
+        for lebar, akhiran, mutu in ((LEBAR_LAYAR, "", 82), (LEBAR_LAYAR * 2, "-2x", 76)):
+            tinggi = round(gambar.height * lebar / gambar.width)
+            tujuan = folder / f"{nama}{akhiran}.webp"
+            gambar.resize((lebar, tinggi), Image.LANCZOS).save(tujuan, "WEBP", quality=mutu, method=6)
+            print(f"{tujuan.name}: {lebar}x{tinggi}, {tujuan.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
-    huruf()
     layar()

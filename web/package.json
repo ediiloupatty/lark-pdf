@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "preview": "node build.mjs && node preview.mjs",
     "deploy": "node build.mjs && wrangler deploy",
     "test": "node --test \"test/*.test.mjs\""
   },

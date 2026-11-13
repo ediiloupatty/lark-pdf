@@ -4,12 +4,14 @@
 //
 // Membaca i18n/strings.json + src/site.css, lalu menulis public/ untuk tiap bahasa:
 // beranda, fitur, bantuan, tentang, privasi, ketentuan; plus 404, sitemap.xml,
-// robots.txt, _headers. Tanpa dependensi, hanya modul bawaan Node; keluaran ikut
+// robots.txt, _headers, _redirects; keluaran ikut
 // di-commit. Huruf dan screenshot di public/ dibuat src/siapkan_aset.py.
 //
-// Tata letak situs web biasa (kepala + navigasi di atas, kisi kartu, kaki berkolom);
-// unsur UI-nya dari app: ikon = jalur ui/tema/Ikon.kt, baris ikon, label bagian,
-// pil, navigasi kapsul. Situs tanpa JavaScript.
+// Tata letak mengikuti contoh dari user (Nov 2026): pil navigasi mengambang, hero
+// kerumunan doodle + kartu putih, kartu pastel, kaki gelap. Warna dari ikon app (kertas
+// putih kebiruan, biru Lark, merah ikon, amber petir), huruf keluarga Lark: Plus
+// Jakarta Sans (+ JetBrains Mono untuk nomor), sama dengan Lark Audio dan LarkLaundry. Doodle digambar sendiri di src/gambar.mjs; ikon
+// garis = jalur ui/tema/Ikon.kt. Skrip kecil hanya menangani nav yang menyusut saat digulir.
 //
 // Semua tautan antarhalaman RELATIF (../privasi/), jadi situs yang sama bisa
 // dibuka dari Worker, pratinjau lokal, atau berkas langsung. Hanya 404.html yang
@@ -19,11 +21,44 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buatGambar, kerumunanSisip, GERAK } from "./src/gambar.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(ROOT, "public");
 const data = JSON.parse(readFileSync(join(ROOT, "i18n", "strings.json"), "utf8"));
-const { origin, playUrl, saweriaUrl, email, appName, shortName, packageId, company, defaultLocale, locales } = data;
+const { origin, playUrl, saweriaUrl, email, appName, shortName, packageId, company, defaultLocale } = data;
+
+// --- 18 bahasa, sama dengan app. Inggris = bawaan di akar (/), Indonesia di /id/,
+// lainnya di /<kode>/ (pola larkaudio.net). en dan id lengkap di strings.json; 16
+// bahasa lain di i18n/locales/<kode>.json hanya berisi teks: struktur (ikon, gambar,
+// jam contoh) dan teks yang belum diterjemahkan diambil dari Inggris.
+const URUTAN = ["en", "id", "ja", "ko", "zh-Hans", "zh-Hant", "de", "fr", "es", "pt-BR", "ru", "it", "pl", "tr", "vi", "th", "hi", "ar"];
+const gabung = (dasar, timpa) => {
+    if (timpa === undefined) return dasar;
+    if (Array.isArray(dasar) && Array.isArray(timpa)) {
+        // Daftar objek digabung per indeks; daftar teks/token diganti utuh.
+        if (dasar.length && dasar.every((x) => x && typeof x === "object" && !Array.isArray(x)))
+            return dasar.map((x, i) => gabung(x, timpa[i]));
+        return timpa;
+    }
+    if (dasar && typeof dasar === "object" && timpa && typeof timpa === "object" && !Array.isArray(dasar)) {
+        const hasil = { ...dasar };
+        for (const k of Object.keys(timpa)) hasil[k] = gabung(dasar[k], timpa[k]);
+        return hasil;
+    }
+    return timpa;
+};
+const locales = {};
+for (const code of URUTAN) {
+    if (data.locales[code]) {
+        locales[code] = data.locales[code];
+        continue;
+    }
+    const berkas = join(ROOT, "i18n", "locales", `${code}.json`);
+    if (!existsSync(berkas)) throw new Error(`terjemahan belum ada: i18n/locales/${code}.json`);
+    const l = JSON.parse(readFileSync(berkas, "utf8"));
+    locales[code] = { ...l, path: code.toLowerCase(), htmlLang: code, slugs: data.locales.en.slugs, t: gabung(data.locales.en.t, l.t) };
+}
 const YEAR = data.updated.slice(0, 4);
 const RILIS = Boolean(playUrl);
 
@@ -38,6 +73,32 @@ for (const f of readdirSync(join(PUBLIC, "assets"))) {
     if (/^site\.[0-9a-f]{8}\.css$/.test(f) && f !== cssName) rmSync(join(PUBLIC, "assets", f));
 }
 writeFileSync(join(PUBLIC, "assets", cssName), css);
+
+// Skrip nav ikut bersidik jari agar pembaruan langsung memakai perilaku terbaru.
+const navScript = readFileSync(join(ROOT, "src", "navigasi.js"));
+const navName = `navigasi.${createHash("sha256").update(navScript).digest("hex").slice(0, 8)}.js`;
+for (const f of readdirSync(join(PUBLIC, "assets"))) {
+    if (/^navigasi\.[0-9a-f]{8}\.js$/.test(f) && f !== navName) rmSync(join(PUBLIC, "assets", f));
+}
+writeFileSync(join(PUBLIC, "assets", navName), navScript);
+
+// --- Doodle SVG (public/img/doodle/), dibuat ulang tiap build dengan benih tetap.
+// URL memakai ?v=<sidik isi> karena /img/* di-cache browser sehari: gambar yang
+// berubah langsung terlihat tanpa menunggu cache lama habis.
+const VERSI = {};
+for (const nama of buatGambar(PUBLIC)) {
+    VERSI[nama] = createHash("sha256").update(readFileSync(join(PUBLIC, "img", "doodle", `${nama}.svg`))).digest("hex").slice(0, 8);
+}
+const srcDoodle = (rel, nama) => `${rel}img/doodle/${nama}.svg?v=${VERSI[nama]}`;
+
+// Ikon merek di pil navigasi disisipkan langsung (bukan <img>): ikut tergambar bersama
+// teks pada lukisan pertama, jadi saat halaman dimuat ulang tak ada ikon yang menyusul
+// muncul. id diberi awalan agar tak bentrok dengan SVG sisip lain di halaman.
+const MEREK = readFileSync(join(PUBLIC, "img", "doodle", "merek.svg"), "utf8")
+    .trim()
+    .replace(' xmlns="http://www.w3.org/2000/svg"', ' width="30" height="30" aria-hidden="true" focusable="false"')
+    .replace(/id="([^"]+)"/g, 'id="mk-$1"')
+    .replace(/url\(#([^)]+)\)/g, "url(#mk-$1)");
 
 // --- Halaman: kunci -> slug per bahasa ("" = beranda). NAV = isi navigasi
 // [halaman, ikon]; halaman tanpa tempat di NAV menyorot INDUK-nya.
@@ -128,6 +189,12 @@ const IKON = {
     papanKetik: garis(kotak(2.5, 6, 19, 12, 2), "M6.5 10h.1M10 10h.1M13.5 10h.1M17 10h.1M7.5 14h9"),
     surat: garis(kotak(3, 5.5, 18, 13, 2), "M3.5 7.5l8.5 6 8.5-6"),
     formulir: garis(kotak(4, 4, 16, 16, 3), "M8 12.5l3 3 5-6"),
+    bagikan: garis(bulat(18, 5.5, 2.5), bulat(6, 12, 2.5), bulat(18, 18.5, 2.5), "M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"),
+    simpan: garis(kotak(4, 4, 16, 16, 2), "M8 4v5h8V4", "M8 20v-6h8v6"),
+    mata: garis("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z", bulat(12, 12, 3)),
+    peringatan: garis("M12 4l9 15.5H3z", "M12 10v4.5", "M12 17v.1"),
+    bawah: garisTebal(2, "M6 9l6 6 6-6"),
+    unduh: garis("M12 3v12M7 10l5 5 5-5", "M4 16v4h16v-4"),
 };
 
 function ikon(nama, kelas = "") {
@@ -138,14 +205,31 @@ function ikon(nama, kelas = "") {
     return `<svg class="${cls}" viewBox="0 0 24 24"${tebal} aria-hidden="true" focusable="false">${i.d.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
 }
 
-const LOGO_PLAY = `<svg class="logo-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M3.61 1.81L13.79 12 3.61 22.19c-.36-.33-.61-.83-.61-1.39V3.2c0-.56.25-1.06.61-1.39z"/><path fill="#34A853" d="M17.22 8.58L13.79 12l3.43 3.42 3.86-2.23c.8-.46.8-1.92 0-2.38l-3.86-2.23z"/><path fill="#EA4335" d="M3.61 1.81l10.18 10.19 3.43-3.42L5.8.44C4.78-.15 3.99.37 3.61 1.81z"/><path fill="#FBBC05" d="M13.79 12L3.61 22.19c.38 1.44 1.17 1.96 2.19 1.37l11.42-6.61L13.79 12z"/></svg>`;
-
 // --- Potongan tampilan.
 
-// Baris ikon app: k = judul, v = keterangan di bawahnya, nilai = teks di kanan.
+const br = (baris) => baris.map(esc).join("<br>");
+// Doodle bergerak (GERAK): varian -gerak.svg hanya bila pengguna tak minta gerak dikurangi.
+const bisaGerak = (rel, nama, img) =>
+    GERAK.includes(nama)
+        ? `<picture><source media="(prefers-reduced-motion: no-preference)" srcset="${srcDoodle(rel, `${nama}-gerak`)}" type="image/svg+xml">${img}</picture>`
+        : img;
+const doodle = (rel, nama, kelas, l, t, alt = "") =>
+    bisaGerak(rel, nama, `<img class="${kelas}" src="${srcDoodle(rel, nama)}" width="${l}" height="${t}" alt="${esc(alt)}" loading="lazy" decoding="async">`);
+// Ukuran asli tiap doodle (viewBox di src/gambar.mjs), untuk width/height tanpa geser tata letak.
+const UKURAN = {
+    maskot: [124, 150], stabilo: [196, 146], pegangPdf: [132, 160], bacaTablet: [160, 150], skate: [170, 186],
+    gratis: [120, 182], diHp: [132, 156], tanpaIklan: [132, 156], tumpuk: [124, 296], pindai: [190, 180],
+    pensil: [130, 220], gembok: [160, 196], word: [150, 164], kompres: [148, 152], bacaKeras: [150, 170], santai: [184, 170],
+};
+const gambar = (rel, nama, kelas, alt = "") => {
+    const [l, t] = UKURAN[nama] ?? [100, 100];
+    return doodle(rel, nama, kelas, l, t, alt);
+};
+
+// Baris ikon: k = judul, v = keterangan di bawahnya, nilai = teks di kanan.
 function baris({ icon, aksen, k, v, nilai, href, lang, saatIni }) {
-    const isiBaris = `${ikon(icon, aksen ? "aksen" : "")}<span class="isi"><span class="judul">${esc(k)}</span>${v ? `<span class="ket">${esc(v)}</span>` : ""}</span>${nilai ? `<span class="nilai">${esc(nilai)}</span>` : ""}`;
-    if (saatIni) return `<li><div class="baris" aria-current="true">${isiBaris}${ikon("centang", "panah aksen")}</div></li>`;
+    const isiBaris = `<span class="ik-bulat">${ikon(icon, aksen ? "aksen" : "")}</span><span class="isi"><span class="judul">${esc(k)}</span>${v ? `<span class="ket">${esc(v)}</span>` : ""}</span>${nilai ? `<span class="nilai">${esc(nilai)}</span>` : ""}`;
+    if (saatIni) return `<li><div class="baris" aria-current="true">${isiBaris}${ikon("centang", "panah")}</div></li>`;
     if (!href) return `<li><div class="baris">${isiBaris}</div></li>`;
     const atribut = lang ? ` hreflang="${lang}" lang="${lang}"` : /^(https?|mailto):/.test(href) ? ' rel="noopener external"' : "";
     return `<li><a class="baris" href="${esc(href)}"${atribut}>${isiBaris}${ikon("lanjut", "panah")}</a></li>`;
@@ -153,52 +237,76 @@ function baris({ icon, aksen, k, v, nilai, href, lang, saatIni }) {
 
 const daftar = (items, bergaris = false) => `<ul class="daftar${bergaris ? " bergaris" : ""}">${items.map(baris).join("")}</ul>`;
 
-// Kartu berisi label bagian + baris ikon, seperti layar Alat dan Setelan.
 const kartuDaftar = (label, isiKartu, tag = "section") => `<${tag} class="kartu kartu-daftar">
 <h2 class="label">${esc(label)}</h2>
 ${isiKartu}
 </${tag}>`;
 
-const kepalaBagian = (label, judul) => `<div class="kepala-bagian">
-<p class="label aksen">${esc(label)}</p>
-<h2>${esc(judul)}</h2>
-</div>`;
-
-const judulHalaman = (label, judul, pengantar) => `<section class="judul-hal wadah">
-<p class="label aksen">${esc(label)}</p>
+const judulHalaman = (rel, label, judul, pengantar, ilustrasi) => `<section class="judul-hal wadah">
+<div>
+<p class="label">${esc(label)}</p>
 <h1>${esc(judul)}</h1>
 <p class="pengantar">${esc(pengantar)}</p>
+</div>
+${ilustrasi ? gambar(rel, ilustrasi, "judul-gambar") : ""}
 </section>`;
 
-const kartuFitur = (f, tingkat = "h3") =>
-    `<li class="kartu kartu-fitur"><span class="ubin">${ikon(f.icon)}</span><${tingkat}>${esc(f.k)}</${tingkat}><p>${esc(f.v)}</p></li>`;
-
-// Pil bahasa lain untuk halaman yang sama.
-const pilBahasa = (code, page) =>
-    Object.keys(locales)
-        .filter((c) => c !== code)
-        .map((c) => `<a class="pil" href="${hrefTo(code, page, c, page)}" hreflang="${locales[c].htmlLang}" lang="${locales[c].htmlLang}" aria-label="${esc(locales[c].label)}">${ikon("bahasa")}${locales[c].short}</a>`)
-        .join("");
-
-// Tombol unduh bila app sudah di Play; sebelum itu ajakan ke Fitur + keterangan "segera".
-function ajakan(code, page) {
+// Lencana resmi Google Play (public/img/play-badge-*.png). Sebelum playUrl terisi,
+// lencana tampil tanpa tautan, dengan keterangan "Segera tersedia".
+function lencana(code, rel) {
     const h = locales[code].t.home;
-    if (RILIS) return `<a class="tombol" href="${esc(playUrl)}" rel="noopener external">${LOGO_PLAY}<span>${esc(h.playBtn)}</span></a>`;
-    const keFitur = page === "features" ? "" : `<a class="tombol" href="${hrefTo(code, page, code, "features")}">${ikon("alat")}<span>${esc(h.seeFeatures)}</span></a>`;
-    return `${keFitur}<span class="segera">${LOGO_PLAY}${esc(h.soon)}</span>`;
+    const gambarLencana = (alt) => `<img src="${rel}img/play-badge-${code.toLowerCase()}.png" width="404" height="120" alt="${esc(alt)}" decoding="sync">`;
+    if (RILIS) return `<a class="lencana-play" href="${esc(playUrl)}" rel="noopener external">${gambarLencana(h.playBtn)}</a>`;
+    return `<span class="lencana-segera">${gambarLencana(h.soonAlt)}<small>${esc(h.soon)}</small></span>`;
 }
 
-// Kartu ajakan di ujung halaman.
+// Arus dokumen di kartu ajakan (acuan: penutup larkaudio.net, sinyal digital yang
+// mengalir lalu berubah wujud di satu titik). Di sini teks lepas mengalir dari kiri,
+// masuk ke petir mesin Lark, lalu keluar ke kanan sebagai halaman PDF rapi yang
+// barisnya tepat di ketinggian baris teks tadi, jadi terbaca sebagai satu arus.
+// Gerak = CSS translateX berulang tanpa sambungan (pola berperiode 240 satuan),
+// tanpa skrip animasi; gerak dikurangi = gambar diam.
+const ARUS = (() => {
+    let benih = 11;
+    const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
+    const BARIS = [55, 75, 95];
+    const PERIODE = 240;
+    const n = (v) => Number(v.toFixed(1));
+    let kata = "";
+    for (const y of BARIS) {
+        let x = acak() * 18;
+        for (;;) {
+            const l = 12 + acak() * 42;
+            if (x + l > PERIODE - 8) break;
+            kata += `<rect x="${n(x)}" y="${n(y - 3 + (acak() - 0.5) * 7)}" width="${n(l)}" height="6" rx="3" fill-opacity="${(0.38 + acak() * 0.34).toFixed(2)}"/>`;
+            x += l + 7 + acak() * 12;
+        }
+    }
+    const halaman = (dx, lebar) =>
+        `<g transform="translate(${dx} 0)"><rect y="31" width="66" height="88" rx="7" fill="#fff"/><path d="M52 31h7a7 7 0 0 1 7 7v7z" fill="#fcd6d8"/><rect x="9" y="39" width="17" height="7" rx="2" fill="#ef3445"/>${BARIS.map((y, i) => `<rect x="9" y="${y - 2.5}" width="${lebar[i]}" height="5" rx="2.5" fill="${i === 0 ? "#0f1d36" : "#c3cedd"}"/>`).join("")}</g>`;
+    const pola = halaman(0, [44, 34, 40]) + halaman(120, [38, 46, 28]);
+    const salin = (isi, offset) => offset.map((o) => `<g transform="translate(${o} 0)">${isi}</g>`).join("");
+    const tepi = (id, stop) =>
+        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0">${stop.map(([o, a]) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`).join("")}</linearGradient>`;
+    return `<svg class="ajak-arus" viewBox="0 0 1000 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<defs>${tepi("arus-kiri-g", [[0, 1], [0.4, 1], [0.48, 0]])}${tepi("arus-kanan-g", [[0.52, 0], [0.58, 1], [1, 1]])}<mask id="arus-kiri-m" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="150"><rect width="1000" height="150" fill="url(#arus-kiri-g)"/></mask><mask id="arus-kanan-m" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="150"><rect width="1000" height="150" fill="url(#arus-kanan-g)"/></mask><radialGradient id="arus-pendar"><stop offset="0" stop-color="#ffe7ad" stop-opacity=".75"/><stop offset=".45" stop-color="#ffc44d" stop-opacity=".25"/><stop offset="1" stop-color="#ffc44d" stop-opacity="0"/></radialGradient></defs>
+<g mask="url(#arus-kiri-m)" fill="#fff"><g class="arus-gerak">${salin(kata, [-240, 0, 240, 480])}</g></g>
+<g mask="url(#arus-kanan-m)"><g class="arus-gerak">${salin(pola, [140, 380, 620, 860])}</g></g>
+<circle class="arus-pendar" cx="500" cy="75" r="70" fill="url(#arus-pendar)"/>
+<path class="arus-petir" d="M3 -16L-9 2H0L-3 16L9 -2H0Z" transform="translate(500 75) scale(2.9)" fill="#ffc44d" stroke="#0f1d36" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+</svg>`;
+})();
+
+// Kartu ajakan di ujung halaman selain beranda.
 const penutup = (code, page, rel) => {
     const h = locales[code].t.home;
+    const keFitur = page === "features" ? "" : `<a class="tombol-garis" href="${hrefTo(code, page, code, "features")}">${esc(h.allFeatures)}</a>`;
     return `<section class="wadah">
-<div class="kartu penutup">
-<img src="${rel}img/logo.svg" width="88" height="88" alt="">
-<div class="penutup-teks">
+<div class="ajak">
+${ARUS}
 <h2>${esc(h.ctaTitle)}</h2>
 <p>${esc(h.ctaText)}</p>
-</div>
-<div class="aksi">${ajakan(code, page)}</div>
+<div class="aksi">${lencana(code, rel)}${keFitur}</div>
 </div>
 </section>`;
 };
@@ -223,7 +331,7 @@ function head({ code, page, title, desc, rel, abs }) {
               }).replace(/</g, "\\u003c")}</script>`
             : "";
     return `<!doctype html>
-<html lang="${L.htmlLang}">
+<html lang="${L.htmlLang}"${L.dir ? ` dir="${L.dir}"` : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -232,19 +340,24 @@ function head({ code, page, title, desc, rel, abs }) {
 <link rel="canonical" href="${abs}">
 ${alternates}
 <link rel="alternate" hreflang="x-default" href="${urlOf(defaultLocale, page)}">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0f0e11">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4f7fb">
 <link rel="icon" href="${rel}favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${rel}favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="${rel}apple-touch-icon.png">
-<link rel="preload" href="${rel}fonts/PlusJakartaSans-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="${rel}fonts/PlusJakartaSans-variable-latin.woff2" as="font" type="font/woff2" crossorigin>${page === "home" ? `
+<link rel="expect" href="#kenalan" blocking="render">
+<link rel="preload" href="${srcDoodle(rel, "maskot-gerak")}" as="image" media="(prefers-reduced-motion: no-preference)" fetchpriority="high">
+<link rel="preload" href="${srcDoodle(rel, "maskot")}" as="image" media="(prefers-reduced-motion: reduce)" fetchpriority="high">
+<link rel="preload" href="${rel}img/play-badge-${code.toLowerCase()}.png" as="image" fetchpriority="high">` : ""}
 <link rel="stylesheet" href="${rel}assets/${cssName}">
+<script src="${rel}assets/${navName}" defer></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(appName)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${abs}">
-<meta property="og:image" content="${origin}/img/${code === defaultLocale ? "og" : `og-${code}`}.jpg">
+<meta property="og:image" content="${origin}/img/${code === "id" ? "og" : "og-en"}.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="${L.og}">
@@ -253,124 +366,305 @@ ${jsonLd}
 </head>`;
 }
 
+// Tujuan tombol Unduh: Google Play bila sudah rilis, selain itu blok ajakan di beranda.
+const keUnduh = (code, page) => (RILIS ? playUrl : `${hrefTo(code, page, code, "home")}#unduh`);
+
+// Kepala = pil mengambang di tengah atas: merek, tautan, bahasa, tombol hitam.
 function kepala(code, page, rel) {
     const t = locales[code].t;
     const aktif = INDUK[page] ?? page;
-    const nav = NAV.map(([p, ik]) => `<a href="${hrefTo(code, page, code, p)}"${p === aktif ? ' aria-current="page"' : ""}>${ikon(ik)}<span>${esc(t.tabs[p])}</span></a>`).join("");
-    const unduh = RILIS ? `<a class="tombol tombol-kecil" href="${esc(playUrl)}" rel="noopener external">${LOGO_PLAY}<span>${esc(t.download)}</span></a>` : "";
+    const nav = NAV.filter(([p]) => p !== "home")
+        .map(([p, icon]) => `<a class="nav-${p}" href="${hrefTo(code, page, code, p)}" aria-label="${esc(t.tabs[p])}" title="${esc(t.tabs[p])}"${p === aktif ? ' aria-current="page"' : ""}>${ikon(icon, "nav-ikon")}<span class="nav-label"><span>${esc(t.tabs[p])}</span></span></a>`)
+        .join("");
+    // Pemilih bahasa tanpa JavaScript: <details> dengan daftar 18 bahasa.
+    const pilihan = Object.keys(locales)
+        .map((c) =>
+            c === code
+                ? `<li><a aria-current="true" lang="${locales[c].htmlLang}">${esc(locales[c].label)}</a></li>`
+                : `<li><a href="${hrefTo(code, page, c, page)}" hreflang="${locales[c].htmlLang}" lang="${locales[c].htmlLang}">${esc(locales[c].label)}</a></li>`,
+        )
+        .join("");
+    const lain = `<details class="pilih-bahasa"><summary aria-label="${esc(t.footerLang)}: ${esc(locales[code].label)}" title="${esc(t.footerLang)}">${ikon("bahasa")}<span class="nav-label"><span>${esc(locales[code].short)}</span></span></summary><ul>${pilihan}</ul></details>`;
+    const luar = RILIS ? ' rel="noopener external"' : "";
     return `<header class="kepala">
-<div class="kepala-dalam wadah">
-<a class="merek" href="${hrefTo(code, page, code, "home")}"><img src="${rel}img/logo.svg" width="32" height="32" alt=""><span>${esc(shortName)}</span></a>
-<nav class="nav" aria-label="${esc(t.menu)}">${nav}</nav>
-<div class="kepala-kanan">${pilBahasa(code, page)}${unduh}</div>
-</div>
+<nav class="pil-nav" aria-label="${esc(t.menu)}">
+<a class="merek" href="${hrefTo(code, page, code, "home")}" aria-label="${esc(shortName)}" title="${esc(shortName)}">${MEREK}<span class="nav-label"><span>${esc(shortName)}</span></span></a>
+${nav}${lain}
+<a class="tombol-hitam" href="${esc(keUnduh(code, page))}" aria-label="${esc(t.download)}" title="${esc(t.download)}"${luar}>${ikon("unduh", "nav-ikon")}<span class="nav-label"><span>${esc(t.download)}</span></span></a>
+</nav>
 </header>`;
 }
 
-function kaki(code, page, rel) {
+function kaki(code, page) {
     const t = locales[code].t;
+    const h = t.home;
     const ke = (p, label) => `<a href="${hrefTo(code, page, code, p)}">${esc(label)}</a>`;
     const bahasa = Object.keys(locales)
         .map((c) => (c === code
             ? `<span aria-current="true">${esc(locales[c].label)}</span>`
             : `<a href="${hrefTo(code, page, c, page)}" hreflang="${locales[c].htmlLang}" lang="${locales[c].htmlLang}">${esc(locales[c].label)}</a>`))
-        .join("\n");
+        .join("");
+    const unduh = RILIS
+        ? `<a class="tombol-putih" href="${esc(playUrl)}" rel="noopener external">${esc(h.playBtn)}</a>`
+        : `<span class="tombol-putih redup">${esc(h.soon)}</span>`;
     return `<footer class="kaki">
 <div class="kaki-dalam wadah">
-<div class="kaki-merek">
-<a class="merek" href="${hrefTo(code, page, code, "home")}"><img src="${rel}img/logo.svg" width="32" height="32" alt=""><span>${esc(shortName)}</span></a>
-<p>${esc(t.footerDesc)}</p>
-</div>
+<p class="kaki-slogan">${br(h.footerTagline)}</p>
 <nav class="kaki-kolom" aria-label="${esc(t.footerSite)}">
-<p class="label">${esc(t.footerSite)}</p>
+<p class="kaki-label">${esc(t.footerSite)}</p>
 ${NAV.map(([p]) => ke(p, t.tabs[p])).join("\n")}
 </nav>
 <nav class="kaki-kolom" aria-label="${esc(t.about.legalLabel)}">
-<p class="label">${esc(t.about.legalLabel)}</p>
+<p class="kaki-label">${esc(t.about.legalLabel)}</p>
 ${ke("privacy", t.privacy.title)}
 ${ke("terms", t.terms.title)}
-<a href="mailto:${esc(email)}">${esc(email)}</a>
 </nav>
 <div class="kaki-kolom">
-<p class="label">${esc(t.footerLang)}</p>
-${bahasa}
+<p class="kaki-label">${esc(t.download)}</p>
+${unduh}
+<a href="mailto:${esc(email)}">${esc(email)}</a>
 </div>
 </div>
-<div class="wadah"><div class="kaki-bawah">© ${YEAR} ${esc(company)}</div></div>
+<div class="kaki-bawah wadah">
+<span>© ${YEAR} ${esc(company)}</span>
+<span class="kaki-bahasa">${bahasa}</span>
+</div>
 </footer>`;
 }
 
 const body = ({ code, page, rel, main }) => `
-<body>
+<body class="hal-${page}">
 <a class="lewati" href="#isi">${esc(locales[code].t.skip)}</a>
 ${kepala(code, page, rel)}
 <main id="isi">
 ${main}
 </main>
-${kaki(code, page, rel)}
+${kaki(code, page)}
 </body>
 </html>
 `;
 
+// Layar app: screenshot polos.
+function layarApp(rel, nama, alt, sizes = "(max-width: 699px) 40vw, 180px") {
+    const src = `${rel}img/layar/${nama}`;
+    return `<img src="${src}.webp" srcset="${src}.webp 480w, ${src}-2x.webp 960w" sizes="${sizes}" width="480" height="1067" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+}
+
+const pesanMock = (x) =>
+    `<li class="pesan"><span class="ava">${ikon(x.icon)}</span><div><p class="pesan-kepala"><b>${esc(x.k)}</b>${x.badge ? `<span class="tanda">${esc(x.badge)}</span>` : ""}${x.time ? `<time>${esc(x.time)}</time>` : ""}</p><p>${esc(x.v)}</p></div></li>`;
+
+// Baris teks tiruan dengan blok hitam = area yang disensor (kartu Sensor permanen).
+const CONTOH_SENSOR = [
+    [[0, 58, 0], [64, 86, 1], [156, 60, 0]],
+    [[0, 40, 0], [46, 120, 0], [172, 44, 1]],
+    [[0, 96, 0], [102, 54, 1], [162, 52, 0]],
+]
+    .map((baris, i) =>
+        baris
+            .map(([x, l, hitam]) => (hitam
+                ? `<rect x="${x}" y="${i * 20 + 2}" width="${l}" height="13" rx="2" fill="#0f1d36"/>`
+                : `<rect x="${x}" y="${i * 20 + 5}" width="${l}" height="7" rx="3.5" fill="#dae2ed"/>`))
+            .join(""),
+    )
+    .join("");
+
+// Kartu tiruan app: riwayat menyensor satu dokumen (beranda, Sensor permanen).
+function mockSensor(h) {
+    const m = h.how;
+    return `<div class="mock" aria-hidden="true">
+<div class="mock-kepala">${ikon("berkas")}<b>${esc(m.file)}</b><span class="mock-meta">${esc(m.pages)}</span><span class="mock-alat"><i>${ikon("redaksi")}</i><i>${ikon("cari")}</i></span></div>
+<ul class="mock-isi">
+${m.items.map(pesanMock).join("\n")}
+<li class="pesan sibuk"><span class="ava">${ikon("simpan")}</span><p>${esc(m.working)}<span class="titik-tiga"><i></i><i></i><i></i></span></p></li>
+<li class="subkartu">
+<div class="sub-kepala"><b>${esc(m.cardTitle)}</b><span class="cip hitam">${ikon("centang")}${esc(m.chipA)}</span><span class="cip">${ikon("perisai")}${esc(m.chipB)}</span></div>
+<p>${esc(m.cardText)}</p>
+<svg class="sensor-contoh" viewBox="0 0 228 56">${CONTOH_SENSOR}</svg>
+<p class="disimpan">${ikon("centang")}<b>${esc(m.saved)}</b> ${esc(m.savedText)}</p>
+</li>
+${pesanMock(m.last)}
+</ul>
+</div>`;
+}
+
+// Kartu tiruan app: lembar Periksa tanda tangan dengan perisai berwarna.
+function mockTtd(h) {
+    const s = h.sign;
+    const baris = (r) =>
+        `<li class="periksa ${r.status}"><span class="perisai-bulat">${ikon("perisai")}</span><div><p class="pesan-kepala"><b>${esc(r.k)}</b>${r.badge ? `<span class="tanda">${esc(r.badge)}</span>` : ""}</p><p>${esc(r.v)}</p></div></li>`;
+    return `<div class="mock" aria-hidden="true">
+<div class="mock-kepala">${ikon("berkas")}<b>${esc(s.file)}</b><span class="mock-meta">${esc(s.meta)}</span><span class="mock-alat"><i>${ikon("tandaTangan")}</i></span></div>
+<ul class="mock-isi">
+${s.rows.map(baris).join("\n")}
+</ul>
+</div>`;
+}
+
+// Kartu Bandingkan + dua status mesin yang berjalan sejajar.
+function mockBanding(h) {
+    const b = h.cmp;
+    const berkas = (nama, label, meta) => `<li class="pesan"><span class="ava">${ikon("berkas")}</span><div><p class="pesan-kepala"><b>${esc(nama)}</b><span class="tanda">${esc(label)}</span></p><p>${esc(meta)}</p></div></li>`;
+    const status = (mesin, nama, gambarAva) => `<div class="status"><span class="ava ava-doodle"><img src="${gambarAva}" width="100" height="100" alt=""></span><div><p><b>${esc(mesin)}</b><i>${esc(b.status)}</i></p><p>${esc(nama)}</p></div></div>`;
+    return { berkas, status };
+}
+
+// Latar hero disisipkan (bukan <img>) agar tiap figur bisa menghindar saat disorot.
+const KERUMUNAN = kerumunanSisip();
+
+// Beranda: nilai jual dulu, fitur standar belakangan (analisis 6 Nov 2026).
+// Hero (alat kelas Pro tanpa harga Pro) -> alat yang di app lain berbayar (bento) ->
+// tampilan -> tiga fitur yang jarang ada: sensor permanen, bandingkan, tanda tangan
+// digital -> cari isi semua PDF -> kenapa gratis -> fitur standar satu daftar ->
+// untuk siapa -> tanya jawab -> ajakan. Jumlah bahasa sengaja tidak dijual (semua
+// pembaca PDF punya); cukup di pemilih bahasa.
 function homeMain(code, rel) {
     const h = locales[code].t.home;
-    const layar = data.layar
-        .map((nama, i) => `<figure><img src="${rel}img/layar/${nama}.webp" width="480" height="1067" alt="${esc(`${h.screenAlt} ${h.screens[i]}`)}" loading="lazy" decoding="async"><figcaption>${esc(h.screens[i])}</figcaption></figure>`)
-        .join("\n");
-    const fakta = h.facts
-        .map((f) => `<li class="kartu"><span class="ubin">${ikon(f.icon)}</span><span><span class="label">${esc(f.k)}</span><strong>${esc(f.v)}</strong></span></li>`)
-        .join("\n");
-    return `<section class="pahlawan wadah">
-<div>
-<p class="label aksen">${esc(h.eyebrow)}</p>
-<h1>${esc(appName)}</h1>
-<p class="slogan">${esc(h.tagline)}</p>
-<p class="pembuka">${esc(h.lead)}</p>
-<div class="aksi">${ajakan(code, "home")}</div>
-<ul class="ciri">${h.ticks.map((x) => `<li>${ikon("centang")}${esc(x)}</li>`).join("")}</ul>
+    const ke = (p) => hrefTo(code, "home", code, p);
+    const meet = h.meetTitle
+        .map(([x]) => (UKURAN[x] ? gambar(rel, x, `sisip sisip-${x}`) : `<span>${esc(x)}</span>`))
+        .join(" ");
+    const b = mockBanding(h);
+    const avatar = (n) => srcDoodle(rel, n);
+    const faq = RILIS ? h.faq : [...h.faq, h.faqSoon];
+    const nomor = (i) => String(i + 1).padStart(2, "0");
+    const WARNA_KOTAK = ["biru", "kuning", "hijau", "merah", "kuning", "biru"];
+
+    return `<section class="hero">
+${KERUMUNAN}
+<div class="hero-kartu">
+${bisaGerak(rel, "maskot", `<img class="hero-maskot" src="${srcDoodle(rel, "maskot")}" width="62" height="75" alt="" decoding="sync" fetchpriority="high">`)}
+<h1>${br(h.heroTitle)}</h1>
+<p class="hero-teks">${esc(h.heroText)}</p>
+<div class="hero-aksi">
+<a class="tombol-garis" href="#tampilan">${ikon("mata")}${esc(h.heroWatch)}</a>
+${lencana(code, rel)}
 </div>
-<div class="pamer">
-<img class="belakang" src="${rel}img/layar/${data.layar[1]}.webp" width="480" height="1067" alt="${esc(`${h.screenAlt} ${h.screens[1]}`)}">
-<img class="depan" src="${rel}img/layar/${data.layar[0]}.webp" width="480" height="1067" alt="${esc(`${h.screenAlt} ${h.screens[0]}`)}" fetchpriority="high">
+<p class="hero-catatan">${esc(h.heroNote)} <a href="#kenapa">${esc(h.heroNoteLink)}</a></p>
+</div>
+<a class="hero-lagi" href="#kenalan">${esc(h.learnMore)}${ikon("bawah")}</a>
+</section>
+
+<section class="kenalan wadah" id="kenalan">
+<p class="label-lirih">${esc(h.meetLabel)}</p>
+<h2 class="judul-besar">${meet}</h2>
+<p class="pengantar">${esc(h.meetText)}</p>
+<div class="bento">
+${h.box.map((x, i) => `<div class="petak petak-${i + 1} ${WARNA_KOTAK[i]}">${gambar(rel, x.img, "petak-gambar")}<div class="petak-teks"><h3>${esc(x.h)}</h3><p>${esc(x.p)}</p></div></div>`).join("\n")}
 </div>
 </section>
 
-<section class="bagian wadah">
-${kepalaBagian(h.factsLabel, h.factsTitle)}
-<ul class="fakta">
-${fakta}
+<section class="tampilan wadah" id="tampilan" aria-label="${esc(h.galleryLabel)}">
+<div class="panggung">
+<ul>
+${h.gallery.map((g) => `<li>${layarApp(rel, g.screen, `${h.screenAlt} ${g.k}`)}</li>`).join("\n")}
+</ul>
+</div>
+</section>
+
+<section class="cara wadah">
+${gambar(rel, "bacaTablet", "cara-tablet")}
+<div class="cara-teks">
+<p class="label">${esc(h.howLabel)}</p>
+<h2 class="judul">${br(h.howTitle)}</h2>
+<p>${esc(h.howText)}</p>
+${gambar(rel, "skate", "cara-skate")}
+</div>
+${mockSensor(h)}
+</section>
+
+<section class="banding wadah">
+<p class="label">${esc(h.cmpLabel)}</p>
+<h2 class="judul">${br(h.cmpTitle)}</h2>
+<div class="banding-tata">
+<div class="mock mock-banding" aria-hidden="true">
+<div class="mock-kepala">${ikon("bandingkan")}<b>${esc(h.cmp.title)}</b><span class="mock-alat"><i>${ikon("berkas")}</i><i>${ikon("berkas")}</i></span></div>
+<ul class="mock-isi">
+${b.berkas(h.cmp.fileOld, h.cmp.old, h.cmp.metaOld)}
+${b.berkas(h.cmp.fileNew, h.cmp.new, h.cmp.metaNew)}
+</ul>
+</div>
+<svg class="cabang" viewBox="0 0 48 64" aria-hidden="true"><path d="M2 32C20 32 22 12 42 12M2 32C20 32 22 52 42 52M36 7l6 5-6 5M36 47l6 5-6 5"/></svg>
+<div class="banding-kanan">
+<div aria-hidden="true">
+${b.status(h.cmp.engine1, h.cmp.fileOld, avatar("avatar-berkas"))}
+${b.status(h.cmp.engine2, h.cmp.fileNew, avatar("avatar-guru"))}
+</div>
+<p class="keterangan">${esc(h.cmp.caption)}</p>
+</div>
+</div>
+</section>
+
+<section class="ttd wadah">
+${mockTtd(h)}
+<div class="ttd-teks">
+<p class="label">${esc(h.signLabel)}</p>
+<h2 class="judul">${br(h.signTitle)}</h2>
+<p>${esc(h.signText)}</p>
+<ul class="perisai-arti">${h.sign.legend.map((l, i) => `<li class="${["utuh", "berubah", "rusak"][i]}">${ikon("perisai")}${esc(l)}</li>`).join("")}</ul>
+</div>
+</section>
+
+<section class="cari-bagian wadah">
+<div class="cari-teks">
+<p class="label">${esc(h.findLabel)}</p>
+<h2 class="judul">${br(h.findTitle)}</h2>
+<p>${esc(h.findText)}</p>
+</div>
+<div class="cari-layar">${layarApp(rel, "cari", h.findAlt, "(max-width: 640px) 62vw, 250px")}</div>
+</section>
+
+<section class="kenapa wadah" id="kenapa">
+<p class="label">${esc(h.whyLabel)}</p>
+<div class="tiga">
+${h.why.map((w) => `<div>${gambar(rel, w.img, "tiga-gambar")}<h3>${br(w.h)}</h3><p>${esc(w.p)}</p></div>`).join("\n")}
+</div>
+</section>
+
+<section class="dasar wadah">
+<p class="label">${esc(h.basicLabel)}</p>
+<h2 class="judul">${esc(h.basicTitle)}</h2>
+<ul class="dasar-daftar">
+${h.basic.map((x) => `<li>${ikon(x.icon)}<span>${esc(x.k)}</span></li>`).join("\n")}
+</ul>
+<a class="tautan-panah" href="${ke("features")}">${esc(h.allFeatures)}${ikon("lanjut")}</a>
+</section>
+
+<section class="siapa wadah-lebar">
+<div class="wadah">
+<p class="label">${esc(h.useLabel)}</p>
+<h2 class="judul">${esc(h.useTitle)}</h2>
+</div>
+<ul class="siapa-kartu">
+${h.use.map((u) => `<li><img class="siapa-ava" src="${avatar(u.img)}" width="100" height="100" alt="" loading="lazy"><p>${esc(u.p)}</p><p class="siapa-nama"><b>${esc(u.k)}</b><span>${esc(u.v)}</span></p></li>`).join("\n")}
 </ul>
 </section>
 
-<section class="bagian wadah">
-${kepalaBagian(h.screensLabel, h.screensTitle)}
-<div class="layar" role="region" aria-label="${esc(h.screensTitle)}" tabindex="0">
-${layar}
+<section class="tanya-bagian wadah">
+<div class="tanya-kiri">
+<p class="label">${esc(h.faqLabel)}</p>
+<h2 class="judul-besar">${br(h.faqTitle)}</h2>
+${gambar(rel, "santai", "tanya-gambar")}
+</div>
+<div class="tanya-kanan">
+${faq.map((f, i) => `<details class="tanya"${i === 0 ? " open" : ""}><summary><span class="nomor">${nomor(i)}</span><span class="tanya-q">${esc(f.q)}</span><span class="plus" aria-hidden="true"></span></summary><p>${esc(f.a)}</p></details>`).join("\n")}
+<a class="tautan-panah" href="${ke("help")}">${esc(h.faqMore)}${ikon("lanjut")}</a>
 </div>
 </section>
 
-<section class="bagian wadah">
-${kepalaBagian(h.featLabel, h.featTitle)}
-<ul class="kisi">
-${h.feats.map((f) => kartuFitur(f)).join("\n")}
-</ul>
-<a class="tautan-panah" href="${hrefTo(code, "home", code, "features")}">${esc(h.allFeatures)}${ikon("lanjut")}</a>
-</section>
-
-<section class="bagian wadah">
-${kepalaBagian(h.safeLabel, h.safeHeading)}
-<ul class="kisi dua">
-${h.safeCards.map((f) => kartuFitur(f)).join("\n")}
-</ul>
-<a class="tautan-panah" href="${hrefTo(code, "home", code, "privacy")}">${esc(h.privacyLink)}${ikon("lanjut")}</a>
-</section>
-
-${penutup(code, "home", rel)}`;
+<section class="wadah" id="unduh">
+<div class="ajak">
+${ARUS}
+<h2>${esc(h.ctaTitle)}</h2>
+<p>${esc(h.ctaText)}</p>
+<div class="aksi">${lencana(code, rel)}</div>
+</div>
+</section>`;
 }
 
 function featuresMain(code, rel) {
     const f = locales[code].t.features;
-    return `${judulHalaman(f.title, f.heading, f.intro)}
+    return `${judulHalaman(rel, f.title, f.heading, f.intro, "pensil")}
+${RILIS ? "" : `<div class="wadah"><p class="keterangan-prarilis">${esc(f.releaseNote)}</p></div>`}
 
 <div class="wadah kolom">
 ${f.groups.map((g) => kartuDaftar(g.h, daftar(g.items))).join("\n")}
@@ -379,17 +673,19 @@ ${f.groups.map((g) => kartuDaftar(g.h, daftar(g.items))).join("\n")}
 ${penutup(code, "features", rel)}`;
 }
 
-function helpMain(code) {
+function helpMain(code, rel) {
     const t = locales[code].t;
     const h = t.help;
     const tanya = h.sections
-        .map((s) => `<details class="tanya"><summary>${esc(s.h)}${ikon("lanjut", "panah")}</summary>${s.p.map((p) => `<p>${esc(p)}</p>`).join("")}</details>`)
+        .map((s, i) => `<details class="tanya"${i === 0 ? " open" : ""}><summary><span class="nomor">${String(i + 1).padStart(2, "0")}</span><span class="tanya-q">${esc(s.h)}</span><span class="plus" aria-hidden="true"></span></summary>${s.p.map((p) => `<p>${esc(p)}</p>`).join("")}</details>`)
         .join("\n");
     const legal = ["privacy", "terms"].map((p) => ({ icon: p === "privacy" ? "perisai" : "berkas", k: t[p].title, href: hrefTo(code, "help", code, p) }));
-    return `${judulHalaman(h.title, h.heading, h.intro)}
+    return `${judulHalaman(rel, h.title, h.heading, h.intro, "santai")}
 
 <div class="wadah dua-kolom">
-${kartuDaftar(h.faqLabel, tanya)}
+<div class="tanya-kanan">
+${tanya}
+</div>
 <div class="tumpuk">
 ${kartuDaftar(t.contactLabel, daftar([{ icon: "surat", k: h.moreTitle, v: email, href: `mailto:${email}` }]))}
 ${kartuDaftar(t.about.legalLabel, daftar(legal, true))}
@@ -397,7 +693,7 @@ ${kartuDaftar(t.about.legalLabel, daftar(legal, true))}
 </div>`;
 }
 
-function aboutMain(code) {
+function aboutMain(code, rel) {
     const t = locales[code].t;
     const a = t.about;
     const aplikasi = [
@@ -414,7 +710,7 @@ function aboutMain(code) {
             ? { icon: "bahasa", k: locales[c].label, saatIni: true }
             : { icon: "bahasa", k: locales[c].label, href: hrefTo(code, "about", c, "about"), lang: locales[c].htmlLang },
     );
-    return `${judulHalaman(a.title, a.heading, a.intro)}
+    return `${judulHalaman(rel, a.title, a.heading, a.intro, "maskot")}
 
 <div class="wadah kolom">
 ${kartuDaftar(a.appLabel, daftar(aplikasi, true))}
@@ -437,13 +733,13 @@ function docMain(code, page) {
         .join("");
     return `<div class="wadah dok-tata">
 <aside class="dok-isi">
-<nav class="kartu kartu-daftar" aria-label="${esc(t.tocLabel)}">
+<nav aria-label="${esc(t.tocLabel)}">
 <p class="label">${esc(t.tocLabel)}</p>
 <ol>${daftarIsi}</ol>
 </nav>
 </aside>
 <article class="dokumen">
-<a class="pil" href="${hrefTo(code, page, code, induk)}">${ikon("kembali")}${esc(t.tabs[induk])}</a>
+<a class="kembali" href="${hrefTo(code, page, code, induk)}">${ikon("kembali")}${esc(t.tabs[induk])}</a>
 <h1>${esc(d.title)}</h1>
 <p class="tanggal">${esc(t.updatedLabel)} ${esc(t.dateFormat)}</p>
 ${isiDok}
@@ -455,6 +751,12 @@ ${isiDok}
 
 const MAIN = { home: homeMain, features: featuresMain, help: helpMain, about: aboutMain, privacy: docMain, terms: docMain };
 
+// Susunan lama (Indonesia di akar, Inggris di /en/) tak boleh ikut terbit: URL-nya
+// kini dialihkan lewat _redirects. Build tidak menghapus apa pun; bila foldernya masih
+// ada, build berhenti supaya dipindahkan dulu secara manual.
+const SISA_LAMA = ["en", "fitur", "bantuan", "tentang", "privasi", "ketentuan"].filter((d) => existsSync(join(PUBLIC, d)));
+if (SISA_LAMA.length) throw new Error(`folder susunan lama masih ada di public/: ${SISA_LAMA.join(", ")}; pindahkan dulu`);
+
 let written = 0;
 for (const code of Object.keys(locales)) {
     const t = locales[code].t;
@@ -462,7 +764,7 @@ for (const code of Object.keys(locales)) {
         const rel = relFrom(code, page);
         const abs = urlOf(code, page);
         const meta = t[page];
-        const title = page === "home" ? meta.title : `${meta.title} — ${appName}`;
+        const title = page === "home" ? meta.title : `${meta.title} | ${appName}`;
         const main = page === "privacy" || page === "terms" ? docMain(code, page) : MAIN[page](code, rel);
         const html = head({ code, page, title, desc: meta.desc, rel, abs }) + body({ code, page, rel, main });
         const dir = join(PUBLIC, ...segments(code, page));
@@ -475,13 +777,13 @@ for (const code of Object.keys(locales)) {
 // --- 404: path absolut, bahasa bawaan, tautan ke semua beranda.
 {
     const t = locales[defaultLocale].t;
-    const pulang = Object.keys(locales)
+    const pulang = [defaultLocale, "id"]
         .map((c, i) => {
             const href = `/${locales[c].path ? locales[c].path + "/" : ""}`;
             const label = esc(locales[c].t.notFoundBack);
             return i === 0
-                ? `<a class="tombol" href="${href}">${ikon("beranda")}<span>${label}</span></a>`
-                : `<a class="pil" href="${href}" hreflang="${locales[c].htmlLang}" lang="${locales[c].htmlLang}">${label}</a>`;
+                ? `<a class="tombol-hitam" href="${href}">${label}</a>`
+                : `<a class="tombol-garis" href="${href}" hreflang="${locales[c].htmlLang}" lang="${locales[c].htmlLang}">${label}</a>`;
         })
         .join("\n");
     const html = `<!doctype html>
@@ -489,20 +791,21 @@ for (const code of Object.keys(locales)) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(t.notFoundTitle)} — ${esc(appName)}</title>
+<title>${esc(t.notFoundTitle)} | ${esc(appName)}</title>
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0f0e11">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4f7fb">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/${cssName}">
 </head>
-<body>
+<body class="hal-404">
 <header class="kepala">
-<div class="kepala-dalam wadah">
-<a class="merek" href="/"><img src="/img/logo.svg" width="32" height="32" alt=""><span>${esc(shortName)}</span></a>
-</div>
+<nav class="pil-nav">
+<a class="merek" href="/">${MEREK}<span>${esc(shortName)}</span></a>
+</nav>
 </header>
 <main id="isi" class="wadah hilang">
+<img class="hilang-gambar" src="${srcDoodle("/", "tumpuk")}" width="124" height="296" alt="">
 <p class="angka">404</p>
 <h1>${esc(t.notFoundTitle)}</h1>
 <p class="pengantar">${esc(t.notFoundBody)}</p>
@@ -534,8 +837,20 @@ ${pulang}
     writeFileSync(join(PUBLIC, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
 }
 
-// --- Header keamanan Cloudflare. Situs tanpa JavaScript sama sekali,
-// kecuali JSON-LD yang aman (schema.org).
+// --- URL lama tetap berlaku melalui pengalihan permanen Cloudflare.
+// Sampai 6 Nov 2026 Indonesia di akar (/fitur/, /bantuan/, ...) dan Inggris di /en/.
+// App lama menautkan /bantuan/ dan /en/help/; Play Console memakai /en/privacy/.
+{
+    const lama = ["fitur", "bantuan", "tentang", "privasi", "ketentuan"];
+    const aturan = [
+        "/en / 301",
+        "/en/* /:splat 301",
+        ...lama.flatMap((slug) => [`/${slug} /id/${slug}/ 301`, `/${slug}/* /id/${slug}/:splat 301`]),
+    ];
+    writeFileSync(join(PUBLIC, "_redirects"), aturan.join("\n") + "\n");
+}
+
+// --- Header keamanan Cloudflare. Hanya skrip nav dari situs sendiri yang diizinkan.
 writeFileSync(
     join(PUBLIC, "_headers"),
     `/*
@@ -545,7 +860,7 @@ writeFileSync(
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
@@ -558,7 +873,17 @@ writeFileSync(
 `,
 );
 
-for (const berkas of ["img/logo.svg", "fonts/PlusJakartaSans-latin.woff", ...data.layar.map((n) => `img/layar/${n}.webp`)]) {
+for (const berkas of [
+    "img/logo.svg",
+    "img/play-badge-id.png",
+    "img/play-badge-en.png",
+    "fonts/PlusJakartaSans-variable-latin.woff2",
+    "fonts/PlusJakartaSans-variable-latin-ext.woff2",
+    "fonts/PlusJakartaSans-variable-vietnamese.woff2",
+    "fonts/JetBrainsMono-variable-latin.woff2",
+    ...Object.keys(locales).map((c) => `img/play-badge-${c.toLowerCase()}.png`),
+    ...data.layar.flatMap((n) => [`img/layar/${n}.webp`, `img/layar/${n}-2x.webp`]),
+]) {
     if (!existsSync(join(PUBLIC, berkas))) console.warn(`peringatan: public/${berkas} belum ada — jalankan src/siapkan_aset.py`);
 }
 console.log(`${written} halaman + 404, CSS ${cssName}`);

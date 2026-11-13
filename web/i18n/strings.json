@@ -1,6 +1,6 @@
 {
-  "origin": "https://larkon-pdf.ediloupatty.workers.dev",
-  "playUrl": "",
+  "origin": "https://larkpdf.com",
+  "playUrl": "https://play.google.com/store/apps/details?id=com.larkpdf.app",
   "saweriaUrl": "",
   "email": "ediloupatty@gmail.com",
   "appName": "Lark PDF Reader",
@@ -8,13 +8,14 @@
   "packageId": "com.larkpdf.app",
   "company": "Larkon Technologies",
   "updated": "2026-11-01",
-  "defaultLocale": "id",
+  "defaultLocale": "en",
   "layar": ["beranda", "baca-sampul", "anotasi-palet", "ttd-ketik", "cari", "alat"],
+  "languages": ["English", "Bahasa Indonesia", "日本語", "한국어", "简体中文", "繁體中文", "Deutsch", "Français", "Español", "Português (Brasil)", "Русский", "Italiano", "Polski", "Türkçe", "Tiếng Việt", "ไทย", "हिन्दी", "العربية"],
   "locales": {
     "id": {
       "label": "Bahasa Indonesia",
       "short": "ID",
-      "path": "",
+      "path": "id",
       "htmlLang": "id",
       "og": "id_ID",
       "slugs": {
@@ -45,55 +46,144 @@
         "notFoundBody": "Tautan ini sudah tidak ada atau salah ketik.",
         "notFoundBack": "Kembali ke beranda",
         "home": {
-          "title": "Lark PDF Reader: Mudah & Cepat — pembaca PDF gratis untuk Android",
-          "desc": "Baca, stabilo, tanda tangani, isi, dan edit PDF di Android. Gratis, tanpa iklan, tanpa akun. Dokumen tak pernah diunggah.",
-          "eyebrow": "Pembaca PDF untuk Android",
+          "title": "Lark PDF Reader: editor PDF gratis untuk Android, tanpa langganan",
+          "desc": "Pembaca dan editor PDF gratis untuk Android. Ubah ke Word, edit teks, sensor, tanda tangan digital, gabung, dan kompres, semuanya di HP. Tanpa langganan, tanpa iklan, tanpa unggah.",
           "tagline": "Mudah & Cepat",
-          "lead": "Buka PDF dari WhatsApp, email, atau Drive seketika. Baca, stabilo, tanda tangani, isi, dan edit, semuanya di HP, tanpa iklan dan tanpa akun.",
-          "ticks": ["Gratis", "Tanpa iklan", "Tanpa akun"],
-          "playBtn": "Unduh di Google Play",
-          "soon": "Segera di Google Play",
+          "playBtn": "Dapatkan di Google Play",
+          "soonAlt": "Google Play",
+          "soon": "Segera tersedia",
           "seeFeatures": "Lihat fitur",
-          "factsLabel": "Sekilas",
-          "factsTitle": "Ringan, privat, dan gratis",
-          "facts": [
-            { "icon": "berkas", "k": "Semua fitur", "v": "Gratis" },
-            { "icon": "larangan", "k": "Iklan", "v": "Tidak ada" },
-            { "icon": "orang", "k": "Akun", "v": "Tidak perlu" },
-            { "icon": "perisai", "k": "Dokumen diunggah", "v": "Tidak pernah" },
-            { "icon": "bahasa", "k": "Bahasa", "v": "18" },
-            { "icon": "hp", "k": "Android", "v": "9 ke atas" }
+          "allFeatures": "Lihat semua fitur",
+          "heroTitle": ["Alat PDF kelas Pro,", "tanpa harga Pro."],
+          "heroText": "Ubah ke Word, edit teks, sensor sungguhan, dan tanda tangan bersertifikat. Pembaca dan editor PDF untuk Android yang mengerjakan semuanya di HP, tanpa unggah.",
+          "heroWatch": "Lihat tampilannya",
+          "heroNote": "Gratis, tanpa iklan, tanpa akun.",
+          "heroNoteLink": "Kenapa gratis?",
+          "learnMore": "Selengkapnya",
+          "meetLabel": "biasanya berbayar",
+          "meetTitle": [["Semua"], ["stabilo"], ["alat"], ["pegangPdf"], ["terbuka."]],
+          "meetText": "Di banyak app PDF, alat-alat ini dikunci langganan, dibatasi sekali sehari, atau dibatasi jumlah halamannya. Di Lark PDF semuanya terbuka, tanpa batas dan tanpa tanda air.",
+          "howLabel": "Sensor permanen",
+          "howTitle": ["Disensor berarti", "benar-benar hilang."],
+          "howText": "Banyak app hanya menaruh kotak hitam di atas teks. Tulisannya masih ada di bawahnya dan bisa disalin. Lark PDF menghapus huruf, gambar, dan isian di area itu, membersihkan sisa datanya, lalu memeriksa ulang sebelum menyimpan.",
+          "how": {
+            "file": "KTP dan rekening.pdf",
+            "pages": "3 hlm",
+            "items": [
+              { "icon": "redaksi", "k": "Area", "badge": "2 tanda", "time": "09.41", "v": "NIK dan foto ditandai." },
+              { "icon": "cari", "k": "Cari", "badge": "3 temuan", "time": "09.42", "v": "Nomor rekening di 3 halaman, semua ditandai." }
+            ],
+            "working": "Menghapus isi di bawah tanda",
+            "cardTitle": "Diperiksa sebelum disimpan",
+            "chipA": "0 huruf tersisa",
+            "chipB": "Permanen",
+            "cardText": "PDF baru dibuka ulang dan dicari sekali lagi. Tak ada yang tersisa di area yang disensor.",
+            "saved": "Disimpan",
+            "savedText": "sebagai PDF baru. Berkas asli tetap seperti semula.",
+            "last": { "icon": "bagikan", "k": "Bagikan", "time": "09.44", "v": "Dikirim lewat WhatsApp." }
+          },
+          "cmpLabel": "Yang jarang ada di pembaca PDF",
+          "cmpTitle": ["Dua versi masuk.", "Bedanya langsung terlihat."],
+          "cmp": {
+            "title": "Bandingkan",
+            "old": "Lama",
+            "new": "Baru",
+            "fileOld": "Kontrak v1.pdf",
+            "fileNew": "Kontrak v2.pdf",
+            "metaOld": "12 halaman",
+            "metaNew": "13 halaman",
+            "status": "membaca",
+            "engine1": "Mesin 1",
+            "engine2": "Mesin 2",
+            "caption": "Dua PDF dibaca sejajar oleh dua proses terpisah di HP. Setiap kata, format, gambar, dan halaman yang berubah langsung disorot."
+          },
+          "screenAlt": "Tangkapan layar Lark PDF:",
+          "galleryLabel": "Tampilan aplikasi",
+          "gallery": [
+            { "screen": "beranda", "k": "Beranda" },
+            { "screen": "anotasi-palet", "k": "Tandai" },
+            { "screen": "baca-sampul", "k": "Baca" },
+            { "screen": "ttd-ketik", "k": "Tanda tangan" },
+            { "screen": "alat", "k": "Alat" }
           ],
-          "screensLabel": "Tampilan",
-          "screensTitle": "Lihat tampilannya",
-          "screenAlt": "Tangkapan layar app:",
-          "screens": ["Beranda", "Baca", "Anotasi", "Tanda tangan", "Cari", "Alat"],
-          "featLabel": "Fitur pilihan",
-          "featTitle": "Semua alat PDF dalam satu app",
-          "feats": [
-            { "icon": "pindai", "k": "Pindai dokumen", "v": "Kertas jadi PDF lewat kamera" },
-            { "icon": "stabilo", "k": "Stabilo, catatan, dan bentuk", "v": "Coret langsung di halaman" },
-            { "icon": "tandaTangan", "k": "Tanda tangan", "v": "Gambar, ketik, foto, atau digital (PAdES)" },
-            { "icon": "formulir", "k": "Isi formulir", "v": "Tersimpan langsung ke berkas asli" },
-            { "icon": "ocr", "k": "Kenali teks (OCR)", "v": "Hasil pindaian jadi bisa dicari" },
-            { "icon": "word", "k": "PDF ke Word", "v": "Plus gabung, pisah, dan kompres" }
+          "whyLabel": "Kenapa Lark PDF",
+          "why": [
+            { "img": "gratis", "h": ["Gratis.", "Semua fitur."], "p": "Tanpa versi Pro, langganan, atau tanda air. Lark PDF hidup dari donasi sukarela lewat tombol Dukung." },
+            { "img": "diHp", "h": ["Dokumen", "tetap di HP."], "p": "Membaca, mengedit, sampai OCR berjalan di perangkat. Tiap PDF dibuka di proses terisolasi dan tak pernah diunggah." },
+            { "img": "tanpaIklan", "h": ["Tenang,", "tanpa iklan."], "p": "Tanpa iklan, pelacak iklan, atau akun. Buka app, langsung baca." }
           ],
-          "allFeatures": "Semua fitur",
-          "safeLabel": "Keamanan",
-          "safeHeading": "Dokumen Anda tetap milik Anda",
-          "safeCards": [
-            { "icon": "perisai", "k": "Aman dari PDF berbahaya", "v": "Setiap PDF dibuka di proses terisolasi milik Lark Engine, mesin PDF kami, tanpa izin apa pun. PDF berbahaya terkurung di sana, jauh dari data Anda." },
-            { "icon": "larangan", "k": "Tanpa iklan dan pelacak", "v": "Tidak ada iklan atau pelacak, hanya hitungan anonim perangkat aktif yang bisa dimatikan. Semua pemrosesan, termasuk OCR, berjalan di HP; dokumen tak pernah diunggah." }
+          "box": [
+            { "img": "tumpuk", "h": "Gabung, pisah, atur", "p": "Satukan berkas, pisah per bab atau tiap beberapa halaman, sisipkan halaman kosong." },
+            { "img": "pindai", "h": "Pindai dengan OCR", "p": "Foto kertas jadi PDF. Teksnya dikenali, jadi bisa dicari dan disalin." },
+            { "img": "pensil", "h": "Edit teks dan gambar", "p": "Ubah tulisan dengan huruf aslinya, geser atau ganti gambar." },
+            { "img": "gembok", "h": "Kunci dengan password", "p": "Enkripsi AES-256. Larang cetak atau salin, atau buka password yang Anda tahu." },
+            { "img": "word", "h": "PDF ke Word", "p": "Paragraf, tabel, kolom, dan kop surat ikut tersusun. Tanpa batas halaman." },
+            { "img": "kompres", "h": "Kompres", "p": "Perkecil PDF sebelum dikirim, terutama hasil pindai yang besar." }
           ],
-          "privacyLink": "Baca kebijakan privasi",
-          "ctaTitle": "Lark PDF Reader: Mudah & Cepat",
-          "ctaText": "Buka, tanda tangani, dan edit PDF di HP. Gratis, tanpa iklan, tanpa akun."
+          "useLabel": "Untuk siapa",
+          "useTitle": "Dibuat untuk tumpukan PDF harian.",
+          "use": [
+            { "img": "avatar-mahasiswa", "p": "Tandai jurnal, cari kutipan di semua PDF sekaligus, lalu ubah bab ke Word untuk revisi.", "k": "Mahasiswa", "v": "Jurnal, modul, skripsi" },
+            { "img": "avatar-kantor", "p": "Kontrak dari WhatsApp ditandatangani di tempat dan dikirim balik, tanpa mencetak selembar pun.", "k": "Pekerja kantor", "v": "Kontrak, invoice, laporan" },
+            { "img": "avatar-guru", "p": "Bandingkan revisi naskah, beri catatan di halaman, dan dengarkan materi lewat baca keras.", "k": "Guru dan dosen", "v": "Naskah, materi, soal" },
+            { "img": "avatar-berkas", "p": "Pindai KTP dan kuitansi, kunci dengan password, lalu kompres supaya muat di formulir online.", "k": "Urusan berkas", "v": "KTP, kuitansi, formulir" }
+          ],
+          "faqLabel": "Pertanyaan",
+          "faqTitle": ["Pertanyaan", "wajar."],
+          "faqMore": "Jawaban lain ada di halaman Bantuan",
+          "faq": [
+            { "q": "Apa itu Lark PDF Reader?", "a": "Pembaca dan editor PDF untuk Android dari Larkon Technologies. Membuka, menandai, mengisi, menandatangani, dan mengubah PDF, semuanya di HP." },
+            { "q": "Apakah perlu internet?", "a": "Tidak untuk membaca dan mengedit. Internet hanya dipakai untuk mengunduh model OCR dan terjemahan sekali, untuk donasi, dan untuk hitungan anonim perangkat aktif." },
+            { "q": "HP apa yang didukung?", "a": "Android 9 ke atas, termasuk tablet dan HP lipat. Keyboard, mouse, dan stylus juga didukung." },
+            { "q": "Bisa membuka PDF berpassword?", "a": "Bisa. Password bisa diingat dengan aman, dan Anda juga bisa memasang atau menghapus password sebuah PDF lewat menu Alat." },
+            { "q": "Kenapa ada permintaan Akses semua file?", "a": "Hanya untuk fitur Semua PDF, yang menampilkan semua PDF di HP. Tanpa izin itu Anda tetap bisa membuka PDF lewat Buka dengan, Terbaru, dan folder pilihan." }
+          ],
+          "faqSoon": {
+            "q": "Kapan tersedia di Google Play?",
+            "a": "Lark PDF Reader sedang ditinjau Google Play. Begitu terbit, tombol di halaman ini langsung mengarah ke sana."
+          },
+          "ctaTitle": "Urusan PDF beres di HP.",
+          "ctaText": "Pasang sekali, lalu buka semua PDF dengannya.",
+          "footerTagline": ["Baca, tandai, tanda tangani.", "Semua di HP Anda."],
+          "signLabel": "Tanda tangan digital",
+          "signTitle": ["Tanda tangan yang", "bisa diperiksa siapa saja."],
+          "signText": "Selain coretan biasa, Lark PDF bisa menandatangani dengan sertifikat digital standar PAdES, jadi siapa pun bisa memastikan isinya tak berubah sesudahnya. PDF bertanda tangan yang Anda terima juga diperiksa otomatis.",
+          "sign": {
+            "file": "Kontrak final.pdf",
+            "meta": "2 tanda tangan",
+            "rows": [
+              { "status": "utuh", "k": "Pihak pertama", "badge": "PAdES", "v": "Utuh. Tak ada yang berubah sejak ditandatangani." },
+              { "status": "berubah", "k": "Pihak kedua", "v": "Halaman 4 diubah setelah tanda tangan ini." }
+            ],
+            "legend": ["Hijau: utuh sejak ditandatangani", "Kuning: berubah setelah ditandatangani", "Merah: tanda tangannya rusak"]
+          },
+          "findLabel": "Cari di semua PDF",
+          "findTitle": ["Kutipan itu", "ada di PDF mana?"],
+          "findText": "Ketik satu kata, Lark PDF mencari di isi semua PDF di HP sekaligus, termasuk hasil pindai yang teksnya sudah dikenali. Ketuk hasilnya, PDF terbuka tepat di halaman itu.",
+          "findAlt": "Hasil pencarian Lark PDF di beberapa PDF",
+          "basicLabel": "Juga ada",
+          "basicTitle": "Plus semua yang biasa ada di pembaca PDF.",
+          "basic": [
+            { "icon": "stabilo", "k": "Stabilo, pena, bentuk, catatan" },
+            { "icon": "formulir", "k": "Isi formulir" },
+            { "icon": "tandaTangan", "k": "Tanda tangan coretan, ketik, atau foto" },
+            { "icon": "warnaHalaman", "k": "Halaman malam dan sepia" },
+            { "icon": "penanda", "k": "Penanda dan daftar isi" },
+            { "icon": "bacaKeras", "k": "Baca keras, juga saat layar mati" },
+            { "icon": "terjemah", "k": "Terjemahkan di HP" },
+            { "icon": "modeBaca", "k": "Mode baca dengan huruf bisa diatur" },
+            { "icon": "kananKeKiri", "k": "Per halaman, dua halaman, kanan ke kiri" },
+            { "icon": "layarUtama", "k": "Widget dan pintasan" },
+            { "icon": "gembok", "k": "Password diingat dengan aman" },
+            { "icon": "papanKetik", "k": "Keyboard, mouse, dan stylus" }
+          ]
         },
         "features": {
           "title": "Fitur",
           "desc": "Semua fitur Lark PDF Reader: baca, anotasi, tanda tangan, isi formulir, edit, pindai, OCR, gabung, pisah, kompres, dan lainnya. Semuanya gratis.",
           "heading": "Semua yang Anda butuhkan untuk PDF",
-          "intro": "Semua fitur gratis, tanpa iklan dan tanpa akun.",
+          "intro": "Semua yang ada di Lark PDF Reader untuk membaca dan mengelola PDF di Android. Semuanya gratis.",
+          "releaseNote": "Lark PDF Reader sedang ditinjau Google Play. Semua fitur di bawah sudah ada di app dan bisa dipakai begitu terbit.",
           "groups": [
             {
               "h": "Baca",
@@ -188,7 +278,7 @@
             {
               "h": "Apakah dokumen saya diunggah?",
               "p": [
-                "Tidak. Semua pemrosesan, termasuk OCR dan AI, berjalan di perangkat."
+                "Tidak. Semua pemrosesan, termasuk OCR dan terjemahan, berjalan di perangkat."
               ]
             }
           ]
@@ -200,7 +290,7 @@
           "intro": "Pembaca dan editor PDF Android dari Larkon Technologies. Gratis, tanpa iklan, dan dokumen diproses di HP.",
           "appLabel": "Aplikasi",
           "status": "Status",
-          "statusSoon": "Segera di Google Play",
+          "statusSoon": "Sedang ditinjau Google Play",
           "statusLive": "Di Google Play",
           "package": "Nama paket",
           "android": "Android",
@@ -211,7 +301,7 @@
           "supportLabel": "Dukung",
           "supportTitle": "Dukung Lark PDF",
           "supportLive": "Semua fitur tetap gratis. Donasi lewat Saweria.",
-          "supportSoon": "Semua fitur tetap gratis. Donasi sukarela dibuka di app setelah rilis.",
+          "supportSoon": "Semua fitur tetap gratis. Donasi bersifat sukarela.",
           "legalLabel": "Legal",
           "emailLabel": "Email",
           "langLabel": "Bahasa situs"
@@ -336,7 +426,7 @@
     "en": {
       "label": "English",
       "short": "EN",
-      "path": "en",
+      "path": "",
       "htmlLang": "en",
       "og": "en_US",
       "slugs": {
@@ -367,55 +457,144 @@
         "notFoundBody": "This link no longer exists or has a typo.",
         "notFoundBack": "Back to home",
         "home": {
-          "title": "Lark PDF Reader: Simple & Fast — free PDF reader for Android",
-          "desc": "Read, highlight, sign, fill and edit PDFs on Android. Free, no ads, no account. Your documents are never uploaded.",
-          "eyebrow": "PDF reader for Android",
+          "title": "Lark PDF Reader: free PDF editor for Android, no subscription",
+          "desc": "A free PDF reader and editor for Android. Convert to Word, edit text, redact, sign digitally, merge and compress, all on your phone. No subscription, no ads, nothing uploaded.",
           "tagline": "Simple & Fast",
-          "lead": "Open PDFs from WhatsApp, email or Drive in a blink. Read, highlight, sign, fill and edit, all on your phone, with no ads and no account.",
-          "ticks": ["Free", "No ads", "No account"],
           "playBtn": "Get it on Google Play",
-          "soon": "Coming soon to Google Play",
+          "soonAlt": "Google Play",
+          "soon": "Coming soon",
           "seeFeatures": "See features",
-          "factsLabel": "At a glance",
-          "factsTitle": "Light, private and free",
-          "facts": [
-            { "icon": "berkas", "k": "All features", "v": "Free" },
-            { "icon": "larangan", "k": "Ads", "v": "None" },
-            { "icon": "orang", "k": "Account", "v": "Not needed" },
-            { "icon": "perisai", "k": "Documents uploaded", "v": "Never" },
-            { "icon": "bahasa", "k": "Languages", "v": "18" },
-            { "icon": "hp", "k": "Android", "v": "9 and up" }
+          "allFeatures": "See all features",
+          "heroTitle": ["Pro PDF tools,", "without the Pro price."],
+          "heroText": "Convert to Word, edit text, redact for real and sign with a certificate. A PDF reader and editor for Android that does it all on your phone, with nothing uploaded.",
+          "heroWatch": "See the app",
+          "heroNote": "Free, with no ads and no account.",
+          "heroNoteLink": "Why free?",
+          "learnMore": "Learn more",
+          "meetLabel": "usually paid",
+          "meetTitle": [["Every"], ["stabilo"], ["tool,"], ["pegangPdf"], ["unlocked."]],
+          "meetText": "In many PDF apps these tools sit behind a subscription, a once-a-day limit or a page cap. In Lark PDF they are all open, with no limits and no watermark.",
+          "howLabel": "Permanent redaction",
+          "howTitle": ["Redacted means", "really gone."],
+          "howText": "Many apps just draw a black box over the text. The words are still underneath and can be copied out. Lark PDF deletes the letters, images and form fields in the area, clears leftover data, then checks again before saving.",
+          "how": {
+            "file": "ID and bank details.pdf",
+            "pages": "3 pages",
+            "items": [
+              { "icon": "redaksi", "k": "Area", "badge": "2 marks", "time": "9:41", "v": "ID number and photo marked." },
+              { "icon": "cari", "k": "Search", "badge": "3 found", "time": "9:42", "v": "Account number found on 3 pages, all marked." }
+            ],
+            "working": "Removing what's under the marks",
+            "cardTitle": "Checked before saving",
+            "chipA": "0 letters left",
+            "chipB": "Permanent",
+            "cardText": "The new PDF is reopened and searched again. Nothing is left inside the redacted areas.",
+            "saved": "Saved",
+            "savedText": "as a new PDF. The original stays as it was.",
+            "last": { "icon": "bagikan", "k": "Share", "time": "9:44", "v": "Sent through WhatsApp." }
+          },
+          "cmpLabel": "What most PDF readers can't do",
+          "cmpTitle": ["Two versions in.", "Every change, spotted."],
+          "cmp": {
+            "title": "Compare",
+            "old": "Old",
+            "new": "New",
+            "fileOld": "Contract v1.pdf",
+            "fileNew": "Contract v2.pdf",
+            "metaOld": "12 pages",
+            "metaNew": "13 pages",
+            "status": "reading",
+            "engine1": "Engine 1",
+            "engine2": "Engine 2",
+            "caption": "Both PDFs are read side by side by two separate processes on your phone. Every changed word, format, image, and page is highlighted."
+          },
+          "screenAlt": "Lark PDF screenshot:",
+          "galleryLabel": "App screens",
+          "gallery": [
+            { "screen": "beranda", "k": "Home" },
+            { "screen": "anotasi-palet", "k": "Mark up" },
+            { "screen": "baca-sampul", "k": "Read" },
+            { "screen": "ttd-ketik", "k": "Sign" },
+            { "screen": "alat", "k": "Tools" }
           ],
-          "screensLabel": "Screens",
-          "screensTitle": "See it in action",
-          "screenAlt": "App screenshot:",
-          "screens": ["Home", "Reading", "Annotate", "Signature", "Search", "Tools"],
-          "featLabel": "Highlights",
-          "featTitle": "Every PDF tool in one app",
-          "feats": [
-            { "icon": "pindai", "k": "Scan documents", "v": "Paper to PDF with your camera" },
-            { "icon": "stabilo", "k": "Highlights, notes and shapes", "v": "Mark up right on the page" },
-            { "icon": "tandaTangan", "k": "Signatures", "v": "Draw, type, photo or digital (PAdES)" },
-            { "icon": "formulir", "k": "Fill in forms", "v": "Saved straight to the original file" },
-            { "icon": "ocr", "k": "Recognize text (OCR)", "v": "Make scans searchable" },
-            { "icon": "word", "k": "PDF to Word", "v": "Plus merge, split and compress" }
+          "whyLabel": "Why Lark PDF",
+          "why": [
+            { "img": "gratis", "h": ["Free.", "Every feature."], "p": "No Pro version, no subscription, no watermark. Lark PDF runs on voluntary donations through the Support button." },
+            { "img": "diHp", "h": ["Documents", "stay on your phone."], "p": "Reading, editing, and even OCR run on the device. Every PDF opens in an isolated process and is never uploaded." },
+            { "img": "tanpaIklan", "h": ["Calm,", "with no ads."], "p": "No ads, no ad trackers, no account. Open the app and start reading." }
           ],
-          "allFeatures": "All features",
-          "safeLabel": "Security",
-          "safeHeading": "Your documents stay yours",
-          "safeCards": [
-            { "icon": "perisai", "k": "Safe from malicious PDFs", "v": "Every PDF opens in an isolated process run by Lark Engine, our PDF engine, with no permissions at all. A malicious PDF stays trapped there, away from your data." },
-            { "icon": "larangan", "k": "No ads, no trackers", "v": "No ads or trackers, only an anonymous count of active devices that you can turn off. All processing, including OCR, runs on your phone; documents are never uploaded." }
+          "box": [
+            { "img": "tumpuk", "h": "Merge, split, organize", "p": "Combine files, split by chapter or every few pages, insert blank pages." },
+            { "img": "pindai", "h": "Scan with OCR", "p": "Photograph paper into a PDF. The text is recognized, so you can search and copy it." },
+            { "img": "pensil", "h": "Edit text and images", "p": "Change words in their original font, move or replace pictures." },
+            { "img": "gembok", "h": "Password lock", "p": "AES-256 encryption. Block printing or copying, or remove a password you know." },
+            { "img": "word", "h": "PDF to Word", "p": "Paragraphs, tables, columns and letterheads come out in order. No page limit." },
+            { "img": "kompres", "h": "Compress", "p": "Shrink PDFs before you send them, especially bulky scans." }
           ],
-          "privacyLink": "Read the privacy policy",
-          "ctaTitle": "Lark PDF Reader: Simple & Fast",
-          "ctaText": "Open, sign and edit PDFs on your phone. Free, no ads, no account."
+          "useLabel": "Who it's for",
+          "useTitle": "Made for the daily pile of PDFs.",
+          "use": [
+            { "img": "avatar-mahasiswa", "p": "Highlight papers, search for a quote across every PDF at once, then turn a chapter into Word for revisions.", "k": "Students", "v": "Papers, handouts, theses" },
+            { "img": "avatar-kantor", "p": "A contract from WhatsApp gets signed on the spot and sent back without printing a single page.", "k": "Office workers", "v": "Contracts, invoices, reports" },
+            { "img": "avatar-guru", "p": "Compare manuscript revisions, leave notes on the page, and listen to material with read aloud.", "k": "Teachers", "v": "Manuscripts, lessons, tests" },
+            { "img": "avatar-berkas", "p": "Scan IDs and receipts, lock them with a password, then compress them to fit an online form.", "k": "Paperwork", "v": "IDs, receipts, forms" }
+          ],
+          "faqLabel": "Questions",
+          "faqTitle": ["Fair", "questions."],
+          "faqMore": "More answers on the Help page",
+          "faq": [
+            { "q": "What is Lark PDF Reader?", "a": "A PDF reader and editor for Android from Larkon Technologies. It opens, marks up, fills in, signs, and converts PDFs, all on your phone." },
+            { "q": "Do I need an internet connection?", "a": "Not for reading and editing. The internet is only used to download the OCR and translation models once, for donations, and for the anonymous count of active devices." },
+            { "q": "Which phones are supported?", "a": "Android 9 and up, including tablets and foldables. Keyboard, mouse, and stylus are supported too." },
+            { "q": "Can it open password-protected PDFs?", "a": "Yes. Passwords can be remembered securely, and you can also add or remove a PDF's password from the Tools menu." },
+            { "q": "Why does it ask for All files access?", "a": "Only for the All PDFs feature, which lists every PDF on your phone. Without it you can still open PDFs with Open with, Recent, and folders you pick." }
+          ],
+          "faqSoon": {
+            "q": "When will it be on Google Play?",
+            "a": "Lark PDF Reader is in review at Google Play. Once it is live, the buttons on this page will point straight to it."
+          },
+          "ctaTitle": "PDFs, sorted on your phone.",
+          "ctaText": "Install it once, then open every PDF with it.",
+          "footerTagline": ["Read it, mark it, sign it.", "All on your phone."],
+          "signLabel": "Digital signatures",
+          "signTitle": ["A signature", "anyone can verify."],
+          "signText": "Besides a drawn signature, Lark PDF can sign with a digital certificate under the PAdES standard, so anyone can confirm nothing changed afterwards. Signed PDFs you receive are checked automatically.",
+          "sign": {
+            "file": "Final contract.pdf",
+            "meta": "2 signatures",
+            "rows": [
+              { "status": "utuh", "k": "First party", "badge": "PAdES", "v": "Intact. Nothing has changed since signing." },
+              { "status": "berubah", "k": "Second party", "v": "Page 4 was edited after this signature." }
+            ],
+            "legend": ["Green: intact since signing", "Amber: changed after signing", "Red: the signature is broken"]
+          },
+          "findLabel": "Search every PDF",
+          "findTitle": ["Which PDF was", "that quote in?"],
+          "findText": "Type one word and Lark PDF searches inside every PDF on your phone at once, including scans whose text has been recognized. Tap a result and the PDF opens on that page.",
+          "findAlt": "Lark PDF search results across several PDFs",
+          "basicLabel": "Also included",
+          "basicTitle": "Plus everything you expect from a PDF reader.",
+          "basic": [
+            { "icon": "stabilo", "k": "Highlighter, pen, shapes and notes" },
+            { "icon": "formulir", "k": "Fill in forms" },
+            { "icon": "tandaTangan", "k": "Drawn, typed or photo signatures" },
+            { "icon": "warnaHalaman", "k": "Night and sepia pages" },
+            { "icon": "penanda", "k": "Bookmarks and outline" },
+            { "icon": "bacaKeras", "k": "Read aloud, even with the screen off" },
+            { "icon": "terjemah", "k": "Translate on the device" },
+            { "icon": "modeBaca", "k": "Reading mode with adjustable text" },
+            { "icon": "kananKeKiri", "k": "Single page, two pages, right to left" },
+            { "icon": "layarUtama", "k": "Widgets and shortcuts" },
+            { "icon": "gembok", "k": "Passwords remembered securely" },
+            { "icon": "papanKetik", "k": "Keyboard, mouse and stylus" }
+          ]
         },
         "features": {
           "title": "Features",
           "desc": "Every Lark PDF Reader feature: read, annotate, sign, fill forms, edit, scan, OCR, merge, split, compress and more. All free.",
           "heading": "Everything you need for PDFs",
-          "intro": "Every feature is free, with no ads and no account.",
+          "intro": "Everything in Lark PDF Reader for reading and working with PDFs on Android. All free.",
+          "releaseNote": "Lark PDF Reader is in review at Google Play. Every feature below is already in the app and ready once it goes live.",
           "groups": [
             {
               "h": "Read",
@@ -479,7 +658,7 @@
           "title": "Help",
           "desc": "Quick answers about Lark PDF Reader.",
           "heading": "How can we help?",
-          "intro": "Quick answers about Lark PDF Reader. Still stuck? Send us an email.",
+          "intro": "Quick answers about Lark PDF Reader. Still have a question? Send us an email.",
           "faqLabel": "Common questions",
           "moreTitle": "Still need help?",
           "sections": [
@@ -510,7 +689,7 @@
             {
               "h": "Are my documents uploaded?",
               "p": [
-                "No. All processing, including OCR and AI, happens on your device."
+                "No. All processing, including OCR and translation, happens on your device."
               ]
             }
           ]
@@ -522,7 +701,7 @@
           "intro": "An Android PDF reader and editor from Larkon Technologies. Free, no ads, and your documents are processed on your phone.",
           "appLabel": "App",
           "status": "Status",
-          "statusSoon": "Coming soon to Google Play",
+          "statusSoon": "In review at Google Play",
           "statusLive": "On Google Play",
           "package": "Package name",
           "android": "Android",
@@ -533,7 +712,7 @@
           "supportLabel": "Support",
           "supportTitle": "Support Lark PDF",
           "supportLive": "Every feature stays free. Donate via Saweria.",
-          "supportSoon": "Every feature stays free. Optional donations open in the app after launch.",
+          "supportSoon": "Every feature stays free. Donations are optional.",
           "legalLabel": "Legal",
           "emailLabel": "Email",
           "langLabel": "Site language"

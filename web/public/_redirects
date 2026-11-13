@@ -1,0 +1,12 @@
+/en / 301
+/en/* /:splat 301
+/fitur /id/fitur/ 301
+/fitur/* /id/fitur/:splat 301
+/bantuan /id/bantuan/ 301
+/bantuan/* /id/bantuan/:splat 301
+/tentang /id/tentang/ 301
+/tentang/* /id/tentang/:splat 301
+/privasi /id/privasi/ 301
+/privasi/* /id/privasi/:splat 301
+/ketentuan /id/ketentuan/ 301
+/ketentuan/* /id/ketentuan/:splat 301
