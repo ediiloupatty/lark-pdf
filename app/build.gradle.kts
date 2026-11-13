@@ -29,6 +29,28 @@ android {
         }
     }
 
+    // Terjemah (ML Kit Translate, ±16 MB terpasang per HP) jadi modul on-demand: diunduh Play saat
+    // pertama dipakai, bersama model bahasanya. Lihat data/ModulTerjemah.kt.
+    dynamicFeatures += setOf(":terjemah")
+
+    androidResources {
+        // Hanya bahasa app (data/Bahasa.kt, 18 bahasa) yang ikut ke resources.arsc. Pustaka (Material,
+        // Play services, Billing) membawa puluhan bahasa lain; di bahasa itu app tampil Inggris, jadi
+        // teks pustakanya ikut Inggris. Varian wilayah zh/pt dari pustaka tetap disimpan.
+        localeFilters += listOf(
+            "en", "in", "id", "ja", "ko", "b+zh+Hans", "b+zh+Hant", "zh-rCN", "zh-rTW", "zh-rHK",
+            "de", "fr", "es", "pt", "pt-rBR", "ru", "it", "pl", "tr", "vi", "th", "hi", "ar",
+        )
+    }
+
+    // Semua bahasa ikut terpasang, bukan hanya bahasa HP. Tanpa ini Play hanya mengirim string bahasa
+    // HP, jadi bahasa yang dipilih di Setelan › Bahasa jatuh ke Inggris di instalasi Play.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     signingConfigs {
         if (propertiKunci.containsKey("storeFile")) {
             create("release") {
@@ -75,6 +97,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     // 18 bahasa (sama dengan Lark Audio): terjemahan yang hilang membuat UI campur bahasa.
@@ -100,8 +123,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.document.scanner)
     implementation(libs.mlkit.text.recognition)
-    implementation(libs.mlkit.translate)
     implementation(libs.mlkit.language.id)
+    implementation(libs.play.feature.delivery)
     implementation(libs.billing)
     testImplementation(libs.junit)
 }

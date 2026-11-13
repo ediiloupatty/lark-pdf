@@ -29,10 +29,13 @@ import kotlin.math.roundToInt
  *
  * Satu klien = satu proses mesin ([layanan]); pembaca dan pengindeks memakai
  * proses berbeda supaya tak saling menunggu dan PDF jahat tak menjatuhkan keduanya.
+ * [latar] = kerja yang tak ditunggu pengguna (indeks Cari): proses mesinnya tak dinaikkan ke
+ * prioritas CPU depan, jadi layar dan pembaca tetap lancar selagi ia bekerja.
  */
 class LarkEngine(
     context: Context,
     private val layanan: Class<out MesinService> = Mesin1Service::class.java,
+    private val latar: Boolean = false,
 ) : Closeable {
     private val app = context.applicationContext
     private val kunci = Mutex()
@@ -113,7 +116,8 @@ class LarkEngine(
             }
         }
         koneksi = baru
-        if (!app.bindService(Intent(app, layanan), baru, Context.BIND_AUTO_CREATE)) {
+        val bendera = if (latar) Context.BIND_AUTO_CREATE or Context.BIND_NOT_FOREGROUND else Context.BIND_AUTO_CREATE
+        if (!app.bindService(Intent(app, layanan), baru, bendera)) {
             koneksi = null
             lanjut.resumeWithException(GalatMesin(Galat.MESIN_MATI))
         }

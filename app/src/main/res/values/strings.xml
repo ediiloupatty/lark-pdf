@@ -116,7 +116,7 @@
     <string name="bantuan">Help</string>
     <string name="tentang">About</string>
     <string name="lisensi">Open-source licenses</string>
-    <string name="url_bantuan">https://larkpdf.com/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/help/</string>
 
     <string name="daftar_isi">Contents</string>
     <string name="penanda">Bookmarks</string>

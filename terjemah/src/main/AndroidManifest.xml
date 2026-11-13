@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:dist="http://schemas.android.com/apk/distribution"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Diunduh saat Terjemah pertama dipakai. fusing: APK universal (tanpa Play) tetap memuatnya. -->
+    <dist:module
+        dist:instant="false"
+        dist:title="@string/terjemah">
+        <dist:delivery>
+            <dist:on-demand />
+        </dist:delivery>
+        <dist:fusing dist:include="true" />
+    </dist:module>
+
+    <application>
+        <!-- Proses sendiri: ML Kit di proses ini mulai SETELAH modul terpasang, jadi komponen
+             terjemahannya ikut terdaftar. Model bahasa dilepas saat proses ini dihentikan. -->
+        <service
+            android:name="com.larkpdf.terjemah.LayananTerjemah"
+            android:exported="false"
+            android:process=":terjemah" />
+
+        <!-- Jangan deklarasikan ulang service penemu ML Kit di split ini: saat modul terpasang,
+             deklarasinya menimpa milik base dan hanya membawa registrar terjemah, sehingga
+             CommonComponentRegistrar hilang dan app crash saat mulai (ModelFileHelper tak ada).
+             Registrar terjemah didaftarkan di manifest app. -->
+        <service
+            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
+            tools:node="remove" />
+    </application>
+</manifest>

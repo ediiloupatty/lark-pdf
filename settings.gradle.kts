@@ -18,4 +18,5 @@ rootProject.name = "LarkPdfReader"
 
 // :app    — Activity, navigasi, layar
 // :engine — Lark Engine: JNI C++ di atas PDFium, berjalan di proses terisolasi
-include(":app", ":engine")
+// :terjemah — modul fitur on-demand: ML Kit Translate (±16 MB terpasang) baru diunduh saat Terjemah dipakai
+include(":app", ":engine", ":terjemah")

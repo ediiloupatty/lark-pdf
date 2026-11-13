@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.larkpdf.app.Wadah
+import com.larkpdf.app.data.Memori
 import com.larkpdf.app.data.AksesSemuaFile
 import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.GambarMasuk
@@ -120,13 +121,20 @@ class PembacaState(
     private var sandiAktif: String? = null
     private var sudahDipulihkan = false
     // Kunci = halaman + lebar: dua halaman berdampingan dirender lebih kecil daripada satu halaman.
-    private val cache = object : LruCache<Long, Bitmap>(64 * 1024 * 1024) {
+    private val cache = object : LruCache<Long, Bitmap>(Memori.bita(context, 64 * 1024 * 1024)) {
         override fun sizeOf(key: Long, value: Bitmap) = value.byteCount
     }
-    private val cacheMini = object : LruCache<Int, Bitmap>(16 * 1024 * 1024) {
+    private val cacheMini = object : LruCache<Int, Bitmap>(Memori.bita(context, 16 * 1024 * 1024)) {
         override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
     }
     private val cacheTeks = LruCache<Int, String>(16)
+
+    // App ditinggal dan sistem butuh memori: sisakan halaman yang terakhir dilihat (kembali tanpa kedip),
+    // sisanya dirender ulang saat dibutuhkan.
+    private val pemantauMemori = Memori.saatDiLatar(context) {
+        cache.trimToSize(cache.maxSize() / 3)
+        cacheMini.evictAll()
+    }
     private val cacheTautan = LruCache<Int, List<Tautan>>(32)
     private val cacheCatatan = LruCache<Int, List<Catatan>>(32)
     private val cacheIsian = LruCache<Int, List<Isian>>(32)
@@ -801,6 +809,7 @@ class PembacaState(
     }
 
     fun tutup() {
+        context.applicationContext.unregisterComponentCallbacks(pemantauMemori)
         val d = dokumen
         dokumen = null
         sandiAktif = null

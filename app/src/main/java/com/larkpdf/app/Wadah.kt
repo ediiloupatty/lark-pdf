@@ -34,6 +34,7 @@ import com.larkpdf.app.data.Tema
 import com.larkpdf.app.data.banding.Pembanding
 import com.larkpdf.app.data.SumberIndeks
 import com.larkpdf.app.widget.Widget
+import com.google.android.play.core.splitcompat.SplitCompat
 import com.larkpdf.engine.LarkEngine
 import com.larkpdf.engine.Mesin2Service
 import com.larkpdf.engine.Mesin3Service
@@ -75,13 +76,13 @@ class Wadah(private val app: Context) {
     val detak = Detak(setelan)
 
     /** Terjemahan & pengenal bahasa: pustakanya baru dimuat saat pertama dipakai. */
-    val penerjemah by lazy { Penerjemah() }
+    val penerjemah by lazy { Penerjemah(app) }
 
     /** Bandingkan: PDF baru dibaca proses mesin ketiga, paralel dengan yang lama di proses mesin app. */
     val pembanding by lazy { Pembanding(app, engine, LarkEngine(app, Mesin3Service::class.java), brankas) }
 
     /** Isi semua PDF untuk layar Cari, diambil lewat proses mesin kedua. */
-    val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java), brankas)
+    val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java, latar = true), brankas)
 
     /** Naik tiap bahasa app berganti: widget dan pintasan ditulis ulang dengan teks barunya. */
     private val versiBahasa = MutableStateFlow(0)
@@ -222,6 +223,9 @@ class LarkApp : Application() {
     // Proses mesin (isolatedProcess) ikut membuat LarkApp tapi dilarang membuka SharedPreferences.
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(if (Process.isIsolated()) base else Bahasa.bungkus(base))
+        // Modul on-demand (terjemah) yang baru dipasang langsung terbaca di proses baru, termasuk saat
+        // diuji lewat bundletool --local-testing (modul tiruan disalin ke penyimpanan app).
+        if (!Process.isIsolated()) SplitCompat.install(this)
     }
 
     override fun onCreate() {

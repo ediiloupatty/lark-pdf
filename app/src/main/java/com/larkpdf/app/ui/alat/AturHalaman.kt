@@ -78,6 +78,7 @@ import androidx.compose.ui.zIndex
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
 import com.larkpdf.app.data.InfoBerkas
+import com.larkpdf.app.data.Memori
 import com.larkpdf.app.ui.BarisIkon
 import com.larkpdf.app.ui.KiriKeKanan
 import com.larkpdf.app.ui.TombolAksen
@@ -128,7 +129,7 @@ fun AturHalaman(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onHasil: (
     var sibuk by remember { mutableStateOf(false) }
     var lembarSisip by remember { mutableStateOf(false) }
     var tanyaBuang by remember { mutableStateOf(false) }
-    val cache = remember { object : LruCache<Long, Bitmap>(24 * 1024 * 1024) { override fun sizeOf(key: Long, value: Bitmap) = value.byteCount } }
+    val cache = remember { object : LruCache<Long, Bitmap>(Memori.bita(context, 24 * 1024 * 1024)) { override fun sizeOf(key: Long, value: Bitmap) = value.byteCount } }
     val grid = rememberLazyGridState()
 
     fun halamanDari(d: Dokumen, sumber: Int, ukuran: List<Pair<Float, Float>>): List<HalamanAtur> = List(d.jumlahHalaman) { i ->

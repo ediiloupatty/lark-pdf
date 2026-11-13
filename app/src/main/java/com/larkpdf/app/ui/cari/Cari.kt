@@ -175,10 +175,13 @@ private fun HasilSatuDokumen(wadah: Wadah, h: HasilDokumen, bentang: Boolean, on
     }
 }
 
+private val AMBER = Color(0xFFFFC44D)
+
 @Composable
 private fun BarisTemuan(t: Temuan, onClick: () -> Unit) {
     val w = Lark.warna
-    val sorot = SpanStyle(background = w.aksen.copy(alpha = 0.22f), color = if (w.gelap) Color(0xFFFFE3A3) else w.aksenTeks)
+    // Sorotan amber seperti stabilo di situs; aksen biru dipakai untuk aksi.
+    val sorot = SpanStyle(background = AMBER.copy(alpha = if (w.gelap) 0.24f else 0.55f), color = if (w.gelap) Color(0xFFFFE3A3) else w.teks)
     val teks = remember(t.potongan, sorot) { potongan(t.potongan, sorot) }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 42.dp, top = 6.dp, bottom = 10.dp),

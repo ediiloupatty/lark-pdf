@@ -85,11 +85,11 @@ object Widget {
 
     private val GELAP = Palet(
         R.drawable.widget_latar_gelap, R.drawable.widget_tombol_gelap, R.id.w_kemajuan_gelap,
-        0xFFF4F0EB.toInt(), 0xFFA8A19B.toInt(), 0xFFFFC44D.toInt(), 0xFFF4F0EB.toInt(), 0x14FFFFFF,
+        0xFFEEF3FA.toInt(), 0xFFA3B0C4.toInt(), 0xFF5AA2FF.toInt(), 0xFFEEF3FA.toInt(), 0x14FFFFFF,
     )
     private val TERANG = Palet(
         R.drawable.widget_latar_terang, R.drawable.widget_tombol_terang, R.id.w_kemajuan_terang,
-        0xFF1C1A18.toInt(), 0xFF6B645E.toInt(), 0xFF7A4E00.toInt(), 0xFF1C1A18.toInt(), 0x14000000,
+        0xFF0F1D36.toInt(), 0xFF56627A.toInt(), 0xFF0A57C2.toInt(), 0xFF0F1D36.toInt(), 0x140F1D36,
     )
 
     private val BARIS_ID = listOf(

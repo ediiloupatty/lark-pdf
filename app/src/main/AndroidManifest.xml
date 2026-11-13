@@ -119,10 +119,22 @@
                 android:resource="@xml/widget_lark" />
         </receiver>
 
-        <!-- Model OCR (huruf Latin) diunduh Play Services saat app dipasang. -->
+        <!-- Model OCR (huruf Latin) dan pengenal bahasa diunduh Play Services saat app dipasang. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="ocr" />
+            android:value="ocr,langid" />
+
+        <!-- Registrar ML Kit Translate (modul :terjemah) didaftarkan di sini, bukan di split
+             (lihat terjemah/src/main/AndroidManifest.xml). Sebelum modul terpasang kelasnya tak ada
+             dan ML Kit melewatinya. -->
+        <service
+            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.nl.translate.NaturalLanguageTranslateRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+        </service>
 
         <service
             android:name=".LayananBaca"

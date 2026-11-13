@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.larkpdf.app.data.Bahasa
+import com.larkpdf.app.data.ModulTerjemah
 import com.larkpdf.app.data.Tema
 import com.larkpdf.app.ui.AplikasiLark
 import com.larkpdf.app.ui.pembaca.PintasanPembaca
@@ -28,6 +29,7 @@ import com.larkpdf.app.ui.tema.LarkTema
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
+import java.lang.ref.WeakReference
 
 /** Yang diminta dari luar app: "Buka dengan", Bagikan, tautan, widget, atau pintasan di ikon. */
 sealed interface Masukan {
@@ -81,6 +83,17 @@ class MainActivity : ComponentActivity() {
                 AplikasiLark(wadah, masuk)
             }
         }
+    }
+
+    // Unduhan modul Terjemah yang besar bisa meminta konfirmasi lewat dialog Play di layar ini.
+    override fun onResume() {
+        super.onResume()
+        ModulTerjemah.aktivitas = WeakReference(this)
+    }
+
+    override fun onPause() {
+        if (ModulTerjemah.aktivitas?.get() === this) ModulTerjemah.aktivitas = null
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {

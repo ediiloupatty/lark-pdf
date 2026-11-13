@@ -6,7 +6,7 @@ Pembaca dan editor PDF Android, 100% gratis, tanpa iklan; mesin PDF sendiri (Lar
 
 **Status 9 Okt 2026:** tahap Fondasi — PRD, logo (Kilat), situs. Semua fitur masuk v1.0 (produksi Sep 2027). Kerangka Android + Lark Engine inti dibuat 9 Okt (build debug + rilis lolos, uji unit 9/9); UI menunggu mockup.
 
-- Situs live: https://larkon-pdf.ediloupatty.workers.dev (Worker aset statis `larkon-pdf`, akun Cloudflare cochaulan). `*.workers.dev` diblokir DNS ISP XL — pasang domain sendiri sebelum rilis.
+- Situs live: https://larkpdf.com (Worker aset statis `larkon-pdf`, akun Cloudflare cochaulan; domain dibeli di Rumahweb, nameserver Cloudflare monika/rayden). Alamat lama larkon-pdf.ediloupatty.workers.dev tetap hidup untuk build app lama (diblokir DNS ISP XL).
 
 - PRD (utama): https://claude.ai/code/artifact/aed88718-e2df-4055-90a1-d44e6ca62df6
 - Salinan lokal: [`docs/PRD.md`](docs/PRD.md) — versi lama sebelum revisi 9 Okt; acuan tetap PRD utama
@@ -42,7 +42,7 @@ cd web
 npm install               # sekali: wrangler lokal
 py -I src\siapkan_aset.py # bila huruf atau screenshot app berubah
 node build.mjs            # tulis ulang public/
-start public\index.html   # pratinjau langsung (tautan relatif, tanpa server)
+npm run preview            # build + pratinjau di http://127.0.0.1:4173/
 npm test                  # uji penghitung perangkat aktif (Node 22.13+, node:sqlite)
 npm run deploy            # build + wrangler deploy (Worker larkon-pdf: aset statis + /api/*)
 npx wrangler secret put ADMIN_TOKEN   # sekali: sama dengan pdfStatsToken di local.properties Lark Console

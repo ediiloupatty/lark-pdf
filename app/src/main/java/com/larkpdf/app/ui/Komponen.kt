@@ -135,18 +135,18 @@ fun SampulHalaman(wadah: Wadah, entri: Entri, lebar: Dp, tinggi: Dp, bayangan: D
             .size(lebar, tinggi)
             .shadow(bayangan, bentuk)
             .clip(bentuk)
-            .background(Color(0xFFFAF8F5)),
+            .background(Color(0xFFFAFBFD)),
     ) {
         val isi = gambar
         if (isi != null) {
             Image(isi, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
         } else {
             Column(Modifier.padding(lebar / 8), verticalArrangement = Arrangement.spacedBy(lebar / 14)) {
-                Box(Modifier.width(lebar / 2).height(lebar / 12).background(Color(0xFF2B2724)))
-                repeat(3) { Box(Modifier.fillMaxWidth().height(lebar / 22).background(Color(0xFFD8D2CB))) }
+                Box(Modifier.width(lebar / 2).height(lebar / 12).background(Color(0xFF0F1D36)))
+                repeat(3) { Box(Modifier.fillMaxWidth().height(lebar / 22).background(Color(0xFFDAE2ED))) }
             }
             if (entri.bersandi) {
-                Icon(Ikon.gembok, contentDescription = null, tint = Color(0xFF8A817A), modifier = Modifier.align(Alignment.Center).size(lebar / 2.5f))
+                Icon(Ikon.gembok, contentDescription = null, tint = Color(0xFF8591A6), modifier = Modifier.align(Alignment.Center).size(lebar / 2.5f))
             }
         }
     }
