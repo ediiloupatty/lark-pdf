@@ -7,7 +7,7 @@
   "shortName": "Lark PDF",
   "packageId": "com.larkpdf.app",
   "company": "Larkon Technologies",
-  "updated": "2026-11-01",
+  "updated": "2026-11-13",
   "defaultLocale": "en",
   "layar": ["beranda", "baca-sampul", "anotasi-palet", "ttd-ketik", "cari", "alat"],
   "languages": ["English", "Bahasa Indonesia", "日本語", "한국어", "简体中文", "繁體中文", "Deutsch", "Français", "Español", "Português (Brasil)", "Русский", "Italiano", "Polski", "Türkçe", "Tiếng Việt", "ไทย", "हिन्दी", "العربية"],
@@ -40,7 +40,7 @@
         "footerLang": "Bahasa",
         "tocLabel": "Daftar isi",
         "updatedLabel": "Berlaku sejak",
-        "dateFormat": "9 Oktober 2026",
+        "dateFormat": "13 November 2026",
         "contactLabel": "Kontak",
         "notFoundTitle": "Halaman tidak ditemukan",
         "notFoundBody": "Tautan ini sudah tidak ada atau salah ketik.",
@@ -313,7 +313,7 @@
             {
               "h": "Ringkasnya",
               "p": [
-                "Lark PDF Reader tidak mengumpulkan, mengunggah, atau membagikan dokumen dan data pribadi Anda. Tidak ada iklan atau pelacak. Satu-satunya yang dikirim ke kami adalah hitungan anonim perangkat aktif, tanpa ID, dan bisa dimatikan."
+                "Lark PDF Reader tidak mengumpulkan, mengunggah, atau membagikan dokumen dan data pribadi Anda. Tidak ada iklan atau pelacak. Hanya dua hal yang pernah sampai ke kami: hitungan anonim perangkat aktif tanpa ID yang bisa dimatikan, dan laporan yang Anda pilih untuk dikirim."
               ]
             },
             {
@@ -326,7 +326,7 @@
             {
               "h": "Kapan aplikasi memakai internet",
               "p": [
-                "Hanya untuk: donasi lewat Google Play, mengunduh model bahasa untuk fitur di perangkat (OCR, terjemah, AI), membuka PDF dari tautan yang Anda pilih, dan hitungan anonim di bawah. Dokumen Anda tidak pernah dikirim ke mana pun."
+                "Hanya untuk: donasi lewat Google Play, mengunduh model bahasa untuk fitur di perangkat (OCR, terjemah, AI), membuka PDF dari tautan yang Anda pilih, hitungan anonim di bawah, dan laporan yang Anda pilih untuk dikirim. Dokumen Anda tidak pernah dikirim ke mana pun."
               ]
             },
             {
@@ -335,6 +335,14 @@
                 "Supaya kami tahu berapa orang memakai Lark PDF, selagi aplikasi terbuka di layar ia mengirim satu sinyal kecil tiap menit ke server kami (Cloudflare). Isinya hanya versi aplikasi dan apakah aplikasi baru dibuka.",
                 "Sinyal itu tanpa ID perangkat, ID iklan, akun, atau isi dokumen. Server tidak menyimpan alamat IP, jenis HP, atau lokasi; yang disimpan hanya jumlah per menit dan per versi aplikasi, lalu dihapus setelah 40 hari. Karena tanpa ID, hitungan ini tak bisa dihubungkan ke Anda atau ke perangkat Anda.",
                 "Matikan kapan saja di Setelan > Privasi > Hitungan anonim."
+              ]
+            },
+            {
+              "h": "Laporan yang Anda kirim",
+              "p": [
+                "Di Setelan > Laporkan masalah, Anda bisa mengirim pesan kepada kami. Bila aplikasi tertutup tiba-tiba, saat dibuka lagi aplikasi menanyakan apakah laporan crash boleh dikirim. Tidak ada yang terkirim sebelum Anda menekan Kirim.",
+                "Laporan berisi pesan Anda, email Anda hanya bila diisi (agar kami bisa membalas), versi aplikasi, merek dan model HP, versi Android, bahasa, dan untuk crash catatan galatnya. Alamat berkas dan nama PDF dihapus dari catatan sebelum dikirim. Isi dokumen tidak pernah ikut.",
+                "Laporan disimpan di server kami (Cloudflare) paling lama 180 hari, tanpa alamat IP atau ID perangkat, dan hanya dibaca pengembang untuk memperbaiki masalah dan membalas Anda."
               ]
             },
             {
@@ -451,7 +459,7 @@
         "footerLang": "Language",
         "tocLabel": "Contents",
         "updatedLabel": "Effective",
-        "dateFormat": "October 9, 2026",
+        "dateFormat": "November 13, 2026",
         "contactLabel": "Contact",
         "notFoundTitle": "Page not found",
         "notFoundBody": "This link no longer exists or has a typo.",
@@ -724,7 +732,7 @@
             {
               "h": "In short",
               "p": [
-                "Lark PDF Reader does not collect, upload, or share your documents or personal data. No ads or trackers. The only thing sent to us is an anonymous count of active devices, with no ID, and you can turn it off."
+                "Lark PDF Reader does not collect, upload, or share your documents or personal data. No ads or trackers. Only two things ever reach us: an anonymous count of active devices, with no ID, which you can turn off, and reports you choose to send."
               ]
             },
             {
@@ -737,7 +745,7 @@
             {
               "h": "When the app uses the internet",
               "p": [
-                "Only for donations through Google Play, downloading language models for on-device features (OCR, translation, AI), opening PDFs from links you choose, and the anonymous count below. Your documents are never sent anywhere."
+                "Only for donations through Google Play, downloading language models for on-device features (OCR, translation, AI), opening PDFs from links you choose, the anonymous count below, and reports you choose to send. Your documents are never sent anywhere."
               ]
             },
             {
@@ -746,6 +754,14 @@
                 "So we know how many people use Lark PDF, while the app is open on screen it sends one tiny signal per minute to our server (Cloudflare). It contains only the app version and whether the app was just opened.",
                 "The signal carries no device ID, advertising ID, account, or document content. The server does not store IP addresses, phone models, or location; it keeps only totals per minute and per app version, deleted after 40 days. With no ID, the count cannot be linked to you or your device.",
                 "Turn it off anytime in Settings > Privacy > Anonymous usage count."
+              ]
+            },
+            {
+              "h": "Reports you send",
+              "p": [
+                "In Settings > Report a problem you can send us a message. If the app closes unexpectedly, it asks the next time you open it whether to send a crash report. Nothing is sent unless you tap Send.",
+                "A report contains your message, your email only if you enter it (so we can reply), the app version, phone brand and model, Android version, language, and for a crash the error log. File paths and PDF names are removed from the log before it is sent. Document contents are never included.",
+                "Reports are stored on our server (Cloudflare) for at most 180 days, without IP address or device ID, and are read only by the developer to fix problems and reply to you."
               ]
             },
             {

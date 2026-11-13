@@ -1,6 +1,7 @@
 // Situs Lark PDF Reader — Worker aset statis (Cloudflare kini menyarankan Workers,
 // bukan Pages, untuk situs statis baru) plus src/worker.js untuk /api/* saja:
-// hitungan perangkat aktif anonim dari app dan ringkasannya untuk Lark Console.
+// hitungan perangkat aktif anonim dari app dan ringkasannya untuk Lark Console, serta laporan
+// masalah/saran/crash dari app (src/laporan.js) dan pembacanya di /api/admin/.
 // Deploy: npm run deploy  (build.mjs lalu wrangler deploy)
 // _headers di public/ dibaca Workers seperti di Pages; 404.html lewat not_found_handling.
 // Rahasia: wrangler secret put ADMIN_TOKEN (sama dengan pdfStatsToken di local.properties Console).
@@ -26,9 +27,19 @@
     "run_worker_first": ["/api/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "HITUNGAN", "class_name": "Hitungan" }]
+    "bindings": [
+      { "name": "HITUNGAN", "class_name": "Hitungan" },
+      { "name": "LAPORAN", "class_name": "Laporan" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hitungan"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Hitungan"] },
+    { "tag": "v2", "new_sqlite_classes": ["Laporan"] }
+  ],
   // Per IP per menit; app mengirim 1 detak per menit, jadi 120 = banyak HP di balik satu IP operator.
-  "ratelimits": [{ "name": "BATAS_DETAK", "namespace_id": "4801", "simple": { "limit": 120, "period": 60 } }]
+  // Laporan: 10 per IP per menit, cukup untuk antrean luring yang terkirim bersamaan.
+  "ratelimits": [
+    { "name": "BATAS_DETAK", "namespace_id": "4801", "simple": { "limit": 120, "period": 60 } },
+    { "name": "BATAS_LAPOR", "namespace_id": "4802", "simple": { "limit": 10, "period": 60 } }
+  ]
 }
