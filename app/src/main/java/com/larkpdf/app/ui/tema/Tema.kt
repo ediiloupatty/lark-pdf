@@ -23,7 +23,8 @@ import java.util.Locale
 /**
  * Palet situs larkpdf.com (web/src/site.css): kertas putih kebiruan, tinta biru malam, aksen biru Lark
  * dari lembar belakang ikon, merah ikon. Amber petir tinggal untuk favorit, kemajuan baca, dan sorotan.
- * Gelap memakai biru malam kaki situs (#0B1528), aksennya biru yang lebih terang supaya tetap terbaca.
+ * Gelap = hitam pekat (piksel OLED padam), lembar dan kapsul abu sangat gelap supaya tetap terpisah dari latar;
+ * aksennya biru yang lebih terang supaya tetap terbaca.
  */
 @Immutable
 data class WarnaLark(
@@ -45,13 +46,13 @@ data class WarnaLark(
 
 val WarnaGelap = WarnaLark(
     gelap = true,
-    latar = Color(0xFF0B1528),
-    permukaan = Color(0xFF15223B),
-    kapsul = Color(0xEB1B2945),
-    teks = Color(0xFFEEF3FA),
-    teks2 = Color(0xFFA3B0C4),
-    teks3 = Color(0xFF8592A8),
-    garis = Color(0x14FFFFFF),
+    latar = Color(0xFF000000),
+    permukaan = Color(0xFF111111),
+    kapsul = Color(0xEB1A1A1A),
+    teks = Color(0xFFF2F2F2),
+    teks2 = Color(0xFFA6A6A6),
+    teks3 = Color(0xFF8A8A8A),
+    garis = Color(0x1FFFFFFF),
     aksen = Color(0xFF5AA2FF),
     diatasAksen = Color(0xFF06142B),
     aksenTeks = Color(0xFF5AA2FF),

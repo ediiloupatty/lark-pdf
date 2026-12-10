@@ -4,5 +4,5 @@
     <style name="Theme.Lark" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/latar</item>
     </style>
-    <color name="latar">#FF0B1528</color>
+    <color name="latar">#FF000000</color>
 </resources>

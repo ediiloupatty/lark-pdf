@@ -24,23 +24,37 @@ object AksiDokumen {
      * Izin baca dari app pengirim (mis. WhatsApp) belum tentu boleh diteruskan,
      * jadi PDF disalin dulu ke cache privat lalu dibagikan lewat FileProvider sendiri.
      */
-    suspend fun bagikan(context: Context, uri: String, nama: String) {
+    suspend fun bagikan(context: Context, uri: String, nama: String) = bagikanBanyak(context, listOf(uri to nama))
+
+    /** Satu atau beberapa PDF ([uri] to nama) sekaligus; yang tak bisa dibaca lagi dilewati. */
+    suspend fun bagikanBanyak(context: Context, berkas: List<Pair<String, String>>) {
         val salinan = withContext(Dispatchers.IO) {
             val folder = File(context.cacheDir, "bagikan").apply {
                 deleteRecursively()
                 mkdirs()
             }
-            val berkas = File(folder, namaAman(nama) + ".pdf")
-            // Izin dari app asal bisa sudah habis: batal diam-diam, bukan menjatuhkan app.
-            runCatching { context.contentResolver.openInputStream(Uri.parse(uri)) }.getOrNull()?.use { input ->
-                berkas.outputStream().use { input.copyTo(it) }
-            } ?: return@withContext null
-            berkas
-        } ?: return
-        val uriBagikan = FileProvider.getUriForFile(context, context.packageName + ".berkas", salinan)
-        val kirim = Intent(Intent.ACTION_SEND).apply {
+            val dipakai = HashSet<String>()
+            berkas.mapNotNull { (uri, nama) ->
+                // Nama sama dari folder berbeda tak boleh saling menimpa.
+                var dasar = namaAman(nama)
+                var n = 2
+                while (!dipakai.add(dasar.lowercase())) dasar = namaAman(nama) + " (" + n++ + ")"
+                val tujuan = File(folder, "$dasar.pdf")
+                // Izin dari app asal bisa sudah habis: dilewati diam-diam, bukan menjatuhkan app.
+                runCatching { context.contentResolver.openInputStream(Uri.parse(uri)) }.getOrNull()?.use { input ->
+                    tujuan.outputStream().use { input.copyTo(it) }
+                } ?: return@mapNotNull null
+                tujuan
+            }
+        }
+        if (salinan.isEmpty()) return
+        val uriBagikan = salinan.map { FileProvider.getUriForFile(context, context.packageName + ".berkas", it) }
+        val kirim = if (uriBagikan.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uriBagikan[0])
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uriBagikan))
+        }.apply {
             type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uriBagikan)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         try {

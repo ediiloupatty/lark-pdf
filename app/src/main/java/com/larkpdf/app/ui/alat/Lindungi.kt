@@ -174,8 +174,8 @@ fun KunciPdf(wadah: Wadah, ruangBawah: PaddingValues, uri: String, onHasil: (Uri
             item {
                 Column(Modifier.padding(horizontal = 24.dp)) {
                     LabelBagian(stringResource(R.string.izinkan), Modifier.padding(top = 18.dp))
-                    BarisNilai(stringResource(R.string.cetak), { cetak = !cetak }, stringResource(if (cetak) R.string.aktif else R.string.mati), panah = false)
-                    BarisNilai(stringResource(R.string.salin), { salin = !salin }, stringResource(if (salin) R.string.aktif else R.string.mati), panah = false)
+                    BarisNilai(stringResource(R.string.cetak), { cetak = !cetak }, sakelar = cetak)
+                    BarisNilai(stringResource(R.string.salin), { salin = !salin }, sakelar = salin)
                 }
             }
         }

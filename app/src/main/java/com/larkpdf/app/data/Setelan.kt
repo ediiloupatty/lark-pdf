@@ -33,6 +33,8 @@ class Setelan(private val context: Context) {
     private val kunciOcrPindai = booleanPreferencesKey("ocr_pindai")
     private val kunciIdentitasTtd = stringPreferencesKey("identitas_ttd")
     private val kunciStatistik = booleanPreferencesKey("statistik_anonim")
+    private val kunciAlatKisi = booleanPreferencesKey("alat_kisi")
+    private val kunciBerkasKisi = booleanPreferencesKey("berkas_kisi")
 
     val tema: Flow<Tema> = context.penyimpanan.data.map { p ->
         p[kunciTema]?.let { nama -> Tema.entries.firstOrNull { it.name == nama } } ?: Tema.GELAP
@@ -95,6 +97,20 @@ class Setelan(private val context: Context) {
 
     suspend fun aturStatistikAnonim(aktif: Boolean) {
         context.penyimpanan.edit { it[kunciStatistik] = aktif }
+    }
+
+    /** Alat tampil sebagai kotak-kotak (bawaan) atau daftar. */
+    val alatKisi: Flow<Boolean> = context.penyimpanan.data.map { it[kunciAlatKisi] ?: true }.distinctUntilChanged()
+
+    suspend fun aturAlatKisi(kisi: Boolean) {
+        context.penyimpanan.edit { it[kunciAlatKisi] = kisi }
+    }
+
+    /** Daftar File tampil sebagai daftar (bawaan) atau kisi sampul. */
+    val berkasKisi: Flow<Boolean> = context.penyimpanan.data.map { it[kunciBerkasKisi] ?: false }.distinctUntilChanged()
+
+    suspend fun aturBerkasKisi(kisi: Boolean) {
+        context.penyimpanan.edit { it[kunciBerkasKisi] = kisi }
     }
 
     suspend fun aturOcrPindai(aktif: Boolean) {

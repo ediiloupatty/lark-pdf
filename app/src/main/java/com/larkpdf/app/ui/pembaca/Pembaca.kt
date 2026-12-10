@@ -2377,7 +2377,7 @@ private fun LembarDokumen(
                     Ikon.perHalaman,
                     stringResource(R.string.per_halaman),
                     onClick = { lingkup.launch { wadah.setelan.aturPerHalaman(!perHalaman) } },
-                    nilai = stringResource(if (perHalaman) R.string.aktif else R.string.mati),
+                    sakelar = perHalaman,
                     warnaIkon = if (perHalaman) Lark.warna.aksen else Lark.warna.teks2,
                 )
                 // Bawaan dari PDF (/Direction /R2L); bisa diubah per dokumen, mis. manga tanpa tanda itu.
@@ -2385,14 +2385,14 @@ private fun LembarDokumen(
                     Ikon.kananKeKiri,
                     stringResource(R.string.kanan_ke_kiri),
                     onClick = { st.aturKananKeKiri(!st.kananKeKiri) },
-                    nilai = stringResource(if (st.kananKeKiri) R.string.aktif else R.string.mati),
+                    sakelar = st.kananKeKiri,
                     warnaIkon = if (st.kananKeKiri) Lark.warna.aksen else Lark.warna.teks2,
                 )
                 BarisIkon(
                     Ikon.kunciRotasi,
                     stringResource(R.string.kunci_rotasi),
                     onClick = onKunciRotasi,
-                    nilai = stringResource(if (kunciRotasi) R.string.aktif else R.string.mati),
+                    sakelar = kunciRotasi,
                     warnaIkon = if (kunciRotasi) Lark.warna.aksen else Lark.warna.teks2,
                 )
                 if (duaHalaman != null) {
@@ -2400,7 +2400,7 @@ private fun LembarDokumen(
                         Ikon.duaHalaman,
                         stringResource(R.string.dua_halaman),
                         onClick = onDuaHalaman,
-                        nilai = stringResource(if (duaHalaman) R.string.aktif else R.string.mati),
+                        sakelar = duaHalaman,
                         warnaIkon = if (duaHalaman) Lark.warna.aksen else Lark.warna.teks2,
                     )
                 }

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_permukaan">#FF15223B</color>
-    <color name="widget_teks">#FFEEF3FA</color>
-    <color name="widget_teks2">#FFA3B0C4</color>
+    <color name="widget_permukaan">#FF111111</color>
+    <color name="widget_teks">#FFF2F2F2</color>
+    <color name="widget_teks2">#FFA6A6A6</color>
     <color name="widget_aksen_teks">#FF5AA2FF</color>
-    <color name="widget_ikon">#FFEEF3FA</color>
+    <color name="widget_ikon">#FFF2F2F2</color>
     <color name="widget_tombol">#1FFFFFFF</color>
     <color name="widget_garis">#14FFFFFF</color>
     <color name="widget_jalur">#24FFFFFF</color>

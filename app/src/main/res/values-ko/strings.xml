@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">이 기기의 모든 PDF를 보려면 모든 파일 액세스를 허용하세요.</string>
     <string name="izinkan">허용</string>
     <string name="dokumen">문서</string>
-    <string name="aktif">사용</string>
-    <string name="mati">사용 안함</string>
     <string name="terima_kasih">감사합니다!</string>
     <string name="terbaru">최근 항목</string>
     <string name="belum_ada_pdf">아직 PDF가 없습니다</string>
@@ -468,4 +466,31 @@
     <string name="crash_judul">Lark PDF가 예기치 않게 종료되었습니다</string>
     <string name="crash_isi">문제 해결을 위해 보고서를 보낼까요? 오류 기록, 앱 버전, 휴대전화 모델이 포함됩니다. 문서는 절대 포함되지 않습니다.</string>
     <string name="jangan">보내지 않음</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">파일</string>
+    <string name="dipindai">스캔됨</string>
+    <string name="urut_tanggal">날짜</string>
+    <string name="urut_nama">이름</string>
+    <string name="urut_ukuran">크기</string>
+    <string name="semua_folder">모든 폴더</string>
+    <string name="tampilan_kisi">격자 보기</string>
+    <string name="tampilan_daftar">목록 보기</string>
+    <string name="hapus_berkas_gagal">일부 파일을 삭제하지 못했습니다</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="other">휴대전화에서 파일 %1$d개를 삭제할까요?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">만든 사람</string>
+    <string name="profil_peran">소프트웨어 개발: Android, 웹, 데이터</string>
+    <string name="profil_terbuka">구직 중</string>
+    <string name="profil_bio">Android 앱, 백엔드, 데이터 도구를 만들어 Larkon Technologies 이름으로 출시합니다. Lark PDF는 앞으로도 무료이며 광고가 없습니다.</string>
+    <string name="profil_aplikasi">내 앱</string>
+    <string name="profil_keahlian">기술</string>
+    <string name="profil_pendidikan">학력</string>
+    <string name="profil_gelar">정보공학 응용학사</string>
+    <string name="profil_situs">웹사이트</string>
+    <string name="profil_email">이메일</string>
+    <string name="profil_app_audio">Hi-Res 음악 플레이어</string>
+    <string name="profil_app_laundry">세탁소용 POS</string>
+    <string name="profil_app_muara">분류 퍼즐 게임</string>
 </resources>

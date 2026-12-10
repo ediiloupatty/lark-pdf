@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">允許存取所有檔案，即可查看這部裝置上的每個 PDF。</string>
     <string name="izinkan">允許</string>
     <string name="dokumen">文件</string>
-    <string name="aktif">開啟</string>
-    <string name="mati">關閉</string>
     <string name="terima_kasih">謝謝！</string>
     <string name="terbaru">最近</string>
     <string name="belum_ada_pdf">還沒有 PDF</string>
@@ -468,4 +466,31 @@
     <string name="crash_judul">Lark PDF 意外關閉</string>
     <string name="crash_isi">傳送報告以便我們修正？包含錯誤記錄、應用程式版本和手機型號，絕不包含你的文件。</string>
     <string name="jangan">不傳送</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">檔案</string>
+    <string name="dipindai">已掃描</string>
+    <string name="urut_tanggal">日期</string>
+    <string name="urut_nama">名稱</string>
+    <string name="urut_ukuran">大小</string>
+    <string name="semua_folder">所有資料夾</string>
+    <string name="tampilan_kisi">格狀檢視</string>
+    <string name="tampilan_daftar">清單檢視</string>
+    <string name="hapus_berkas_gagal">部分檔案無法刪除</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="other">要從手機刪除 %1$d 個檔案嗎？</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">開發者</string>
+    <string name="profil_peran">軟體開發：Android、Web 與資料</string>
+    <string name="profil_terbuka">正在求職</string>
+    <string name="profil_bio">我開發 Android 應用程式、後端和資料工具，以 Larkon Technologies 的名義發佈。Lark PDF 將一直免費、無廣告。</string>
+    <string name="profil_aplikasi">我的應用程式</string>
+    <string name="profil_keahlian">技能</string>
+    <string name="profil_pendidikan">學歷</string>
+    <string name="profil_gelar">資訊工程應用學士</string>
+    <string name="profil_situs">網站</string>
+    <string name="profil_email">電子郵件</string>
+    <string name="profil_app_audio">Hi-Res 音樂播放器</string>
+    <string name="profil_app_laundry">洗衣店收銀系統</string>
+    <string name="profil_app_muara">分類益智遊戲</string>
 </resources>

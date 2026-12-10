@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Permite el acceso a todos los archivos para ver cada PDF de este dispositivo.</string>
     <string name="izinkan">Permitir</string>
     <string name="dokumen">Documentos</string>
-    <string name="aktif">Activado</string>
-    <string name="mati">Desactivado</string>
     <string name="terima_kasih">¡Gracias!</string>
     <string name="terbaru">Recientes</string>
     <string name="belum_ada_pdf">Aún no hay PDF</string>
@@ -496,4 +494,33 @@
     <string name="crash_judul">Lark PDF se cerró inesperadamente</string>
     <string name="crash_isi">¿Enviar un informe para poder corregirlo? Incluye el registro del error, la versión de la app y el modelo del teléfono. Nunca tus documentos.</string>
     <string name="jangan">No enviar</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Archivos</string>
+    <string name="dipindai">Escaneados</string>
+    <string name="urut_tanggal">Fecha</string>
+    <string name="urut_nama">Nombre</string>
+    <string name="urut_ukuran">Tamaño</string>
+    <string name="semua_folder">Todas las carpetas</string>
+    <string name="tampilan_kisi">Vista de cuadrícula</string>
+    <string name="tampilan_daftar">Vista de lista</string>
+    <string name="hapus_berkas_gagal">No se pudieron eliminar algunos archivos</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">¿Eliminar %1$d archivo del teléfono?</item>
+        <item quantity="many">¿Eliminar %1$d archivos del teléfono?</item>
+        <item quantity="other">¿Eliminar %1$d archivos del teléfono?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Creado por</string>
+    <string name="profil_peran">Desarrollo de software: Android, web y datos</string>
+    <string name="profil_terbuka">Disponible para trabajar</string>
+    <string name="profil_bio">Creo apps Android, backends y herramientas de datos, publicadas como Larkon Technologies. Lark PDF sigue siendo gratis y sin anuncios.</string>
+    <string name="profil_aplikasi">Mis apps</string>
+    <string name="profil_keahlian">Habilidades</string>
+    <string name="profil_pendidikan">Formación</string>
+    <string name="profil_gelar">Licenciatura aplicada en Ingeniería Informática</string>
+    <string name="profil_situs">Sitio web</string>
+    <string name="profil_email">Correo</string>
+    <string name="profil_app_audio">Reproductor de música Hi-Res</string>
+    <string name="profil_app_laundry">Punto de venta para lavanderías</string>
+    <string name="profil_app_muara">Juego de puzles de clasificar</string>
 </resources>

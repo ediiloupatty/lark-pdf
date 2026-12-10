@@ -76,7 +76,7 @@ import java.util.Locale
 private enum class Lembar { TEMA, BAHASA, WARNA, DUKUNG, LAPORAN }
 
 @Composable
-fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
+fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit, onProfil: () -> Unit) {
     val context = LocalContext.current
     val lingkup = rememberCoroutineScope()
     val tema by wadah.setelan.tema.collectAsState(Tema.GELAP)
@@ -106,8 +106,10 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
         item {
             Column(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
                 Text(stringResource(R.string.nav_setelan), style = Huruf.judulLayar, color = Lark.warna.teks)
+                BarisProfil(onProfil, Modifier.padding(top = 10.dp))
+                GarisTipis()
                 Row(
-                    Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 56.dp).clickable { lembar = Lembar.DUKUNG },
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { lembar = Lembar.DUKUNG },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -126,14 +128,12 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                 BarisNilai(
                     stringResource(R.string.per_halaman),
                     { lingkup.launch { wadah.setelan.aturPerHalaman(!perHalaman) } },
-                    stringResource(if (perHalaman) R.string.aktif else R.string.mati),
-                    panah = false,
+                    sakelar = perHalaman,
                 )
                 BarisNilai(
                     stringResource(R.string.layar_menyala),
                     { lingkup.launch { wadah.setelan.aturLayarMenyala(!menyala) } },
-                    stringResource(if (menyala) R.string.aktif else R.string.mati),
-                    panah = false,
+                    sakelar = menyala,
                 )
 
                 LabelBagian(stringResource(R.string.dokumen), Modifier.padding(top = 18.dp))
@@ -143,12 +143,11 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                     } else {
                         mintaIzinSemuaFile(context, mintaBaca::launch)
                     }
-                }, stringResource(if (semuaAktif) R.string.aktif else R.string.mati))
+                }, sakelar = semuaAktif)
                 BarisNilai(
                     stringResource(R.string.ocr_setelah_pindai),
                     { lingkup.launch { wadah.setelan.aturOcrPindai(!ocrPindai) } },
-                    stringResource(if (ocrPindai) R.string.aktif else R.string.mati),
-                    panah = false,
+                    sakelar = ocrPindai,
                 )
 
                 LabelBagian(stringResource(R.string.privasi), Modifier.padding(top = 18.dp))
@@ -173,15 +172,13 @@ fun Setelan(wadah: Wadah, ruangBawah: PaddingValues, onLisensi: () -> Unit) {
                                 }
                             }
                         },
-                        stringResource(if (ttdTerkunci) R.string.aktif else R.string.mati),
-                        panah = false,
+                        sakelar = ttdTerkunci,
                     )
                 }
                 BarisNilai(
                     stringResource(R.string.statistik_anonim),
                     { lingkup.launch { wadah.setelan.aturStatistikAnonim(!statistik) } },
-                    stringResource(if (statistik) R.string.aktif else R.string.mati),
-                    panah = false,
+                    sakelar = statistik,
                 )
                 Text(
                     stringResource(R.string.statistik_anonim_ket),

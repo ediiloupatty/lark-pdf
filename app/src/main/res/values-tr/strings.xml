@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Bu cihazdaki tüm PDF’leri görmek için tüm dosyalara erişime izin verin.</string>
     <string name="izinkan">İzin ver</string>
     <string name="dokumen">Belgeler</string>
-    <string name="aktif">Açık</string>
-    <string name="mati">Kapalı</string>
     <string name="terima_kasih">Teşekkürler!</string>
     <string name="terbaru">Son açılanlar</string>
     <string name="belum_ada_pdf">Henüz PDF yok</string>
@@ -482,4 +480,32 @@
     <string name="crash_judul">Lark PDF beklenmedik şekilde kapandı</string>
     <string name="crash_isi">Düzeltebilmemiz için rapor gönderilsin mi? Hata kaydını, uygulama sürümünü ve telefon modelini içerir. Belgeleriniz asla gönderilmez.</string>
     <string name="jangan">Gönderme</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Dosyalar</string>
+    <string name="dipindai">Taranan</string>
+    <string name="urut_tanggal">Tarih</string>
+    <string name="urut_nama">Ad</string>
+    <string name="urut_ukuran">Boyut</string>
+    <string name="semua_folder">Tüm klasörler</string>
+    <string name="tampilan_kisi">Izgara görünümü</string>
+    <string name="tampilan_daftar">Liste görünümü</string>
+    <string name="hapus_berkas_gagal">Bazı dosyalar silinemedi</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">%1$d dosya telefondan silinsin mi?</item>
+        <item quantity="other">%1$d dosya telefondan silinsin mi?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Geliştiren</string>
+    <string name="profil_peran">Yazılım geliştirme: Android, web ve veri</string>
+    <string name="profil_terbuka">İş tekliflerine açık</string>
+    <string name="profil_bio">Android uygulamaları, backend\'ler ve veri araçları geliştiriyor, Larkon Technologies adıyla yayımlıyorum. Lark PDF ücretsiz ve reklamsız kalacak.</string>
+    <string name="profil_aplikasi">Uygulamalarım</string>
+    <string name="profil_keahlian">Yetenekler</string>
+    <string name="profil_pendidikan">Eğitim</string>
+    <string name="profil_gelar">Uygulamalı Lisans, Bilişim Mühendisliği</string>
+    <string name="profil_situs">Web sitesi</string>
+    <string name="profil_email">E-posta</string>
+    <string name="profil_app_audio">Hi-Res müzik çalar</string>
+    <string name="profil_app_laundry">Çamaşırhaneler için satış noktası</string>
+    <string name="profil_app_muara">Sıralama bulmaca oyunu</string>
 </resources>

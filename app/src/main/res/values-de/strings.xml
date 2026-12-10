@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Erlaube den Zugriff auf alle Dateien, um jedes PDF auf diesem Gerät zu sehen.</string>
     <string name="izinkan">Erlauben</string>
     <string name="dokumen">Dokumente</string>
-    <string name="aktif">An</string>
-    <string name="mati">Aus</string>
     <string name="terima_kasih">Danke!</string>
     <string name="terbaru">Zuletzt geöffnet</string>
     <string name="belum_ada_pdf">Noch keine PDFs</string>
@@ -482,4 +480,32 @@
     <string name="crash_judul">Lark PDF wurde unerwartet beendet</string>
     <string name="crash_isi">Bericht senden, damit wir den Fehler beheben können? Enthält Fehlerprotokoll, App-Version und Handymodell. Nie deine Dokumente.</string>
     <string name="jangan">Nicht senden</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Dateien</string>
+    <string name="dipindai">Gescannt</string>
+    <string name="urut_tanggal">Datum</string>
+    <string name="urut_nama">Name</string>
+    <string name="urut_ukuran">Größe</string>
+    <string name="semua_folder">Alle Ordner</string>
+    <string name="tampilan_kisi">Rasteransicht</string>
+    <string name="tampilan_daftar">Listenansicht</string>
+    <string name="hapus_berkas_gagal">Einige Dateien konnten nicht gelöscht werden</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">%1$d Datei vom Handy löschen?</item>
+        <item quantity="other">%1$d Dateien vom Handy löschen?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Entwickelt von</string>
+    <string name="profil_peran">Softwareentwicklung: Android, Web und Daten</string>
+    <string name="profil_terbuka">Offen für Jobangebote</string>
+    <string name="profil_bio">Ich entwickle Android-Apps, Backends und Datenwerkzeuge und veröffentliche sie als Larkon Technologies. Lark PDF bleibt kostenlos und werbefrei.</string>
+    <string name="profil_aplikasi">Meine Apps</string>
+    <string name="profil_keahlian">Fähigkeiten</string>
+    <string name="profil_pendidikan">Ausbildung</string>
+    <string name="profil_gelar">Angewandter Bachelor in Informatik</string>
+    <string name="profil_situs">Website</string>
+    <string name="profil_email">E-Mail</string>
+    <string name="profil_app_audio">Hi-Res-Musikplayer</string>
+    <string name="profil_app_laundry">Kassensystem für Wäschereien</string>
+    <string name="profil_app_muara">Sortier-Puzzlespiel</string>
 </resources>

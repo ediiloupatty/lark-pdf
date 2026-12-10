@@ -135,6 +135,23 @@ class Wadah(private val app: Context) {
     }
 
     /**
+     * Hapus berkas dari HP (bukan hanya dari Terbaru). MediaStore bisa dihapus langsung dengan izin
+     * "Akses semua file"; dokumen dari penyedia lain lewat DocumentsContract. false = penyedia menolak.
+     */
+    suspend fun hapusBerkas(uri: String): Boolean {
+        val u = Uri.parse(uri)
+        val terhapus = withContext(Dispatchers.IO) {
+            runCatching { app.contentResolver.delete(u, null, null) > 0 }.getOrDefault(false) ||
+                runCatching { android.provider.DocumentsContract.deleteDocument(app.contentResolver, u) }.getOrDefault(false)
+        }
+        if (terhapus) {
+            withContext(Dispatchers.IO) { sampul.hapus(uri) }
+            hapusDariTerbaru(uri)
+        }
+        return terhapus
+    }
+
+    /**
      * Berkas diganti namanya di tempatnya. Bila URI-nya ikut berubah (penyedia dokumen), sandi yang diingat
      * pindah ke URI baru dan sampul lama dibuang; widget, pintasan, dan indeks Cari mengikuti Terbaru.
      */

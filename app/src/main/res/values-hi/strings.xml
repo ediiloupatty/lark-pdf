@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">इस डिवाइस की हर PDF देखने के लिए सभी फ़ाइलों का ऐक्सेस दें।</string>
     <string name="izinkan">अनुमति दें</string>
     <string name="dokumen">दस्तावेज़</string>
-    <string name="aktif">चालू</string>
-    <string name="mati">बंद</string>
     <string name="terima_kasih">धन्यवाद!</string>
     <string name="terbaru">हाल ही में खोली गईं</string>
     <string name="belum_ada_pdf">अभी कोई PDF नहीं है</string>
@@ -482,4 +480,32 @@
     <string name="crash_judul">Lark PDF अचानक बंद हो गया</string>
     <string name="crash_isi">इसे ठीक करने के लिए रिपोर्ट भेजें? इसमें गड़बड़ी का लॉग, ऐप वर्ज़न और फ़ोन मॉडल होता है। आपके दस्तावेज़ कभी नहीं।</string>
     <string name="jangan">न भेजें</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">फ़ाइलें</string>
+    <string name="dipindai">स्कैन किए गए</string>
+    <string name="urut_tanggal">तारीख</string>
+    <string name="urut_nama">नाम</string>
+    <string name="urut_ukuran">आकार</string>
+    <string name="semua_folder">सभी फ़ोल्डर</string>
+    <string name="tampilan_kisi">ग्रिड व्यू</string>
+    <string name="tampilan_daftar">सूची व्यू</string>
+    <string name="hapus_berkas_gagal">कुछ फ़ाइलें हटाई नहीं जा सकीं</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">फ़ोन से %1$d फ़ाइल हटाएं?</item>
+        <item quantity="other">फ़ोन से %1$d फ़ाइलें हटाएं?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">निर्माता</string>
+    <string name="profil_peran">सॉफ़्टवेयर डेवलपमेंट: Android, वेब और डेटा</string>
+    <string name="profil_terbuka">काम के लिए उपलब्ध</string>
+    <string name="profil_bio">Android ऐप, बैकएंड और डेटा टूल का विकास, Larkon Technologies नाम से जारी। Lark PDF हमेशा मुफ़्त और बिना विज्ञापन के रहेगा।</string>
+    <string name="profil_aplikasi">ऐप</string>
+    <string name="profil_keahlian">कौशल</string>
+    <string name="profil_pendidikan">शिक्षा</string>
+    <string name="profil_gelar">इन्फ़ॉर्मेटिक्स इंजीनियरिंग में एप्लाइड बैचलर</string>
+    <string name="profil_situs">वेबसाइट</string>
+    <string name="profil_email">ईमेल</string>
+    <string name="profil_app_audio">Hi-Res म्यूज़िक प्लेयर</string>
+    <string name="profil_app_laundry">लॉन्ड्री के लिए POS</string>
+    <string name="profil_app_muara">छँटाई पहेली गेम</string>
 </resources>

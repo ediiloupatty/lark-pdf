@@ -60,7 +60,20 @@ class RepoTerbaru(context: Context) {
             bersandi = baru.bersandi,
             tetap = lama.tetap || baru.tetap,
         ) ?: baru
-        (listOf(gabung) + daftar.filter { it.uri != baru.uri }).take(BATAS)
+        // Favorit tak ikut terbuang saat Terbaru penuh.
+        (listOf(gabung) + daftar.filter { it.uri != baru.uri }).filterIndexed { i, e -> i < BATAS || e.favorit }
+    }
+
+    /**
+     * Favorit dari daftar File. Berkas yang belum pernah dibuka dicatat di ujung tanpa waktu buka
+     * ([Entri.dibuka] = 0): tampil di Favorit, bukan di Terbaru, widget, atau pintasan.
+     */
+    suspend fun aturFavoritBerkas(berkas: Entri, favorit: Boolean) = ubah { daftar ->
+        when {
+            daftar.any { it.uri == berkas.uri } -> daftar.map { if (it.uri == berkas.uri) it.copy(favorit = favorit) else it }
+            favorit -> daftar + berkas.copy(dibuka = 0L, favorit = true, tetap = false)
+            else -> daftar
+        }
     }
 
     suspend fun simpanPosisi(uri: String, halaman: Int, fy: Float, zoom: Float) = ubah { daftar ->

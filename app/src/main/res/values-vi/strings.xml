@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Cho phép truy cập mọi tệp để xem mọi PDF trên thiết bị này.</string>
     <string name="izinkan">Cho phép</string>
     <string name="dokumen">Tài liệu</string>
-    <string name="aktif">Bật</string>
-    <string name="mati">Tắt</string>
     <string name="terima_kasih">Cảm ơn bạn!</string>
     <string name="terbaru">Gần đây</string>
     <string name="belum_ada_pdf">Chưa có PDF nào</string>
@@ -468,4 +466,31 @@
     <string name="crash_judul">Lark PDF đã đóng đột ngột</string>
     <string name="crash_isi">Gửi báo cáo để chúng tôi khắc phục? Gồm nhật ký lỗi, phiên bản ứng dụng và mẫu điện thoại. Không bao giờ gồm tài liệu của bạn.</string>
     <string name="jangan">Không gửi</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Tệp</string>
+    <string name="dipindai">Đã quét</string>
+    <string name="urut_tanggal">Ngày</string>
+    <string name="urut_nama">Tên</string>
+    <string name="urut_ukuran">Kích thước</string>
+    <string name="semua_folder">Tất cả thư mục</string>
+    <string name="tampilan_kisi">Dạng lưới</string>
+    <string name="tampilan_daftar">Dạng danh sách</string>
+    <string name="hapus_berkas_gagal">Không thể xóa một số tệp</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="other">Xóa %1$d tệp khỏi điện thoại?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Tạo bởi</string>
+    <string name="profil_peran">Phát triển phần mềm: Android, web và dữ liệu</string>
+    <string name="profil_terbuka">Sẵn sàng nhận việc</string>
+    <string name="profil_bio">Tôi xây dựng ứng dụng Android, backend và công cụ dữ liệu, phát hành dưới tên Larkon Technologies. Lark PDF luôn miễn phí, không quảng cáo.</string>
+    <string name="profil_aplikasi">Ứng dụng của tôi</string>
+    <string name="profil_keahlian">Kỹ năng</string>
+    <string name="profil_pendidikan">Học vấn</string>
+    <string name="profil_gelar">Cử nhân ứng dụng ngành Kỹ thuật Tin học</string>
+    <string name="profil_situs">Trang web</string>
+    <string name="profil_email">Email</string>
+    <string name="profil_app_audio">Trình phát nhạc Hi-Res</string>
+    <string name="profil_app_laundry">Phần mềm bán hàng cho tiệm giặt</string>
+    <string name="profil_app_muara">Trò chơi giải đố phân loại</string>
 </resources>

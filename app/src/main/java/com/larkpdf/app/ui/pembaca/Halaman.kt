@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -20,6 +21,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -305,6 +307,9 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
      * isi digeser lewat [geserTertunda] (tanpa ini posisi terpotong ke batas zoom lama).
      */
     suspend fun terapkan(daftar: LazyListState) {
+        // Lontaran yang masih berjalan dihentikan dulu: posisi dihitung dari tata letak yang diam.
+        daftar.stopScroll(MutatePriority.PreventUserInput)
+        geserX.stopScroll(MutatePriority.PreventUserInput)
         val c = pusat
         val sisa = sisaCubit
         val baru = (zoom * cubit).coerceIn(1f, ZOOM_MAKS)
@@ -329,6 +334,7 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
         val fy = item?.let { (y - (it.offset + atasPx + atasDiBarisPx(it.index))) / tinggiHalamanPx(it.index).coerceAtLeast(1f) }
         val maksBaru = max(0f, lebarDasarPx * baru + 2 * kiriPx - lebarViewport)
         val sasaranX = ((geserX.value + x - kiriPx) * faktor + kiriPx - c.x).coerceIn(0f, maksBaru)
+        val infoLama = daftar.layoutInfo
         geserTertunda = sasaranX
         zoom = baru
         cubit = 1f
@@ -336,7 +342,12 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
         if (item != null && fy != null) {
             val b = item.index
             val atasBaris = c.y - fy * tinggiHalamanPx(b) - atasDiBarisPx(b)
-            gulirKe(daftar, b, (atasPx - atasBaris).roundToInt())
+            // Diminta untuk pengukuran berikut, bukan digulir sekarang. Gulir langsung (scrollToItem) mengukur ulang
+            // daftar saat itu juga dengan tinggi baris zoom LAMA (anak daftar belum tahu zoom berganti): geser yang
+            // lebih panjang dari tinggi lama dilimpahkan ke baris sesudahnya, lalu isi melompat ke halaman lain
+            // begitu tinggi baru terukur. Pengukuran berikut sudah memakai zoom baru, di bingkai yang sama.
+            val (i, g) = posisiDaftar(daftar, b, (atasPx - atasBaris).roundToInt())
+            daftar.requestScrollToItem(i, g)
         }
         withContext(NonCancellable) {
             val bulat = sasaranX.roundToInt()
@@ -346,7 +357,11 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
             geserX.scrollTo(bulat)
             geserTertunda = null
         }
-        if (berhalaman) jepret(daftar)
+        if (berhalaman) {
+            // Jepret menilai baris dari tata letak zoom baru, bukan yang terakhir terukur sebelum zoom berganti.
+            if (daftar.layoutInfo === infoLama) withTimeoutOrNull(500) { snapshotFlow { daftar.layoutInfo }.first { it !== infoLama } }
+            jepret(daftar)
+        }
     }
 
     /** Per halaman tanpa zoom: baris yang paling banyak terlihat ditaruh pas satu layar. */
@@ -613,12 +628,24 @@ class Kamera(val tata: Tata, zoomAwal: Float = 1f, val perHalaman: Boolean = fal
     }
 
     private suspend fun gulirKe(daftar: LazyListState, indeks: Int, geser: Int) {
-        if (geser >= 0) {
-            daftar.scrollToItem(indeks, geser)
-        } else {
-            daftar.scrollToItem(indeks, 0)
-            daftar.scrollBy(geser.toFloat())
+        val (i, g) = posisiDaftar(daftar, indeks, geser)
+        daftar.scrollToItem(i, g)
+    }
+
+    /**
+     * Baris [indeks] digeser [geser] px dari atas daftar, sebagai (baris pertama terlihat, geser ≥ 0).
+     * Geser negatif = baris sebelumnya ikut tampil; tingginya dari zoom sekarang, bukan dari ukuran
+     * terakhir daftar (yang bisa masih zoom lama).
+     */
+    private fun posisiDaftar(daftar: LazyListState, indeks: Int, geser: Int): Pair<Int, Int> {
+        val jarak = daftar.layoutInfo.mainAxisItemSpacing
+        var i = indeks
+        var g = geser
+        while (g < 0 && i > 0) {
+            i--
+            g += tinggiBarisPx(i).roundToInt() + jarak
         }
+        return i to max(0, g)
     }
 }
 
@@ -1622,19 +1649,22 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.gambarKotak(k: Kota
 /** Warna kertas di bawah gambar halaman (tampak selagi halaman dirender). */
 fun warnaKertas(warna: WarnaHalaman): Color = when (warna) {
     WarnaHalaman.ASLI -> Color.White
-    WarnaHalaman.MALAM -> Color(0xFF1F1E1D)
+    WarnaHalaman.MALAM -> Color.Black
     WarnaHalaman.SEPIA -> Color(0xFFFFF2D6)
 }
 
-/** Malam: balik terang-gelap lalu putar rona 180° agar warna tetap dikenali; sepia: kertas hangat. */
+/**
+ * Malam: balik terang-gelap lalu putar rona 180° agar warna tetap dikenali; kertas putih jadi hitam pekat,
+ * tinta hitam jadi abu terang (#D9D9D9, tak menyilaukan). Sepia: kertas hangat.
+ */
 fun saringWarna(warna: WarnaHalaman): ColorFilter? = when (warna) {
     WarnaHalaman.ASLI -> null
     WarnaHalaman.MALAM -> ColorFilter.colorMatrix(
         ColorMatrix(
             floatArrayOf(
-                0.488f, -1.216f, -0.122f, 0f, 241.75f,
-                -0.362f, -0.366f, -0.122f, 0f, 241.75f,
-                -0.362f, -1.216f, 0.728f, 0f, 241.75f,
+                0.488f, -1.216f, -0.122f, 0f, 216.75f,
+                -0.362f, -0.366f, -0.122f, 0f, 216.75f,
+                -0.362f, -1.216f, 0.728f, 0f, 216.75f,
                 0f, 0f, 0f, 1f, 0f,
             ),
         ),

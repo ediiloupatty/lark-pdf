@@ -8,14 +8,10 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,43 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
-import com.larkpdf.app.data.BerkasPdf
-import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.SemuaPdf
 import com.larkpdf.app.ui.BarisIkon
 import com.larkpdf.app.ui.GarisTipis
 import com.larkpdf.app.ui.Jarak
-import com.larkpdf.app.ui.SampulHalaman
 import com.larkpdf.app.ui.TombolAksen
 import com.larkpdf.app.ui.tema.Huruf
 import com.larkpdf.app.ui.tema.Ikon
 import com.larkpdf.app.ui.tema.Lark
-import com.larkpdf.app.ui.waktuSingkat
 import kotlinx.coroutines.launch
-
-/** Semua PDF di HP, atau isi satu folder bila [jalurFolder] diisi. */
-@Composable
-fun SemuaPdfLayar(
-    wadah: Wadah,
-    ruangBawah: PaddingValues,
-    judul: String,
-    jalurFolder: String?,
-    onBuka: (BerkasPdf) -> Unit,
-    onKembali: () -> Unit,
-) {
-    BackHandler(onBack = onKembali)
-    val semua by wadah.semuaPdf.daftar.collectAsState()
-    MuatUlangSaatKembali(wadah.semuaPdf)
-    val daftar = remember(semua, jalurFolder) { semua?.let { s -> if (jalurFolder == null) s else s.filter { it.jalurFolder == jalurFolder } } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = ruangBawah) {
-        item { KepalaDaftar(judul, daftar?.size, onKembali) }
-        if (daftar == null) {
-            item { IzinSemuaFile(wadah.semuaPdf) }
-        } else {
-            items(daftar, key = { it.uri }) { berkas -> BarisBerkas(wadah, berkas, onBuka) }
-        }
-    }
-}
 
 /** Folder yang berisi PDF, urut dari yang paling banyak. */
 @Composable
@@ -106,7 +74,7 @@ fun FolderLayar(wadah: Wadah, ruangBawah: PaddingValues, onFolder: (jalur: Strin
 
 /** Izin bisa dinyalakan di setelan sistem lalu kembali ke sini: muat ulang tiap kali layar tampil lagi. */
 @Composable
-private fun MuatUlangSaatKembali(semuaPdf: SemuaPdf) {
+internal fun MuatUlangSaatKembali(semuaPdf: SemuaPdf) {
     val lingkup = rememberCoroutineScope()
     LifecycleResumeEffect(semuaPdf) {
         lingkup.launch { semuaPdf.muat() }
@@ -122,30 +90,6 @@ private fun KepalaDaftar(judul: String, jumlah: Int?, onKembali: () -> Unit) {
         }
         Text(judul, style = Huruf.judulLayar, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (jumlah != null) Text(jumlah.toString(), style = Huruf.nilai, color = Lark.warna.teks2)
-    }
-}
-
-@Composable
-private fun BarisBerkas(wadah: Wadah, berkas: BerkasPdf, onBuka: (BerkasPdf) -> Unit) {
-    val context = LocalContext.current
-    val entri = remember(berkas) { Entri(berkas.uri, berkas.nama, berkas.namaFolder, berkas.diubah) }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp).clickable { onBuka(berkas) }.padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        SampulHalaman(wadah, entri, 38.dp, 50.dp)
-        Column(Modifier.weight(1f)) {
-            Text(berkas.nama, style = Huruf.barisTebal, color = Lark.warna.teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                berkas.namaFolder + " · " + waktuSingkat(context, berkas.diubah),
-                style = Huruf.kecil,
-                color = Lark.warna.teks2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 3.dp),
-            )
-        }
     }
 }
 
