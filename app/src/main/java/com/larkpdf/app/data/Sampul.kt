@@ -17,8 +17,13 @@ import java.security.MessageDigest
 class Sampul(context: Context, private val engine: LarkEngine, private val brankas: Brankas) {
     private val folder = File(context.cacheDir, "sampul")
     private val kunci = Mutex()
-    private val memori = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    private val memori = object : LruCache<String, Bitmap>(Memori.bita(context, 16 * 1024 * 1024)) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    init {
+        // Sampul ada di cache disk; di latar cukup dibaca ulang dari sana.
+        Memori.saatDiLatar(context) { memori.evictAll() }
     }
 
     /** Null bila dokumen tak bisa dibuka (izin habis, berpassword, rusak). */

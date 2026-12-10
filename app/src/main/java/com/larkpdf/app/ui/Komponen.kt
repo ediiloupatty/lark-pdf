@@ -2,6 +2,8 @@ package com.larkpdf.app.ui
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -92,33 +97,93 @@ fun BarisIkon(
     aktif: Boolean = true,
     warnaIkon: Color = Lark.warna.teks2,
     tinggi: Dp = 52.dp,
+    panah: Boolean = false,
+    /** Bukan null = baris sakelar: nilai teks diganti sakelar geser. */
+    sakelar: Boolean? = null,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = tinggi)
             .alpha(if (aktif) 1f else 0.38f)
-            .clickable(enabled = aktif, onClick = onClick),
+            .ketuk(sakelar, aktif, onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(ikon, contentDescription = null, tint = warnaIkon, modifier = Modifier.size(22.dp))
         Text(judul, style = Huruf.baris, color = Lark.warna.teks, modifier = Modifier.weight(1f))
-        if (nilai != null) Text(nilai, style = Huruf.nilai, color = Lark.warna.teks2)
+        if (sakelar != null) {
+            Sakelar(sakelar)
+        } else {
+            if (nilai != null) Text(nilai, style = Huruf.nilai, color = Lark.warna.teks2)
+            if (panah) Icon(Ikon.lanjut, contentDescription = null, tint = Lark.warna.teks3, modifier = Modifier.size(LEBAR_PANAH))
+        }
     }
 }
 
-/** Baris setelan "judul — nilai ›". */
+/**
+ * Baris setelan "judul — nilai ›", atau "judul — sakelar" bila [sakelar] bukan null. Nilai tanpa panah tetap
+ * menyisakan tempat panah supaya semua nilai rata kanan di satu garis.
+ */
 @Composable
-fun BarisNilai(judul: String, onClick: () -> Unit, nilai: String? = null, warnaJudul: Color = Lark.warna.teks, panah: Boolean = true) {
+fun BarisNilai(
+    judul: String,
+    onClick: () -> Unit,
+    nilai: String? = null,
+    warnaJudul: Color = Lark.warna.teks,
+    panah: Boolean = true,
+    sakelar: Boolean? = null,
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 46.dp).clickable(onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 46.dp).ketuk(sakelar, true, onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(judul, style = Huruf.baris, color = warnaJudul, modifier = Modifier.weight(1f))
+        if (sakelar != null) {
+            Sakelar(sakelar)
+            return@Row
+        }
         if (nilai != null) Text(nilai, style = Huruf.nilai, color = Lark.warna.teks2)
-        if (panah) Icon(Ikon.lanjut, contentDescription = null, tint = Lark.warna.teks3, modifier = Modifier.size(16.dp))
+        if (panah) {
+            Icon(Ikon.lanjut, contentDescription = null, tint = Lark.warna.teks3, modifier = Modifier.size(LEBAR_PANAH))
+        } else if (nilai != null) {
+            Spacer(Modifier.width(LEBAR_PANAH))
+        }
+    }
+}
+
+private val LEBAR_PANAH = 16.dp
+
+/** Seluruh baris yang diketuk; baris sakelar dibacakan pembaca layar sebagai sakelar beserta keadaannya. */
+private fun Modifier.ketuk(sakelar: Boolean?, aktif: Boolean, onClick: () -> Unit): Modifier =
+    if (sakelar != null) {
+        toggleable(value = sakelar, enabled = aktif, role = Role.Switch, onValueChange = { onClick() })
+    } else {
+        clickable(enabled = aktif, onClick = onClick)
+    }
+
+/** Sakelar geser Lark: hanya gambar, ketukannya ditangani barisnya. */
+@Composable
+fun Sakelar(nyala: Boolean, modifier: Modifier = Modifier) {
+    val w = Lark.warna
+    val geser by animateDpAsState(if (nyala) 20.dp else 0.dp, label = "sakelar-geser")
+    val jalur by animateColorAsState(if (nyala) w.aksen else w.teks.copy(alpha = if (w.gelap) 0.22f else 0.16f), label = "sakelar-jalur")
+    Box(
+        modifier
+            .size(width = 46.dp, height = 26.dp)
+            .clip(CircleShape)
+            .background(jalur)
+            .padding(3.dp),
+    ) {
+        Box(
+            Modifier
+                .padding(start = geser)
+                .size(20.dp)
+                .shadow(1.dp, CircleShape)
+                .clip(CircleShape)
+                .background(Color.White),
+        )
     }
 }
 
@@ -135,18 +200,18 @@ fun SampulHalaman(wadah: Wadah, entri: Entri, lebar: Dp, tinggi: Dp, bayangan: D
             .size(lebar, tinggi)
             .shadow(bayangan, bentuk)
             .clip(bentuk)
-            .background(Color(0xFFFAF8F5)),
+            .background(Color(0xFFFAFBFD)),
     ) {
         val isi = gambar
         if (isi != null) {
             Image(isi, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
         } else {
             Column(Modifier.padding(lebar / 8), verticalArrangement = Arrangement.spacedBy(lebar / 14)) {
-                Box(Modifier.width(lebar / 2).height(lebar / 12).background(Color(0xFF2B2724)))
-                repeat(3) { Box(Modifier.fillMaxWidth().height(lebar / 22).background(Color(0xFFD8D2CB))) }
+                Box(Modifier.width(lebar / 2).height(lebar / 12).background(Color(0xFF0F1D36)))
+                repeat(3) { Box(Modifier.fillMaxWidth().height(lebar / 22).background(Color(0xFFDAE2ED))) }
             }
             if (entri.bersandi) {
-                Icon(Ikon.gembok, contentDescription = null, tint = Color(0xFF8A817A), modifier = Modifier.align(Alignment.Center).size(lebar / 2.5f))
+                Icon(Ikon.gembok, contentDescription = null, tint = Color(0xFF8591A6), modifier = Modifier.align(Alignment.Center).size(lebar / 2.5f))
             }
         }
     }

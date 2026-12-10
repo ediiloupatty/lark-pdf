@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">允许访问所有文件，即可查看本设备上的每个 PDF。</string>
     <string name="izinkan">允许</string>
     <string name="dokumen">文档</string>
-    <string name="aktif">开启</string>
-    <string name="mati">关闭</string>
     <string name="terima_kasih">谢谢！</string>
     <string name="terbaru">最近</string>
     <string name="belum_ada_pdf">还没有 PDF</string>
@@ -109,7 +107,7 @@
     <string name="bantuan">帮助</string>
     <string name="tentang">关于</string>
     <string name="lisensi">开源许可</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/zh-hans/help/</string>
 
     <string name="daftar_isi">目录</string>
     <string name="penanda">书签</string>
@@ -452,4 +450,47 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">重命名</string>
     <string name="gagal_ganti_nama">无法重命名此文件</string>
+    <string name="statistik_anonim">匿名使用统计</string>
+    <string name="statistik_anonim_ket">应用打开时，每分钟发送一个不含 ID 的小信号，让我们知道有多少设备正在使用。不含文档或个人数据。</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">报告问题</string>
+    <string name="laporan_masalah">问题</string>
+    <string name="laporan_saran">建议</string>
+    <string name="laporan_pesan">你的留言</string>
+    <string name="laporan_email">用于回复的邮箱（可选）</string>
+    <string name="laporan_ikut">一并发送：应用版本、手机型号、Android 版本。</string>
+    <string name="kirim">发送</string>
+    <string name="laporan_terkirim">已发送，谢谢！</string>
+    <string name="laporan_antre">未连接网络，稍后将自动发送。</string>
+    <string name="crash_judul">Lark PDF 意外关闭</string>
+    <string name="crash_isi">发送报告以便我们修复？包含错误日志、应用版本和手机型号，绝不包含你的文档。</string>
+    <string name="jangan">不发送</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">文件</string>
+    <string name="dipindai">已扫描</string>
+    <string name="urut_tanggal">日期</string>
+    <string name="urut_nama">名称</string>
+    <string name="urut_ukuran">大小</string>
+    <string name="semua_folder">所有文件夹</string>
+    <string name="tampilan_kisi">网格视图</string>
+    <string name="tampilan_daftar">列表视图</string>
+    <string name="hapus_berkas_gagal">部分文件无法删除</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="other">要从手机中删除 %1$d 个文件吗？</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">开发者</string>
+    <string name="profil_peran">软件开发：Android、Web 与数据</string>
+    <string name="profil_terbuka">正在求职</string>
+    <string name="profil_bio">我开发 Android 应用、后端和数据工具，以 Larkon Technologies 的名义发布。Lark PDF 将一直免费、无广告。</string>
+    <string name="profil_aplikasi">我的应用</string>
+    <string name="profil_keahlian">技能</string>
+    <string name="profil_pendidikan">教育背景</string>
+    <string name="profil_gelar">信息工程应用学士</string>
+    <string name="profil_situs">网站</string>
+    <string name="profil_email">邮箱</string>
+    <string name="profil_app_audio">Hi-Res 音乐播放器</string>
+    <string name="profil_app_laundry">洗衣店收银系统</string>
+    <string name="profil_app_muara">分类益智游戏</string>
 </resources>

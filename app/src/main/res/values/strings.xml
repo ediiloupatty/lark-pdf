@@ -18,8 +18,6 @@
     <string name="izin_semua_teks">Allow all-files access to see every PDF on this phone.</string>
     <string name="izinkan">Allow</string>
     <string name="dokumen">Documents</string>
-    <string name="aktif">On</string>
-    <string name="mati">Off</string>
     <string name="terima_kasih">Thank you!</string>
     <string name="terbaru">Recent</string>
     <string name="belum_ada_pdf">No PDFs yet</string>
@@ -116,7 +114,7 @@
     <string name="bantuan">Help</string>
     <string name="tentang">About</string>
     <string name="lisensi">Open-source licenses</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/help/</string>
 
     <string name="daftar_isi">Contents</string>
     <string name="penanda">Bookmarks</string>
@@ -470,4 +468,48 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Rename</string>
     <string name="gagal_ganti_nama">This file can’t be renamed</string>
+    <string name="statistik_anonim">Anonymous usage count</string>
+    <string name="statistik_anonim_ket">While the app is open, it sends a tiny signal with no ID once a minute so we know how many devices are active. No documents or personal data.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Report a problem</string>
+    <string name="laporan_masalah">Problem</string>
+    <string name="laporan_saran">Suggestion</string>
+    <string name="laporan_pesan">Your message</string>
+    <string name="laporan_email">Email for a reply (optional)</string>
+    <string name="laporan_ikut">Also sent: app version, phone model, Android version.</string>
+    <string name="kirim">Send</string>
+    <string name="laporan_terkirim">Sent. Thank you!</string>
+    <string name="laporan_antre">No connection. It will be sent automatically later.</string>
+    <string name="crash_judul">Lark PDF closed unexpectedly</string>
+    <string name="crash_isi">Send a report so we can fix it? It contains the error log, app version, and phone model. Never your documents.</string>
+    <string name="jangan">Don’t send</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Files</string>
+    <string name="dipindai">Scanned</string>
+    <string name="urut_tanggal">Date</string>
+    <string name="urut_nama">Name</string>
+    <string name="urut_ukuran">Size</string>
+    <string name="semua_folder">All folders</string>
+    <string name="tampilan_kisi">Grid view</string>
+    <string name="tampilan_daftar">List view</string>
+    <string name="hapus_berkas_gagal">Some files couldn’t be deleted</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">Delete %1$d file from your phone?</item>
+        <item quantity="other">Delete %1$d files from your phone?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Made by</string>
+    <string name="profil_peran">Software developer: Android, web and data</string>
+    <string name="profil_terbuka">Open to work</string>
+    <string name="profil_bio">I build Android apps, backends and data tools, published under Larkon Technologies. Lark PDF stays free, with no ads.</string>
+    <string name="profil_aplikasi">My apps</string>
+    <string name="profil_keahlian">Skills</string>
+    <string name="profil_pendidikan">Education</string>
+    <string name="profil_gelar">Applied Bachelor of Informatics Engineering</string>
+    <string name="profil_situs">Website</string>
+    <string name="profil_email">Email</string>
+    <string name="profil_app_audio">Hi-Res music player</string>
+    <string name="profil_app_laundry">Point of sale for laundries</string>
+    <string name="profil_app_muara">Sorting puzzle game</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private val Context.penyimpanan by preferencesDataStore(name = "setelan")
@@ -31,6 +32,9 @@ class Setelan(private val context: Context) {
     private val kunciBahasaTerjemah = stringPreferencesKey("bahasa_terjemah")
     private val kunciOcrPindai = booleanPreferencesKey("ocr_pindai")
     private val kunciIdentitasTtd = stringPreferencesKey("identitas_ttd")
+    private val kunciStatistik = booleanPreferencesKey("statistik_anonim")
+    private val kunciAlatKisi = booleanPreferencesKey("alat_kisi")
+    private val kunciBerkasKisi = booleanPreferencesKey("berkas_kisi")
 
     val tema: Flow<Tema> = context.penyimpanan.data.map { p ->
         p[kunciTema]?.let { nama -> Tema.entries.firstOrNull { it.name == nama } } ?: Tema.GELAP
@@ -83,6 +87,30 @@ class Setelan(private val context: Context) {
 
     suspend fun aturIdentitasTtd(kode: String) {
         context.penyimpanan.edit { it[kunciIdentitasTtd] = kode }
+    }
+
+    /**
+     * Hitungan perangkat aktif tanpa ID (lihat Detak). Bawaan aktif. Hanya berubah bila nilainya
+     * berubah, jadi setelan lain yang ditulis tak memulai ulang pengiriman detak.
+     */
+    val statistikAnonim: Flow<Boolean> = context.penyimpanan.data.map { it[kunciStatistik] ?: true }.distinctUntilChanged()
+
+    suspend fun aturStatistikAnonim(aktif: Boolean) {
+        context.penyimpanan.edit { it[kunciStatistik] = aktif }
+    }
+
+    /** Alat tampil sebagai kotak-kotak (bawaan) atau daftar. */
+    val alatKisi: Flow<Boolean> = context.penyimpanan.data.map { it[kunciAlatKisi] ?: true }.distinctUntilChanged()
+
+    suspend fun aturAlatKisi(kisi: Boolean) {
+        context.penyimpanan.edit { it[kunciAlatKisi] = kisi }
+    }
+
+    /** Daftar File tampil sebagai daftar (bawaan) atau kisi sampul. */
+    val berkasKisi: Flow<Boolean> = context.penyimpanan.data.map { it[kunciBerkasKisi] ?: false }.distinctUntilChanged()
+
+    suspend fun aturBerkasKisi(kisi: Boolean) {
+        context.penyimpanan.edit { it[kunciBerkasKisi] = kisi }
     }
 
     suspend fun aturOcrPindai(aktif: Boolean) {

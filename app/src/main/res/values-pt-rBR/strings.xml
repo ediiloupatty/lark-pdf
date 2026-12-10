@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Permita o acesso a todos os arquivos para ver todos os PDFs deste aparelho.</string>
     <string name="izinkan">Permitir</string>
     <string name="dokumen">Documentos</string>
-    <string name="aktif">Ativado</string>
-    <string name="mati">Desativado</string>
     <string name="terima_kasih">Obrigado!</string>
     <string name="terbaru">Recentes</string>
     <string name="belum_ada_pdf">Nenhum PDF ainda</string>
@@ -117,7 +115,7 @@
     <string name="bantuan">Ajuda</string>
     <string name="tentang">Sobre</string>
     <string name="lisensi">Licenças de código aberto</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/pt-br/help/</string>
 
     <string name="daftar_isi">Sumário</string>
     <string name="penanda">Marcadores</string>
@@ -480,4 +478,49 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Renomear</string>
     <string name="gagal_ganti_nama">Não é possível renomear este arquivo</string>
+    <string name="statistik_anonim">Contagem anônima de uso</string>
+    <string name="statistik_anonim_ket">Enquanto o app está aberto, ele envia a cada minuto um pequeno sinal sem ID para sabermos quantos aparelhos estão ativos. Sem documentos nem dados pessoais.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Informar um problema</string>
+    <string name="laporan_masalah">Problema</string>
+    <string name="laporan_saran">Sugestão</string>
+    <string name="laporan_pesan">Sua mensagem</string>
+    <string name="laporan_email">E-mail para resposta (opcional)</string>
+    <string name="laporan_ikut">Também enviado: versão do app, modelo do celular, versão do Android.</string>
+    <string name="kirim">Enviar</string>
+    <string name="laporan_terkirim">Enviado. Obrigado!</string>
+    <string name="laporan_antre">Sem conexão. Será enviado automaticamente depois.</string>
+    <string name="crash_judul">O Lark PDF fechou inesperadamente</string>
+    <string name="crash_isi">Enviar um relatório para que possamos corrigir? Contém o registro do erro, a versão do app e o modelo do celular. Nunca seus documentos.</string>
+    <string name="jangan">Não enviar</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Arquivos</string>
+    <string name="dipindai">Digitalizados</string>
+    <string name="urut_tanggal">Data</string>
+    <string name="urut_nama">Nome</string>
+    <string name="urut_ukuran">Tamanho</string>
+    <string name="semua_folder">Todas as pastas</string>
+    <string name="tampilan_kisi">Visualização em grade</string>
+    <string name="tampilan_daftar">Visualização em lista</string>
+    <string name="hapus_berkas_gagal">Não foi possível excluir alguns arquivos</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">Excluir %1$d arquivo do celular?</item>
+        <item quantity="many">Excluir %1$d arquivos do celular?</item>
+        <item quantity="other">Excluir %1$d arquivos do celular?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Criado por</string>
+    <string name="profil_peran">Desenvolvimento de software: Android, web e dados</string>
+    <string name="profil_terbuka">Disponível para trabalho</string>
+    <string name="profil_bio">Crio apps Android, backends e ferramentas de dados, publicados como Larkon Technologies. O Lark PDF continua grátis e sem anúncios.</string>
+    <string name="profil_aplikasi">Meus apps</string>
+    <string name="profil_keahlian">Habilidades</string>
+    <string name="profil_pendidikan">Formação</string>
+    <string name="profil_gelar">Bacharelado aplicado em Engenharia Informática</string>
+    <string name="profil_situs">Site</string>
+    <string name="profil_email">E-mail</string>
+    <string name="profil_app_audio">Player de música Hi-Res</string>
+    <string name="profil_app_laundry">Caixa para lavanderias</string>
+    <string name="profil_app_muara">Jogo de quebra-cabeça de separar</string>
 </resources>

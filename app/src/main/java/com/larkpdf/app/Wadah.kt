@@ -11,6 +11,9 @@ import android.os.LocaleList
 import android.os.Process
 import com.larkpdf.app.data.Bahasa
 import com.larkpdf.app.data.Brankas
+import com.larkpdf.app.data.Detak
+import com.larkpdf.app.data.PencatatCrash
+import com.larkpdf.app.data.Pelapor
 import com.larkpdf.app.data.DokLuar
 import com.larkpdf.app.data.Donasi
 import com.larkpdf.app.data.IndeksTeks
@@ -33,6 +36,7 @@ import com.larkpdf.app.data.Tema
 import com.larkpdf.app.data.banding.Pembanding
 import com.larkpdf.app.data.SumberIndeks
 import com.larkpdf.app.widget.Widget
+import com.google.android.play.core.splitcompat.SplitCompat
 import com.larkpdf.engine.LarkEngine
 import com.larkpdf.engine.Mesin2Service
 import com.larkpdf.engine.Mesin3Service
@@ -71,15 +75,19 @@ class Wadah(private val app: Context) {
     val pintasan = Pintasan(app)
     val penerima = Penerima(app)
     val pengunduh = Pengunduh(app)
+    val detak = Detak(setelan)
+
+    /** Laporkan masalah dan tawaran kirim crash. Laporan hanya terkirim bila pengguna menekan Kirim. */
+    val pelapor by lazy { Pelapor(app) }
 
     /** Terjemahan & pengenal bahasa: pustakanya baru dimuat saat pertama dipakai. */
-    val penerjemah by lazy { Penerjemah() }
+    val penerjemah by lazy { Penerjemah(app) }
 
     /** Bandingkan: PDF baru dibaca proses mesin ketiga, paralel dengan yang lama di proses mesin app. */
     val pembanding by lazy { Pembanding(app, engine, LarkEngine(app, Mesin3Service::class.java), brankas) }
 
     /** Isi semua PDF untuk layar Cari, diambil lewat proses mesin kedua. */
-    val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java), brankas)
+    val indeks = IndeksTeks(app, LarkEngine(app, Mesin2Service::class.java, latar = true), brankas)
 
     /** Naik tiap bahasa app berganti: widget dan pintasan ditulis ulang dengan teks barunya. */
     private val versiBahasa = MutableStateFlow(0)
@@ -124,6 +132,23 @@ class Wadah(private val app: Context) {
         lupakanSandi(uri)
         terbaru.hapus(uri)
         penerima.hapus(uri)
+    }
+
+    /**
+     * Hapus berkas dari HP (bukan hanya dari Terbaru). MediaStore bisa dihapus langsung dengan izin
+     * "Akses semua file"; dokumen dari penyedia lain lewat DocumentsContract. false = penyedia menolak.
+     */
+    suspend fun hapusBerkas(uri: String): Boolean {
+        val u = Uri.parse(uri)
+        val terhapus = withContext(Dispatchers.IO) {
+            runCatching { app.contentResolver.delete(u, null, null) > 0 }.getOrDefault(false) ||
+                runCatching { android.provider.DocumentsContract.deleteDocument(app.contentResolver, u) }.getOrDefault(false)
+        }
+        if (terhapus) {
+            withContext(Dispatchers.IO) { sampul.hapus(uri) }
+            hapusDariTerbaru(uri)
+        }
+        return terhapus
     }
 
     /**
@@ -220,11 +245,15 @@ class LarkApp : Application() {
     // Proses mesin (isolatedProcess) ikut membuat LarkApp tapi dilarang membuka SharedPreferences.
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(if (Process.isIsolated()) base else Bahasa.bungkus(base))
+        // Modul on-demand (terjemah) yang baru dipasang langsung terbaca di proses baru, termasuk saat
+        // diuji lewat bundletool --local-testing (modul tiruan disalin ke penyimpanan app).
+        if (!Process.isIsolated()) SplitCompat.install(this)
     }
 
     override fun onCreate() {
         super.onCreate()
         if (Process.isIsolated()) return
+        PencatatCrash.pasang(this)
         Bahasa.pindahkanKeSistem(this)
         // 13+: konfigurasi app memuat bahasa app; 9–12: yang dikabarkan onConfigurationChanged = bahasa sistem.
         bahasaTerakhir = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) resources.configuration.locales else Resources.getSystem().configuration.locales

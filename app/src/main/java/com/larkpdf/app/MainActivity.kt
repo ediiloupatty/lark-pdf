@@ -17,13 +17,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.larkpdf.app.data.Bahasa
+import com.larkpdf.app.data.ModulTerjemah
+import com.larkpdf.app.ui.setelan.DialogCrash
 import com.larkpdf.app.data.Tema
 import com.larkpdf.app.ui.AplikasiLark
 import com.larkpdf.app.ui.pembaca.PintasanPembaca
 import com.larkpdf.app.ui.tema.LarkTema
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.io.File
+import java.lang.ref.WeakReference
 
 /** Yang diminta dari luar app: "Buka dengan", Bagikan, tautan, widget, atau pintasan di ikon. */
 sealed interface Masukan {
@@ -55,6 +62,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val wadah = (application as LarkApp).wadah
         if (savedInstanceState == null) terima(intent)
+        // Hitungan perangkat aktif anonim: hanya selagi app terlihat di layar.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { wadah.detak.jalankan() } }
+        // Crash sejak dibuka terakhir ditawarkan untuk dikirim; laporan yang tertunda luring dikirim.
+        lifecycleScope.launch { wadah.pelapor.mulai() }
         setContent {
             val tema by wadah.setelan.tema.collectAsState(Tema.GELAP)
             val gelap = when (tema) {
@@ -73,8 +84,20 @@ class MainActivity : ComponentActivity() {
             }
             LarkTema(gelap) {
                 AplikasiLark(wadah, masuk)
+                DialogCrash(wadah.pelapor)
             }
         }
+    }
+
+    // Unduhan modul Terjemah yang besar bisa meminta konfirmasi lewat dialog Play di layar ini.
+    override fun onResume() {
+        super.onResume()
+        ModulTerjemah.aktivitas = WeakReference(this)
+    }
+
+    override fun onPause() {
+        if (ModulTerjemah.aktivitas?.get() === this) ModulTerjemah.aktivitas = null
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {

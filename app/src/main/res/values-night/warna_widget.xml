@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_permukaan">#FF1A181D</color>
-    <color name="widget_teks">#FFF4F0EB</color>
-    <color name="widget_teks2">#FFA8A19B</color>
-    <color name="widget_aksen_teks">#FFFFC44D</color>
-    <color name="widget_ikon">#FFF4F0EB</color>
+    <color name="widget_permukaan">#FF111111</color>
+    <color name="widget_teks">#FFF2F2F2</color>
+    <color name="widget_teks2">#FFA6A6A6</color>
+    <color name="widget_aksen_teks">#FF5AA2FF</color>
+    <color name="widget_ikon">#FFF2F2F2</color>
     <color name="widget_tombol">#1FFFFFFF</color>
     <color name="widget_garis">#14FFFFFF</color>
     <color name="widget_jalur">#24FFFFFF</color>
     <color name="widget_kemajuan">#FFFFC44D</color>
     <color name="widget_kerangka">#33FFFFFF</color>
+    <color name="widget_aksen">#FF5AA2FF</color>
+    <color name="widget_diatas_aksen">#FF06142B</color>
 </resources>

@@ -1,0 +1,14 @@
+<en-US>
+• Fresh look in the Lark blue of larkpdf.com
+• Smaller download: Translate is fetched the first time you use it
+• Report a problem right from Settings
+• App language picker now works for every language
+• Lighter on memory with large PDFs
+</en-US>
+<id>
+• Tampilan baru dengan biru Lark seperti larkpdf.com
+• Unduhan lebih kecil: Terjemah diunduh saat pertama dipakai
+• Laporkan masalah langsung dari Setelan
+• Pilihan bahasa app kini berfungsi untuk semua bahasa
+• Lebih hemat memori saat membuka PDF besar
+</id>

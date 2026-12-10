@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Разрешите доступ ко всем файлам, чтобы видеть все PDF на этом устройстве.</string>
     <string name="izinkan">Разрешить</string>
     <string name="dokumen">Документы</string>
-    <string name="aktif">Вкл.</string>
-    <string name="mati">Выкл.</string>
     <string name="terima_kasih">Спасибо!</string>
     <string name="terbaru">Недавние</string>
     <string name="belum_ada_pdf">PDF пока нет</string>
@@ -121,7 +119,7 @@
     <string name="bantuan">Справка</string>
     <string name="tentang">О приложении</string>
     <string name="lisensi">Лицензии открытого ПО</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/ru/help/</string>
 
     <string name="daftar_isi">Содержание</string>
     <string name="penanda">Закладки</string>
@@ -494,4 +492,50 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Переименовать</string>
     <string name="gagal_ganti_nama">Этот файл нельзя переименовать</string>
+    <string name="statistik_anonim">Анонимный подсчёт</string>
+    <string name="statistik_anonim_ket">Пока приложение открыто, раз в минуту оно отправляет небольшой сигнал без идентификатора, чтобы мы знали, сколько устройств активно. Без документов и личных данных.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Сообщить о проблеме</string>
+    <string name="laporan_masalah">Проблема</string>
+    <string name="laporan_saran">Предложение</string>
+    <string name="laporan_pesan">Ваше сообщение</string>
+    <string name="laporan_email">Email для ответа (необязательно)</string>
+    <string name="laporan_ikut">Также отправляется: версия приложения, модель телефона, версия Android.</string>
+    <string name="kirim">Отправить</string>
+    <string name="laporan_terkirim">Отправлено. Спасибо!</string>
+    <string name="laporan_antre">Нет подключения. Отчёт будет отправлен автоматически позже.</string>
+    <string name="crash_judul">Lark PDF неожиданно закрылся</string>
+    <string name="crash_isi">Отправить отчёт, чтобы мы могли это исправить? В нём журнал ошибки, версия приложения и модель телефона. Никогда ваши документы.</string>
+    <string name="jangan">Не отправлять</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Файлы</string>
+    <string name="dipindai">Сканы</string>
+    <string name="urut_tanggal">Дата</string>
+    <string name="urut_nama">Имя</string>
+    <string name="urut_ukuran">Размер</string>
+    <string name="semua_folder">Все папки</string>
+    <string name="tampilan_kisi">Сетка</string>
+    <string name="tampilan_daftar">Список</string>
+    <string name="hapus_berkas_gagal">Не удалось удалить некоторые файлы</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">Удалить %1$d файл с телефона?</item>
+        <item quantity="few">Удалить %1$d файла с телефона?</item>
+        <item quantity="many">Удалить %1$d файлов с телефона?</item>
+        <item quantity="other">Удалить %1$d файла с телефона?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Автор</string>
+    <string name="profil_peran">Разработка ПО: Android, веб и данные</string>
+    <string name="profil_terbuka">Ищу работу</string>
+    <string name="profil_bio">Делаю приложения для Android, бэкенды и инструменты для данных и выпускаю их как Larkon Technologies. Lark PDF остаётся бесплатным и без рекламы.</string>
+    <string name="profil_aplikasi">Мои приложения</string>
+    <string name="profil_keahlian">Навыки</string>
+    <string name="profil_pendidikan">Образование</string>
+    <string name="profil_gelar">Прикладной бакалавр, информатика</string>
+    <string name="profil_situs">Сайт</string>
+    <string name="profil_email">Почта</string>
+    <string name="profil_app_audio">Hi-Res музыкальный плеер</string>
+    <string name="profil_app_laundry">Касса для прачечных</string>
+    <string name="profil_app_muara">Головоломка-сортировка</string>
 </resources>

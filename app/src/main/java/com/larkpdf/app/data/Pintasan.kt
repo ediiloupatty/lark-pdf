@@ -122,7 +122,7 @@ class Pintasan(private val app: Context) {
             val s = 216
             val hasil = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
             val c = Canvas(hasil)
-            c.drawColor(Color.rgb(0x2A, 0x26, 0x2D))
+            c.drawColor(Color.rgb(0x0A, 0x57, 0xC2))
             val tinggi = s * 0.52f
             val lebar = tinggi * 0.75f
             val kiri = (s - lebar) / 2
@@ -151,14 +151,14 @@ class Pintasan(private val app: Context) {
         /** Kertas bergaris (seperti sampul yang belum dirender di Beranda), dengan gembok bila berpassword. */
         fun gambarKertasKosong(c: Canvas, kertas: RectF, sudut: Float, bersandi: Boolean) {
             val cat = Paint(Paint.ANTI_ALIAS_FLAG)
-            cat.color = Color.rgb(0xFA, 0xF8, 0xF5)
+            cat.color = Color.rgb(0xFA, 0xFB, 0xFD)
             c.drawRoundRect(kertas, sudut, sudut, cat)
             val l = kertas.width()
             val tepi = l / 8
             var y = kertas.top + tepi
             if (bersandi) {
                 // Gembok di tengah kertas, tanpa garis isi.
-                cat.color = Color.rgb(0x8A, 0x81, 0x7A)
+                cat.color = Color.rgb(0x85, 0x91, 0xA6)
                 cat.style = Paint.Style.STROKE
                 cat.strokeWidth = l * 0.045f
                 cat.strokeCap = Paint.Cap.ROUND
@@ -169,10 +169,10 @@ class Pintasan(private val app: Context) {
                 c.drawArc(RectF(cx - l * 0.12f, cy - l * 0.24f, cx + l * 0.12f, cy + l * 0.02f), 180f, 180f, false, cat)
                 return
             }
-            cat.color = Color.rgb(0x2B, 0x27, 0x24)
+            cat.color = Color.rgb(0x0F, 0x1D, 0x36)
             c.drawRect(kertas.left + tepi, y, kertas.left + tepi + l / 2, y + l / 12, cat)
             y += l / 12 + l / 14
-            cat.color = Color.rgb(0xD8, 0xD2, 0xCB)
+            cat.color = Color.rgb(0xDA, 0xE2, 0xED)
             repeat(3) {
                 c.drawRect(kertas.left + tepi, y, kertas.right - tepi, y + l / 22, cat)
                 y += l / 22 + l / 14

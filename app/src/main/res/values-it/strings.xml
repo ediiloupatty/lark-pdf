@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Consenti l’accesso a tutti i file per vedere ogni PDF su questo dispositivo.</string>
     <string name="izinkan">Consenti</string>
     <string name="dokumen">Documenti</string>
-    <string name="aktif">Attivo</string>
-    <string name="mati">Disattivato</string>
     <string name="terima_kasih">Grazie!</string>
     <string name="terbaru">Recenti</string>
     <string name="belum_ada_pdf">Ancora nessun PDF</string>
@@ -117,7 +115,7 @@
     <string name="bantuan">Guida</string>
     <string name="tentang">Informazioni</string>
     <string name="lisensi">Licenze open source</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/it/help/</string>
 
     <string name="daftar_isi">Sommario</string>
     <string name="penanda">Segnalibri</string>
@@ -480,4 +478,49 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Rinomina</string>
     <string name="gagal_ganti_nama">Impossibile rinominare questo file</string>
+    <string name="statistik_anonim">Conteggio anonimo</string>
+    <string name="statistik_anonim_ket">Mentre l’app è aperta, invia ogni minuto un piccolo segnale senza ID per sapere quanti dispositivi sono attivi. Nessun documento o dato personale.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Segnala un problema</string>
+    <string name="laporan_masalah">Problema</string>
+    <string name="laporan_saran">Suggerimento</string>
+    <string name="laporan_pesan">Il tuo messaggio</string>
+    <string name="laporan_email">Email per una risposta (facoltativa)</string>
+    <string name="laporan_ikut">Inviati anche: versione dell’app, modello del telefono, versione di Android.</string>
+    <string name="kirim">Invia</string>
+    <string name="laporan_terkirim">Inviato. Grazie!</string>
+    <string name="laporan_antre">Nessuna connessione. Verrà inviato automaticamente più tardi.</string>
+    <string name="crash_judul">Lark PDF si è chiuso inaspettatamente</string>
+    <string name="crash_isi">Inviare un rapporto per aiutarci a correggerlo? Contiene il registro dell’errore, la versione dell’app e il modello del telefono. Mai i tuoi documenti.</string>
+    <string name="jangan">Non inviare</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">File</string>
+    <string name="dipindai">Scansionati</string>
+    <string name="urut_tanggal">Data</string>
+    <string name="urut_nama">Nome</string>
+    <string name="urut_ukuran">Dimensioni</string>
+    <string name="semua_folder">Tutte le cartelle</string>
+    <string name="tampilan_kisi">Vista a griglia</string>
+    <string name="tampilan_daftar">Vista elenco</string>
+    <string name="hapus_berkas_gagal">Non è stato possibile eliminare alcuni file</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">Eliminare %1$d file dal telefono?</item>
+        <item quantity="many">Eliminare %1$d file dal telefono?</item>
+        <item quantity="other">Eliminare %1$d file dal telefono?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Creato da</string>
+    <string name="profil_peran">Sviluppo software: Android, web e dati</string>
+    <string name="profil_terbuka">Disponibile a lavorare</string>
+    <string name="profil_bio">Creo app Android, backend e strumenti per i dati, pubblicati come Larkon Technologies. Lark PDF resta gratuito e senza pubblicità.</string>
+    <string name="profil_aplikasi">Le mie app</string>
+    <string name="profil_keahlian">Competenze</string>
+    <string name="profil_pendidikan">Formazione</string>
+    <string name="profil_gelar">Laurea applicata in Ingegneria Informatica</string>
+    <string name="profil_situs">Sito web</string>
+    <string name="profil_email">Email</string>
+    <string name="profil_app_audio">Lettore musicale Hi-Res</string>
+    <string name="profil_app_laundry">Cassa per lavanderie</string>
+    <string name="profil_app_muara">Puzzle di smistamento</string>
 </resources>

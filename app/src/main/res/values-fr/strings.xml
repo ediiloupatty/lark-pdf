@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Autorisez l’accès à tous les fichiers pour voir chaque PDF de cet appareil.</string>
     <string name="izinkan">Autoriser</string>
     <string name="dokumen">Documents</string>
-    <string name="aktif">Activé</string>
-    <string name="mati">Désactivé</string>
     <string name="terima_kasih">Merci !</string>
     <string name="terbaru">Récents</string>
     <string name="belum_ada_pdf">Aucun PDF pour l’instant</string>
@@ -117,7 +115,7 @@
     <string name="bantuan">Aide</string>
     <string name="tentang">À propos</string>
     <string name="lisensi">Licences open source</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/fr/help/</string>
 
     <string name="daftar_isi">Sommaire</string>
     <string name="penanda">Signets</string>
@@ -480,4 +478,49 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Renommer</string>
     <string name="gagal_ganti_nama">Impossible de renommer ce fichier</string>
+    <string name="statistik_anonim">Comptage anonyme</string>
+    <string name="statistik_anonim_ket">Tant que l’app est ouverte, elle envoie chaque minute un petit signal sans identifiant pour savoir combien d’appareils sont actifs. Aucun document ni donnée personnelle.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Signaler un problème</string>
+    <string name="laporan_masalah">Problème</string>
+    <string name="laporan_saran">Suggestion</string>
+    <string name="laporan_pesan">Votre message</string>
+    <string name="laporan_email">E-mail pour une réponse (facultatif)</string>
+    <string name="laporan_ikut">Envoyés aussi : version de l’app, modèle du téléphone, version d’Android.</string>
+    <string name="kirim">Envoyer</string>
+    <string name="laporan_terkirim">Envoyé. Merci !</string>
+    <string name="laporan_antre">Pas de connexion. Envoi automatique plus tard.</string>
+    <string name="crash_judul">Lark PDF s’est fermé de façon inattendue</string>
+    <string name="crash_isi">Envoyer un rapport pour que nous puissions corriger le problème ? Il contient le journal d’erreur, la version de l’app et le modèle du téléphone. Jamais vos documents.</string>
+    <string name="jangan">Ne pas envoyer</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Fichiers</string>
+    <string name="dipindai">Numérisés</string>
+    <string name="urut_tanggal">Date</string>
+    <string name="urut_nama">Nom</string>
+    <string name="urut_ukuran">Taille</string>
+    <string name="semua_folder">Tous les dossiers</string>
+    <string name="tampilan_kisi">Vue en grille</string>
+    <string name="tampilan_daftar">Vue en liste</string>
+    <string name="hapus_berkas_gagal">Certains fichiers n’ont pas pu être supprimés</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">Supprimer %1$d fichier du téléphone ?</item>
+        <item quantity="many">Supprimer %1$d fichiers du téléphone ?</item>
+        <item quantity="other">Supprimer %1$d fichiers du téléphone ?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Créé par</string>
+    <string name="profil_peran">Développement logiciel : Android, web et données</string>
+    <string name="profil_terbuka">Disponible pour un emploi</string>
+    <string name="profil_bio">Je crée des apps Android, des backends et des outils de données, publiés sous le nom Larkon Technologies. Lark PDF reste gratuit et sans publicité.</string>
+    <string name="profil_aplikasi">Mes apps</string>
+    <string name="profil_keahlian">Compétences</string>
+    <string name="profil_pendidikan">Formation</string>
+    <string name="profil_gelar">Licence appliquée en génie informatique</string>
+    <string name="profil_situs">Site web</string>
+    <string name="profil_email">E-mail</string>
+    <string name="profil_app_audio">Lecteur de musique Hi-Res</string>
+    <string name="profil_app_laundry">Caisse pour blanchisseries</string>
+    <string name="profil_app_muara">Jeu de tri et de réflexion</string>
 </resources>

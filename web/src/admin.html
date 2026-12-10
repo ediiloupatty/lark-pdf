@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Laporan Lark PDF</title>
+<style nonce="{{NONCE}}">
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans-variable-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-variable-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+:root {
+  --latar: #f4f7fb;
+  --tinta: #0f1d36;
+  --teks2: #56627a;
+  --teks3: #8792a6;
+  --garis: #dae2ed;
+  --utama: #0a57c2;
+  --utama-teks: #0a57c2;
+  --merah: #d42a3c;
+  --amber: #b46f00;
+  --sorot: #e7effa;
+  --sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --latar: #0b1528;
+    --tinta: #e8eef8;
+    --teks2: #a3b0c6;
+    --teks3: #6f7d96;
+    --garis: #22314d;
+    --utama: #5aa2ff;
+    --utama-teks: #7db6ff;
+    --merah: #f5505e;
+    --amber: #ffc44d;
+    --sorot: #15223b;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--latar);
+  color: var(--tinta);
+  font: 15px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 920px; margin: 0 auto; padding: 40px 20px 80px; }
+h1 { font-size: 28px; font-weight: 750; letter-spacing: -.02em; margin: 0; }
+.angka { color: var(--teks2); margin: 4px 0 28px; }
+.angka b { color: var(--tinta); font-weight: 650; }
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+.kunci { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 28px; }
+.kunci input {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 12px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--garis);
+  outline: none;
+}
+.kunci input:focus { border-bottom-color: var(--utama); }
+.tombol {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 20px;
+  background: var(--utama);
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+@media (prefers-color-scheme: dark) { .tombol { color: #06142b; } }
+.saring { display: flex; gap: 22px; border-bottom: 1px solid var(--garis); margin-bottom: 6px; }
+.saring button {
+  background: none;
+  border: 0;
+  padding: 10px 0;
+  color: var(--teks2);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.saring .keluar { margin-left: auto; }
+.saring button[aria-pressed="true"] { color: var(--tinta); font-weight: 650; border-bottom-color: var(--utama); }
+.baris {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  gap: 4px 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--garis);
+  cursor: pointer;
+}
+.baris:hover .ringkas { color: var(--utama-teks); }
+.jenis { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--teks2); padding-top: 2px; }
+.jenis.crash { color: var(--merah); }
+.jenis.saran { color: var(--amber); }
+.ringkas { overflow-wrap: anywhere; }
+.baru .ringkas { font-weight: 650; }
+.waktu { color: var(--teks3); font-size: 13px; white-space: nowrap; }
+.meta { grid-column: 2 / 4; color: var(--teks3); font-size: 13px; }
+.isi { grid-column: 1 / -1; padding: 10px 0 4px 108px; cursor: auto; }
+.isi p { white-space: pre-wrap; margin: 0 0 12px; overflow-wrap: anywhere; }
+.isi pre {
+  font: 12px/1.5 var(--mono);
+  background: var(--sorot);
+  padding: 14px 16px;
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 420px;
+  margin: 0 0 14px;
+}
+.isi dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 0 0 14px; font-size: 13px; }
+.isi dt { color: var(--teks3); }
+.isi dd { margin: 0; }
+.aksi { display: flex; gap: 18px; }
+.aksi button { background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--utama-teks); font-weight: 600; }
+.aksi .hapus { color: var(--merah); }
+a { color: var(--utama-teks); }
+.pesan { color: var(--teks2); padding: 28px 0; }
+.lagi { margin-top: 20px; background: none; border: 0; color: var(--utama-teks); font-weight: 600; cursor: pointer; padding: 8px 0; }
+@media (max-width: 600px) {
+  .baris { grid-template-columns: 1fr auto; }
+  .jenis { grid-column: 1 / -1; }
+  .meta { grid-column: 1 / -1; }
+  .isi { padding-left: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Laporan Lark PDF</h1>
+  <p class="angka" id="angka"></p>
+
+  <form class="kunci" id="formKunci" hidden>
+    <input id="token" type="password" autocomplete="current-password" placeholder="ADMIN_TOKEN" aria-label="Token admin">
+    <button class="tombol" type="submit">Masuk</button>
+  </form>
+
+  <section id="isi" hidden>
+    <nav class="saring" id="saring">
+      <button type="button" data-status="baru" aria-pressed="true">Baru</button>
+      <button type="button" data-status="" aria-pressed="false">Semua</button>
+      <button type="button" data-status="selesai" aria-pressed="false">Selesai</button>
+      <button type="button" id="keluar" class="keluar">Keluar</button>
+    </nav>
+    <div id="daftar"></div>
+    <button class="lagi" id="lagi" type="button" hidden>Muat lagi</button>
+  </section>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+const KUNCI = "larkpdf-admin-token";
+const $ = (id) => document.getElementById(id);
+let token = "";
+try { token = localStorage.getItem(KUNCI) || ""; } catch {}
+let status = "baru";
+let sebelum = null;
+
+const NAMA = { masalah: "Masalah", saran: "Saran", crash: "Crash" };
+const SEBAB = { java: "Java", native: "Native", anr: "ANR" };
+
+function el(tag, kelas, teks) {
+  const e = document.createElement(tag);
+  if (kelas) e.className = kelas;
+  if (teks != null) e.textContent = teks;
+  return e;
+}
+
+function waktu(t) {
+  return new Date(t).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function hp(p) {
+  return [p.merek, p.model].filter(Boolean).join(" ") + (p.android ? ` · Android ${p.android}` : "");
+}
+
+async function api(jalur, opsi = {}) {
+  const r = await fetch(jalur, { ...opsi, headers: { ...(opsi.headers || {}), authorization: `Bearer ${token}` } });
+  if (r.status === 401) {
+    keluar();
+    throw new Error("Token tidak valid");
+  }
+  if (!r.ok && r.status !== 204) throw new Error((await r.json().catch(() => ({}))).error || `Galat ${r.status}`);
+  return r.status === 204 ? null : r.json();
+}
+
+function keluar() {
+  token = "";
+  try { localStorage.removeItem(KUNCI); } catch {}
+  $("isi").hidden = true;
+  $("formKunci").hidden = false;
+  $("angka").textContent = "";
+}
+
+async function muat(lanjut = false) {
+  if (!lanjut) {
+    sebelum = null;
+    $("daftar").replaceChildren(el("p", "pesan", "Memuat…"));
+  }
+  const q = new URLSearchParams({ batas: "50" });
+  if (status) q.set("status", status);
+  if (sebelum) q.set("sebelum", String(sebelum));
+  try {
+    const d = await api(`/api/admin/laporan?${q}`);
+    $("angka").innerHTML = "";
+    $("angka").append(el("b", null, String(d.baru)), " baru dari ", el("b", null, String(d.total)), " laporan");
+    if (!lanjut) $("daftar").replaceChildren();
+    if (!d.laporan.length && !lanjut) $("daftar").append(el("p", "pesan", "Belum ada laporan."));
+    for (const l of d.laporan) $("daftar").append(baris(l));
+    sebelum = d.laporan.length ? d.laporan[d.laporan.length - 1].no : sebelum;
+    $("lagi").hidden = d.laporan.length < 50;
+  } catch (e) {
+    if (token) $("daftar").replaceChildren(el("p", "pesan", e.message));
+  }
+}
+
+function baris(l) {
+  const b = el("div", "baris" + (l.status === "baru" ? " baru" : ""));
+  b.tabIndex = 0;
+  b.append(
+    el("span", "jenis " + l.jenis, NAMA[l.jenis] + (l.sebab ? ` ${SEBAB[l.sebab] || ""}` : "")),
+    el("span", "ringkas", l.ringkas || "(tanpa pesan)"),
+    el("span", "waktu", waktu(l.t)),
+    el("span", "meta", `${l.versi} · ${hp(l.perangkat)}${l.adaKontak ? " · ada email" : ""}${l.status === "selesai" ? " · selesai" : ""}`),
+  );
+  let buka = null;
+  const alih = async () => {
+    if (buka) { buka.remove(); buka = null; return; }
+    buka = el("div", "isi", "");
+    buka.addEventListener("click", (e) => e.stopPropagation());
+    b.append(buka);
+    try {
+      const d = await api(`/api/admin/laporan/${l.no}`);
+      buka.replaceChildren(...rinci(d, b));
+      if (d.status === "baru") {
+        await api(`/api/admin/laporan/${l.no}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: "dibaca" }) });
+        b.classList.remove("baru");
+      }
+    } catch (e) {
+      buka.textContent = e.message;
+    }
+  };
+  b.addEventListener("click", alih);
+  b.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target === b) alih(); });
+  return b;
+}
+
+function rinci(d, b) {
+  const hasil = [];
+  if (d.pesan) hasil.push(el("p", null, d.pesan));
+  if (d.crash) hasil.push(el("pre", null, d.crash.jejak));
+  const dl = el("dl");
+  const tambah = (k, v) => { if (v) dl.append(el("dt", null, k), el("dd", null, v)); };
+  tambah("Waktu", new Date(d.t).toLocaleString("id-ID"));
+  tambah("App", `${d.versi}${d.kode ? ` (${d.kode})` : ""}`);
+  tambah("HP", hp(d.perangkat));
+  tambah("SDK", d.perangkat.sdk ? String(d.perangkat.sdk) : "");
+  tambah("ABI", d.perangkat.abi);
+  tambah("Bahasa", d.perangkat.bahasa);
+  if (d.crash) tambah("Proses", d.crash.proses);
+  if (d.kontak) {
+    const a = el("a", null, d.kontak);
+    a.href = `mailto:${encodeURIComponent(d.kontak).replace("%40", "@")}?subject=${encodeURIComponent("Laporan Lark PDF")}`;
+    const dd = el("dd");
+    dd.append(a);
+    dl.append(el("dt", null, "Email"), dd);
+  }
+  hasil.push(dl);
+  const aksi = el("div", "aksi");
+  const selesai = el("button", null, d.status === "selesai" ? "Tandai belum selesai" : "Tandai selesai");
+  selesai.type = "button";
+  selesai.addEventListener("click", async () => {
+    const s = d.status === "selesai" ? "dibaca" : "selesai";
+    await api(`/api/admin/laporan/${d.no}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: s }) });
+    muat();
+  });
+  const hapus = el("button", "hapus", "Hapus");
+  hapus.type = "button";
+  hapus.addEventListener("click", async () => {
+    if (!confirm("Hapus laporan ini?")) return;
+    await api(`/api/admin/laporan/${d.no}`, { method: "DELETE" });
+    b.remove();
+  });
+  aksi.append(selesai, hapus);
+  hasil.push(aksi);
+  return hasil;
+}
+
+$("formKunci").addEventListener("submit", (e) => {
+  e.preventDefault();
+  token = $("token").value.trim();
+  if (!token) return;
+  try { localStorage.setItem(KUNCI, token); } catch {}
+  $("token").value = "";
+  mulai();
+});
+$("keluar").addEventListener("click", keluar);
+$("lagi").addEventListener("click", () => muat(true));
+for (const t of $("saring").querySelectorAll("button[data-status]")) {
+  t.addEventListener("click", () => {
+    status = t.dataset.status;
+    for (const u of $("saring").querySelectorAll("button[data-status]")) u.setAttribute("aria-pressed", String(u === t));
+    muat();
+  });
+}
+
+function mulai() {
+  $("formKunci").hidden = true;
+  $("isi").hidden = false;
+  muat();
+}
+if (token) mulai(); else $("formKunci").hidden = false;
+</script>
+</body>
+</html>

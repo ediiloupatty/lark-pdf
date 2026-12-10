@@ -21,14 +21,14 @@ RENDER = AKAR.parent / "sumber" / "render.ps1"
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 SLIDE = [
+    ("beranda", "All your PDFs,\nready to read", "Continue right where you left off"),
     ("baca-sampul", "Fast, smooth\nPDF reading", "Zoom, search and jump to any page"),
-    ("anotasi-palet", "Highlight, draw\nand add notes", "Saved to the original file"),
+    ("alat", "Every PDF tool\nyou need", "Merge, split, compress, redact, OCR"),
+    ("anotasi-palet", "Highlight, draw\nand add notes", "Saved right into the file"),
     ("ttd-ketik", "Sign documents\nin seconds", "Draw, type or use a photo"),
-    ("alat", "Every PDF tool\nyou need", "Merge, split, compress, lock, OCR"),
-    ("formulir", "Fill in forms\non your phone", "Type, tick and save"),
+    ("berkas", "Every file,\nneatly organized", "Sort, filter by folder, grid or list"),
     ("cari", "Search inside\nall your PDFs", "Find any word in every file"),
-    ("baca-keras", "Listen while\nyou read", "Read aloud, even with the screen off"),
-    ("beranda", "All your PDFs,\nready to read", "Continue where you left off"),
+    ("formulir", "Fill in forms\non your phone", "Type, tick and save"),
 ]
 
 LATAR = {

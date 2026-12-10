@@ -17,6 +17,7 @@ keystore.properties
 # Node / Cloudflare
 node_modules/
 .wrangler/
+.dev.vars
 
 # Windows
 Thumbs.db
@@ -33,3 +34,6 @@ engine/uji-komputer/alat/
 
 # Python
 __pycache__/
+
+# Profil Edge headless untuk review situs
+web/.edge-review*/

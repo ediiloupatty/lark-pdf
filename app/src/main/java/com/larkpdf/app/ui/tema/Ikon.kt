@@ -84,6 +84,9 @@ object Ikon {
     val hapus = garis("hapus", "M4 7h16", "M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2", "M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12", "M10 11v6M14 11v6")
     val ekstrak = garis("ekstrak", "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4", "M14 3v5h5v3", "M15 17h6M18 14l3 3-3 3")
     val tambah = garis("tambah", "M12 5v14M5 12h14", tebal = 2f)
+    val jam = garis("jam", bulat(12f, 12f, 8.5f), "M12 7.5V12l3 2")
+    val urutkan = garis("urutkan", "M4 6.5h16M4 12h11M4 17.5h6", tebal = 2f)
+    val daftar = garis("daftar", kotak(4f, 4f, 16f, 4.5f, 1.2f), kotak(4f, 9.75f, 16f, 4.5f, 1.2f), kotak(4f, 15.5f, 16f, 4.5f, 1.2f))
     val layarUtama = garis("layar_utama", kotak(6f, 2.5f, 12f, 19f, 2.5f), "M12 8.5v6M9 11.5h6")
     val kunciRotasi = garis(
         "kunci_rotasi",
@@ -122,6 +125,10 @@ object Ikon {
     val jeda = isi("jeda", kotak(6.5f, 5f, 4f, 14f, 1.2f), kotak(13.5f, 5f, 4f, 14f, 1.2f))
     val kalimatSebelumnya = garis("kalimat_sebelumnya", "M6.5 6v12", "M18 6.8v10.4a.6.6 0 0 1-.9.5L9.8 12.5a.6.6 0 0 1 0-1l7.3-5.2a.6.6 0 0 1 .9.5z", tebal = 2f)
     val kalimatBerikutnya = garis("kalimat_berikutnya", "M17.5 6v12", "M6 6.8v10.4a.6.6 0 0 0 .9.5l7.3-5.2a.6.6 0 0 0 0-1L6.9 6.3a.6.6 0 0 0-.9.5z", tebal = 2f)
+    val situs = garis("situs", bulat(12f, 12f, 8.5f), "M3.5 12h17", "M12 3.5c2.4 2.3 3.5 5.2 3.5 8.5s-1.1 6.2-3.5 8.5c-2.4-2.3-3.5-5.2-3.5-8.5s1.1-6.2 3.5-8.5z")
+    val surat = garis("surat", kotak(3f, 5.5f, 18f, 13f, 2.2f), "M4 7.5l8 5.5 8-5.5")
+    val linkedin = garis("linkedin", kotak(3.5f, 3.5f, 17f, 17f, 3.5f), "M8 10.5v6", "M8 7.5v.01", "M11.5 16.5v-6", "M11.5 13.2a2.6 2.6 0 0 1 5.2 0v3.3", tebal = 1.9f)
+    val kode = garis("kode", "M8.5 7.5L4 12l4.5 4.5", "M15.5 7.5L20 12l-4.5 4.5", "M13.2 5.5l-2.4 13", tebal = 1.9f)
 }
 
 private fun garis(nama: String, vararg jalur: String, tebal: Float = 1.8f, cermin: Boolean = false): ImageVector =

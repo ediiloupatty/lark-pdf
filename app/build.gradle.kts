@@ -20,12 +20,37 @@ android {
         applicationId = "com.larkpdf.app"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "1.1.0"
+        // Laporkan masalah dan laporan crash (data/Pelapor.kt, web/src/laporan.js). Semua build mengirim:
+        // laporan hanya terkirim saat pengguna menekan Kirim.
+        buildConfigField("String", "URL_LAPORAN", "\"https://larkpdf.com/api/laporan\"")
         // Sama dengan ABI Lark Engine. Tanpa ini pustaka androidx membawa lib/x86,
         // sehingga HP x86 bisa memasang app yang mesinnya tak ada.
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+    }
+
+    // Terjemah (ML Kit Translate, ±16 MB terpasang per HP) jadi modul on-demand: diunduh Play saat
+    // pertama dipakai, bersama model bahasanya. Lihat data/ModulTerjemah.kt.
+    dynamicFeatures += setOf(":terjemah")
+
+    androidResources {
+        // Hanya bahasa app (data/Bahasa.kt, 18 bahasa) yang ikut ke resources.arsc. Pustaka (Material,
+        // Play services, Billing) membawa puluhan bahasa lain; di bahasa itu app tampil Inggris, jadi
+        // teks pustakanya ikut Inggris. Varian wilayah zh/pt dari pustaka tetap disimpan.
+        localeFilters += listOf(
+            "en", "in", "id", "ja", "ko", "b+zh+Hans", "b+zh+Hant", "zh-rCN", "zh-rTW", "zh-rHK",
+            "de", "fr", "es", "pt", "pt-rBR", "ru", "it", "pl", "tr", "vi", "th", "hi", "ar",
+        )
+    }
+
+    // Semua bahasa ikut terpasang, bukan hanya bahasa HP. Tanpa ini Play hanya mengirim string bahasa
+    // HP, jadi bahasa yang dipilih di Setelan › Bahasa jatuh ke Inggris di instalasi Play.
+    bundle {
+        language {
+            enableSplit = false
         }
     }
 
@@ -41,7 +66,14 @@ android {
     }
 
     buildTypes {
+        // Hitungan perangkat aktif anonim (data/Detak.kt, web/src/worker.js). Debug tak mengirim apa pun,
+        // jadi uji di komputer tak ikut terhitung. Ganti host saat domain sendiri dipasang (workers.dev
+        // diblokir DNS sebagian ISP).
+        debug {
+            buildConfigField("String", "URL_DETAK", "\"\"")
+        }
         release {
+            buildConfigField("String", "URL_DETAK", "\"https://larkpdf.com/api/detak\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -68,6 +100,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
     // 18 bahasa (sama dengan Lark Audio): terjemahan yang hilang membuat UI campur bahasa.
@@ -93,8 +126,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.mlkit.document.scanner)
     implementation(libs.mlkit.text.recognition)
-    implementation(libs.mlkit.translate)
     implementation(libs.mlkit.language.id)
+    implementation(libs.play.feature.delivery)
     implementation(libs.billing)
     testImplementation(libs.junit)
 }

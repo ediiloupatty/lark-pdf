@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Izinkan akses semua file untuk melihat semua PDF di HP ini.</string>
     <string name="izinkan">Izinkan</string>
     <string name="dokumen">Dokumen</string>
-    <string name="aktif">Aktif</string>
-    <string name="mati">Mati</string>
     <string name="terima_kasih">Terima kasih!</string>
     <string name="terbaru">Terbaru</string>
     <string name="belum_ada_pdf">Belum ada PDF</string>
@@ -109,7 +107,7 @@
     <string name="bantuan">Bantuan</string>
     <string name="tentang">Tentang</string>
     <string name="lisensi">Lisensi sumber terbuka</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/bantuan/</string>
+    <string name="url_bantuan">https://larkpdf.com/id/bantuan/</string>
 
     <string name="daftar_isi">Daftar isi</string>
     <string name="penanda">Penanda</string>
@@ -452,4 +450,47 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Ganti nama</string>
     <string name="gagal_ganti_nama">Berkas ini tak bisa diganti namanya</string>
+    <string name="statistik_anonim">Hitungan anonim</string>
+    <string name="statistik_anonim_ket">Selagi app terbuka, tiap menit app mengirim sinyal kecil tanpa ID supaya kami tahu berapa perangkat aktif. Tanpa dokumen atau data pribadi.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Laporkan masalah</string>
+    <string name="laporan_masalah">Masalah</string>
+    <string name="laporan_saran">Saran</string>
+    <string name="laporan_pesan">Tulis pesan</string>
+    <string name="laporan_email">Email untuk balasan (opsional)</string>
+    <string name="laporan_ikut">Ikut terkirim: versi app, model HP, versi Android.</string>
+    <string name="kirim">Kirim</string>
+    <string name="laporan_terkirim">Terkirim. Terima kasih!</string>
+    <string name="laporan_antre">Belum tersambung. Laporan dikirim otomatis nanti.</string>
+    <string name="crash_judul">Lark PDF tertutup tiba-tiba</string>
+    <string name="crash_isi">Kirim laporan agar bisa diperbaiki? Isinya catatan galat, versi app, dan model HP. Tanpa isi dokumen.</string>
+    <string name="jangan">Jangan kirim</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">File</string>
+    <string name="dipindai">Dipindai</string>
+    <string name="urut_tanggal">Tanggal</string>
+    <string name="urut_nama">Nama</string>
+    <string name="urut_ukuran">Ukuran</string>
+    <string name="semua_folder">Semua folder</string>
+    <string name="tampilan_kisi">Tampilan kotak</string>
+    <string name="tampilan_daftar">Tampilan daftar</string>
+    <string name="hapus_berkas_gagal">Sebagian file tidak bisa dihapus</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="other">Hapus %1$d file dari HP?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Dibuat oleh</string>
+    <string name="profil_peran">Pengembang perangkat lunak: Android, web, dan data</string>
+    <string name="profil_terbuka">Terbuka untuk kerja</string>
+    <string name="profil_bio">Saya membangun aplikasi Android, backend, dan alat pengolah data, dirilis atas nama Larkon Technologies. Lark PDF tetap gratis, tanpa iklan.</string>
+    <string name="profil_aplikasi">Aplikasi saya</string>
+    <string name="profil_keahlian">Keahlian</string>
+    <string name="profil_pendidikan">Pendidikan</string>
+    <string name="profil_gelar">D-IV Teknik Informatika</string>
+    <string name="profil_situs">Situs web</string>
+    <string name="profil_email">Email</string>
+    <string name="profil_app_audio">Pemutar musik Hi-Res</string>
+    <string name="profil_app_laundry">Kasir untuk usaha laundry</string>
+    <string name="profil_app_muara">Game puzzle menyortir</string>
 </resources>

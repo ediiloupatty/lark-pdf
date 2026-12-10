@@ -199,7 +199,7 @@ fun LembarTandaTangan(
                     .drawBehind {
                         if (cara == Cara.GAMBAR) {
                             val y = size.height * 0.74f
-                            drawLine(Color(0xFFD9D4CE), Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), strokeWidth = 1.dp.toPx())
+                            drawLine(Color(0xFFDAE2ED), Offset(24.dp.toPx(), y), Offset(size.width - 24.dp.toPx(), y), strokeWidth = 1.dp.toPx())
                             garis.forEach { g -> lukisGoresan(g.map { Offset(it.x / size.width, it.y / size.height) }, tinta, tebal) }
                         } else {
                             siap?.let { lukisTtd(it, tinta, 16.dp.toPx()) }
@@ -211,10 +211,10 @@ fun LembarTandaTangan(
                     when {
                         mengolah || (medan != null && !fotoKosong) -> CircularProgressIndicator(color = Lark.warna.aksen, modifier = Modifier.size(28.dp))
                         else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (fotoKosong) Text(stringResource(R.string.ttd_foto_kosong), style = Huruf.kecil, color = Color(0xFF6B635C), textAlign = TextAlign.Center)
+                            if (fotoKosong) Text(stringResource(R.string.ttd_foto_kosong), style = Huruf.kecil, color = Color(0xFF56627A), textAlign = TextAlign.Center)
                             TombolAksen(stringResource(R.string.ttd_pindai_kertas), onClick = pindaiKertas, ikon = Ikon.pindai)
                             TextButton(onClick = { pilihFoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                                Text(stringResource(R.string.ttd_pilih_foto), style = Huruf.tombol, color = Color(0xFF6B635C))
+                                Text(stringResource(R.string.ttd_pilih_foto), style = Huruf.tombol, color = Color(0xFF56627A))
                             }
                         }
                     }
@@ -361,7 +361,7 @@ private fun UbinTtd(ttd: TandaTangan, onPilih: () -> Unit, onHapus: () -> Unit) 
     ) {
         Canvas(Modifier.fillMaxSize()) { lukisTtd(ttd, Color(ttd.warna), 10.dp.toPx()) }
         IconButton(onClick = onHapus, modifier = Modifier.align(Alignment.TopEnd).size(30.dp)) {
-            Icon(Ikon.tutup, contentDescription = stringResource(R.string.ttd_hapus), tint = Color(0xFF8A817A), modifier = Modifier.size(12.dp))
+            Icon(Ikon.tutup, contentDescription = stringResource(R.string.ttd_hapus), tint = Color(0xFF8591A6), modifier = Modifier.size(12.dp))
         }
     }
 }

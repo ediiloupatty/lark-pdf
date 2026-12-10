@@ -1,0 +1,267 @@
+{
+  "label": "Deutsch",
+  "short": "DE",
+  "og": "de_DE",
+  "t": {
+    "skip": "Zum Inhalt springen",
+    "menu": "Menü",
+    "tabs": { "home": "Start", "features": "Funktionen", "help": "Hilfe", "about": "Über" },
+    "download": "Herunterladen",
+    "footerDesc": "PDF-Reader und -Editor für Android. Kostenlos, ohne Werbung, ohne Konto.",
+    "footerSite": "Website",
+    "footerLang": "Sprache",
+    "tocLabel": "Inhalt",
+    "updatedLabel": "Gültig ab",
+    "dateFormat": "13. November 2026",
+    "contactLabel": "Kontakt",
+    "notFoundTitle": "Seite nicht gefunden",
+    "notFoundBody": "Diesen Link gibt es nicht mehr oder er enthält einen Tippfehler.",
+    "notFoundBack": "Zur Startseite",
+    "home": {
+      "title": "Lark PDF Reader: kostenloser PDF-Editor für Android, ohne Abo",
+      "desc": "Kostenloser PDF-Reader und -Editor für Android. In Word umwandeln, Text bearbeiten, schwärzen, digital signieren, zusammenführen und komprimieren, alles auf dem Handy. Ohne Abo, ohne Werbung, ohne Upload.",
+      "playBtn": "Jetzt bei Google Play",
+      "soon": "Bald verfügbar",
+      "seeFeatures": "Funktionen ansehen",
+      "allFeatures": "Alle Funktionen ansehen",
+      "heroTitle": ["Profi-Werkzeuge für PDFs,", "ohne Profi-Preis."],
+      "heroText": "In Word umwandeln, Text bearbeiten, wirklich schwärzen und mit Zertifikat signieren. Ein PDF-Reader und -Editor für Android, der alles auf dem Handy erledigt. Nichts wird hochgeladen.",
+      "heroWatch": "App ansehen",
+      "heroNote": "Kostenlos, ohne Werbung und ohne Konto.",
+      "heroNoteLink": "Warum kostenlos?",
+      "learnMore": "Mehr erfahren",
+      "meetLabel": "sonst kostenpflichtig",
+      "meetTitle": [["Jedes"], ["stabilo"], ["Werkzeug"], ["pegangPdf"], ["freigeschaltet."]],
+      "meetText": "In vielen PDF-Apps stecken diese Werkzeuge hinter einem Abo, einem Tageslimit oder einer Seitenbegrenzung. In Lark PDF sind alle frei, ohne Limit und ohne Wasserzeichen.",
+      "howLabel": "Dauerhaft schwärzen",
+      "howTitle": ["Geschwärzt heißt", "wirklich weg."],
+      "howText": "Viele Apps legen nur ein schwarzes Kästchen über den Text. Die Wörter sind darunter noch da und lassen sich kopieren. Lark PDF löscht Buchstaben, Bilder und Formularfelder im Bereich, entfernt Datenreste und prüft vor dem Speichern noch einmal.",
+      "how": {
+        "file": "Ausweis und Bankdaten.pdf",
+        "pages": "3 S.",
+        "items": [
+          { "k": "Bereich", "badge": "2 Stellen", "time": "09:41", "v": "Ausweisnummer und Foto markiert." },
+          { "k": "Suche", "badge": "3 Treffer", "time": "09:42", "v": "Kontonummer auf 3 Seiten gefunden, alle markiert." }
+        ],
+        "working": "Inhalt unter den Markierungen wird gelöscht",
+        "cardTitle": "Vor dem Speichern geprüft",
+        "chipA": "0 Zeichen übrig",
+        "chipB": "Dauerhaft",
+        "cardText": "Das neue PDF wird erneut geöffnet und noch einmal durchsucht. In den geschwärzten Bereichen ist nichts übrig.",
+        "saved": "Gespeichert",
+        "savedText": "als neues PDF. Das Original bleibt unverändert.",
+        "last": { "k": "Teilen", "time": "09:44", "v": "Über WhatsApp gesendet." }
+      },
+      "cmpLabel": "Was die meisten PDF-Reader nicht können",
+      "cmpTitle": ["Zwei Versionen rein.", "Jede Änderung im Blick."],
+      "cmp": {
+        "title": "Vergleichen",
+        "old": "Alt",
+        "new": "Neu",
+        "fileOld": "Vertrag v1.pdf",
+        "fileNew": "Vertrag v2.pdf",
+        "metaOld": "12 Seiten",
+        "metaNew": "13 Seiten",
+        "status": "liest",
+        "engine1": "Engine 1",
+        "engine2": "Engine 2",
+        "caption": "Beide PDFs werden von zwei getrennten Prozessen auf deinem Handy parallel gelesen. Jedes geänderte Wort, Format, Bild und jede Seite wird hervorgehoben."
+      },
+      "screenAlt": "Lark PDF Screenshot:",
+      "galleryLabel": "App-Bildschirme",
+      "gallery": [
+        { "k": "Start" },
+        { "k": "Markieren" },
+        { "k": "Lesen" },
+        { "k": "Unterschreiben" },
+        { "k": "Werkzeuge" }
+      ],
+      "whyLabel": "Warum Lark PDF",
+      "why": [
+        { "h": ["Kostenlos.", "Jede Funktion."], "p": "Keine Pro-Version, kein Abo, kein Wasserzeichen. Lark PDF lebt von freiwilligen Spenden über die Schaltfläche Unterstützen." },
+        { "h": ["Dokumente", "bleiben auf dem Handy."], "p": "Lesen, Bearbeiten und sogar OCR laufen auf dem Gerät. Jedes PDF öffnet sich in einem isolierten Prozess und wird nie hochgeladen." },
+        { "h": ["Ruhig,", "ohne Werbung."], "p": "Keine Werbung, keine Werbe-Tracker, kein Konto. App öffnen und loslesen." }
+      ],
+      "box": [
+        { "h": "Zusammenführen, teilen, ordnen", "p": "Dateien vereinen, nach Kapitel oder alle paar Seiten teilen, leere Seiten einfügen." },
+        { "h": "Scannen mit OCR", "p": "Papier fotografieren und als PDF speichern. Der Text wird erkannt, du kannst ihn suchen und kopieren." },
+        { "h": "Text und Bilder bearbeiten", "p": "Wörter in der Originalschrift ändern, Bilder verschieben oder ersetzen." },
+        { "h": "Mit Passwort schützen", "p": "AES-256-Verschlüsselung. Drucken oder Kopieren sperren oder ein bekanntes Passwort entfernen." },
+        { "h": "PDF in Word", "p": "Absätze, Tabellen, Spalten und Briefköpfe bleiben in Ordnung. Ohne Seitenlimit." },
+        { "h": "Komprimieren", "p": "PDFs vor dem Senden verkleinern, vor allem große Scans." }
+      ],
+      "useLabel": "Für wen",
+      "useTitle": "Gemacht für den täglichen PDF-Stapel.",
+      "use": [
+        { "p": "Paper markieren, ein Zitat in allen PDFs gleichzeitig suchen und ein Kapitel zum Überarbeiten in Word umwandeln.", "k": "Studierende", "v": "Paper, Skripte, Abschlussarbeiten" },
+        { "p": "Ein Vertrag aus WhatsApp wird direkt unterschrieben und zurückgeschickt, ohne eine einzige Seite zu drucken.", "k": "Büro", "v": "Verträge, Rechnungen, Berichte" },
+        { "p": "Manuskriptversionen vergleichen, Notizen auf der Seite hinterlassen und Material vorlesen lassen.", "k": "Lehrkräfte", "v": "Manuskripte, Unterrichtsmaterial, Tests" },
+        { "p": "Ausweise und Belege scannen, mit Passwort schützen und für Online-Formulare verkleinern.", "k": "Papierkram", "v": "Ausweise, Belege, Formulare" }
+      ],
+      "faqLabel": "Fragen",
+      "faqTitle": ["Berechtigte", "Fragen."],
+      "faqMore": "Weitere Antworten auf der Hilfeseite",
+      "faq": [
+        { "q": "Was ist Lark PDF Reader?", "a": "Ein PDF-Reader und -Editor für Android von Larkon Technologies. Er öffnet, markiert, füllt aus, unterschreibt und wandelt PDFs um, alles auf deinem Handy." },
+        { "q": "Brauche ich eine Internetverbindung?", "a": "Nicht zum Lesen und Bearbeiten. Das Internet wird nur genutzt, um OCR- und Übersetzungsmodelle einmalig herunterzuladen, für Spenden und für die anonyme Zählung aktiver Geräte." },
+        { "q": "Welche Handys werden unterstützt?", "a": "Android 9 und neuer, auch Tablets und Foldables. Tastatur, Maus und Eingabestift werden ebenfalls unterstützt." },
+        { "q": "Kann es passwortgeschützte PDFs öffnen?", "a": "Ja. Passwörter lassen sich sicher speichern, und im Menü Werkzeuge kannst du das Passwort eines PDFs hinzufügen oder entfernen." },
+        { "q": "Warum fragt die App nach Zugriff auf alle Dateien?", "a": "Nur für die Funktion Alle PDFs, die jedes PDF auf deinem Handy auflistet. Ohne diesen Zugriff öffnest du PDFs weiterhin über Öffnen mit, Zuletzt geöffnet und selbst gewählte Ordner." }
+      ],
+      "faqSoon": {
+        "q": "Wann ist die App bei Google Play?",
+        "a": "Lark PDF Reader wird gerade von Google Play geprüft. Sobald die App live ist, führen die Schaltflächen auf dieser Seite direkt dorthin."
+      },
+      "ctaTitle": "PDFs, erledigt auf dem Handy.",
+      "ctaText": "Einmal installieren, dann jedes PDF damit öffnen.",
+      "footerTagline": ["Lesen, markieren, unterschreiben.", "Alles auf dem Handy."],
+      "signLabel": "Digitale Signatur",
+      "signTitle": ["Eine Unterschrift,", "die jeder prüfen kann."],
+      "signText": "Neben der gezeichneten Unterschrift kann Lark PDF mit einem digitalen Zertifikat nach PAdES-Standard signieren. So kann jeder prüfen, dass danach nichts geändert wurde. Signierte PDFs, die du bekommst, werden automatisch geprüft.",
+      "sign": {
+        "file": "Vertrag final.pdf",
+        "meta": "2 Signaturen",
+        "rows": [
+          { "k": "Erste Partei", "badge": "PAdES", "v": "Unverändert seit der Signatur." },
+          { "k": "Zweite Partei", "v": "Seite 4 wurde nach dieser Signatur geändert." }
+        ],
+        "legend": ["Grün: seit der Signatur unverändert", "Gelb: nach der Signatur geändert", "Rot: Signatur beschädigt"]
+      },
+      "findLabel": "Alle PDFs durchsuchen",
+      "findTitle": ["In welchem PDF", "stand das Zitat?"],
+      "findText": "Ein Wort eingeben, und Lark PDF durchsucht den Inhalt aller PDFs auf dem Handy auf einmal, auch Scans mit erkanntem Text. Tippe auf einen Treffer, und das PDF öffnet sich genau auf dieser Seite.",
+      "findAlt": "Lark PDF Suchergebnisse aus mehreren PDFs",
+      "basicLabel": "Außerdem dabei",
+      "basicTitle": "Und alles, was du von einem PDF-Reader erwartest.",
+      "basic": [
+        { "k": "Textmarker, Stift, Formen, Notizen" },
+        { "k": "Formulare ausfüllen" },
+        { "k": "Gezeichnete, getippte oder fotografierte Unterschrift" },
+        { "k": "Nacht- und Sepia-Seiten" },
+        { "k": "Lesezeichen und Inhaltsverzeichnis" },
+        { "k": "Vorlesen, auch bei ausgeschaltetem Bildschirm" },
+        { "k": "Übersetzen auf dem Gerät" },
+        { "k": "Lesemodus mit anpassbarer Schrift" },
+        { "k": "Einzelseite, Doppelseite, rechts nach links" },
+        { "k": "Widgets und Verknüpfungen" },
+        { "k": "Passwörter sicher gespeichert" },
+        { "k": "Tastatur, Maus und Stift" }
+      ]
+    },
+    "features": {
+      "title": "Funktionen",
+      "desc": "Alle Funktionen von Lark PDF Reader: lesen, kommentieren, unterschreiben, Formulare ausfüllen, bearbeiten, scannen, OCR, zusammenführen, teilen, komprimieren und mehr. Alles kostenlos.",
+      "heading": "Alles, was du für PDFs brauchst",
+      "intro": "Alles in Lark PDF Reader, um PDFs auf Android zu lesen und zu bearbeiten. Alles kostenlos.",
+      "releaseNote": "Lark PDF Reader wird gerade von Google Play geprüft. Alle Funktionen unten sind bereits in der App und stehen bereit, sobald sie live ist.",
+      "groups": [
+        { "h": "Lesen", "items": [
+          { "k": "Flüssig lesen", "v": "Flüssiges Scrollen, Zoomen mit zwei Fingern, Seite für Seite oder zwei Seiten nebeneinander" },
+          { "k": "Text suchen und kopieren", "v": "In einem Dokument oder in allen PDFs auf einmal" },
+          { "k": "Inhaltsverzeichnis, Lesezeichen und Links", "v": "Zu jeder Stelle springen" },
+          { "k": "Weiterlesen, wo du aufgehört hast", "v": "Die Leseposition wird pro Datei gespeichert" },
+          { "k": "Helles und dunkles Design", "v": "Seitenfarben Nacht und Sepia" },
+          { "k": "Lesen von rechts nach links", "v": "Für Arabisch, Hebräisch und Manga" },
+          { "k": "Alle PDFs auf deinem Handy", "v": "Eine Liste, nach Ordnern sortiert" }
+        ] },
+        { "h": "Kommentieren und unterschreiben", "items": [
+          { "k": "Markieren und zeichnen", "v": "Direkt auf der Seite" },
+          { "k": "Notizen, Linien, Pfeile und Formen", "v": "Überall kommentieren" },
+          { "k": "Unterschriften", "v": "Zeichnen, tippen oder ein Foto verwenden" },
+          { "k": "Digitale Signaturen", "v": "PAdES, mit Signaturprüfung" },
+          { "k": "Rückgängig und wiederholen", "v": "Jeden Strich zurücknehmen" },
+          { "k": "In der Originaldatei gespeichert", "v": "Keine zusätzlichen Kopien" }
+        ] },
+        { "h": "Bearbeiten", "items": [
+          { "k": "Formulare ausfüllen", "v": "Felder und Kontrollkästchen ausfüllen, dann speichern" },
+          { "k": "Text bearbeiten", "v": "Wörter direkt im PDF ändern" },
+          { "k": "Bilder bearbeiten", "v": "Direkt im PDF" },
+          { "k": "Schwärzen", "v": "Vertraulichen Text dauerhaft entfernen" },
+          { "k": "Seiten ordnen", "v": "Einfügen, löschen, drehen und neu sortieren" }
+        ] },
+        { "h": "PDF-Werkzeuge", "items": [
+          { "k": "Dokumente scannen", "v": "Papier zu PDF mit der Kamera" },
+          { "k": "Text erkennen (OCR)", "v": "Scans in durchsuchbaren Text verwandeln" },
+          { "k": "Zusammenführen und teilen", "v": "Nach Seiten oder Kapiteln teilen" },
+          { "k": "Komprimieren", "v": "Dateien verkleinern" },
+          { "k": "Mit Passwort schützen", "v": "Oder es entfernen" },
+          { "k": "PDF in Word", "v": "Und Bilder in PDF" },
+          { "k": "Zwei PDFs vergleichen", "v": "Sehen, was sich geändert hat" },
+          { "k": "Vorlesen", "v": "Läuft auch bei ausgeschaltetem Bildschirm weiter" },
+          { "k": "Text übersetzen", "v": "Sprachmodelle laufen auf deinem Handy" }
+        ] },
+        { "h": "Mehr", "items": [
+          { "k": "Dateien umbenennen", "v": "Direkt dort, wo sie liegen" },
+          { "k": "Widgets und Verknüpfungen", "v": "Auf deinem Startbildschirm" },
+          { "k": "Tastatur, Maus und Eingabestift", "v": "Auch auf Tablets und Foldables bequem" },
+          { "k": "18 Sprachen", "v": "Darunter Arabisch, Japanisch und Hindi" }
+        ] }
+      ]
+    },
+    "help": {
+      "title": "Hilfe",
+      "desc": "Schnelle Antworten zu Lark PDF Reader.",
+      "heading": "Wie können wir helfen?",
+      "intro": "Schnelle Antworten zu Lark PDF Reader. Noch eine Frage? Schreib uns eine E-Mail.",
+      "faqLabel": "Häufige Fragen",
+      "moreTitle": "Noch Hilfe nötig?",
+      "sections": [
+        { "h": "Als Standard-PDF-App festlegen", "p": ["Öffne ein PDF aus WhatsApp oder Dateien, wähle Lark PDF Reader und tippe auf Immer."] },
+        { "h": "Warum fragt die App nach Zugriff auf alle Dateien?", "p": ["Nur für Alle PDFs, das jedes PDF auf deinem Gerät auflistet. Ohne diesen Zugriff öffnest du PDFs weiterhin über Öffnen mit, Zuletzt geöffnet und Ordner hinzufügen."] },
+        { "h": "Passwortgeschützte PDFs", "p": ["Gib das Passwort des Absenders ein. Banken verwenden oft dein Geburtsdatum."] },
+        { "h": "Ist wirklich alles kostenlos?", "p": ["Ja. Jede Funktion ist kostenlos, ohne Werbung und ohne Abo. Die Schaltfläche Unterstützen in den Einstellungen ist für freiwillige Spenden gedacht und schaltet nichts frei."] },
+        { "h": "Werden meine Dokumente hochgeladen?", "p": ["Nein. Die gesamte Verarbeitung, auch OCR und Übersetzung, findet auf deinem Gerät statt."] }
+      ]
+    },
+    "about": {
+      "title": "Über",
+      "desc": "Über Lark PDF Reader: Veröffentlichungsstatus, Entwickler, Unterstützung, Kontakt und Sprache der Website.",
+      "heading": "Über Lark PDF Reader",
+      "intro": "Ein PDF-Reader und -Editor für Android von Larkon Technologies. Kostenlos, ohne Werbung, und deine Dokumente werden auf deinem Handy verarbeitet.",
+      "appLabel": "App",
+      "status": "Status",
+      "statusSoon": "Wird von Google Play geprüft",
+      "statusLive": "Bei Google Play",
+      "package": "Paketname",
+      "androidValue": "9 und neuer",
+      "engine": "PDF-Engine",
+      "maker": "Entwickelt von",
+      "supportLabel": "Unterstützen",
+      "supportTitle": "Lark PDF unterstützen",
+      "supportLive": "Jede Funktion bleibt kostenlos. Spenden über Saweria.",
+      "supportSoon": "Jede Funktion bleibt kostenlos. Spenden sind freiwillig.",
+      "legalLabel": "Rechtliches",
+      "emailLabel": "E-Mail",
+      "langLabel": "Sprache der Website"
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "desc": "Wie Lark PDF Reader mit deinen Daten umgeht: Dokumentinhalte werden nie erfasst.",
+      "sections": [
+        { "h": "Kurz gesagt", "p": ["Lark PDF Reader erfasst, lädt oder teilt weder deine Dokumente noch persönliche Daten. Keine Werbung, keine Tracker. Nur zwei Dinge erreichen uns: eine anonyme Zählung aktiver Geräte ohne ID, die du abschalten kannst, und Berichte, die du selbst sendest."] },
+        { "h": "Daten, die auf deinem Gerät bleiben", "p": ["Die PDFs, die du öffnest, deine Liste zuletzt geöffneter Dateien, Favoriten, Lesezeichen, Lesepositionen und Einstellungen werden nur im privaten Speicher der App auf deinem Gerät abgelegt. Wir haben darauf keinen Zugriff.", "Wenn du die App deinstallierst oder in den Einstellungen Verlauf löschen verwendest, wird all das gelöscht."] },
+        { "h": "Wann die App das Internet nutzt", "p": ["Nur für Spenden über Google Play, zum Herunterladen von Sprachmodellen für Funktionen auf dem Gerät (OCR, Übersetzung, KI), zum Öffnen von PDFs aus Links, die du wählst, für die anonyme Zählung unten und für Berichte, die du selbst sendest. Deine Dokumente werden nirgendwohin gesendet."] },
+        { "h": "Anonyme Zählung aktiver Geräte", "p": ["Damit wir wissen, wie viele Menschen Lark PDF nutzen, sendet die App, solange sie auf dem Bildschirm geöffnet ist, einmal pro Minute ein winziges Signal an unseren Server (Cloudflare). Es enthält nur die App-Version und ob die App gerade geöffnet wurde.", "Das Signal enthält keine Geräte-ID, keine Werbe-ID, kein Konto und keine Dokumentinhalte. Der Server speichert keine IP-Adressen, Handymodelle oder Standorte; er behält nur Summen pro Minute und pro App-Version, die nach 40 Tagen gelöscht werden. Ohne ID lässt sich die Zählung weder dir noch deinem Gerät zuordnen.", "Jederzeit abschaltbar unter Einstellungen > Datenschutz > Anonyme Nutzungszählung."] },
+        { "h": "Berichte, die du sendest", "p": ["Unter Einstellungen > Problem melden kannst du uns eine Nachricht senden. Wenn die App unerwartet beendet wurde, fragt sie beim nächsten Öffnen, ob ein Absturzbericht gesendet werden soll. Gesendet wird nur, wenn du auf Senden tippst.", "Ein Bericht enthält deine Nachricht, deine E-Mail nur, wenn du sie eingibst (damit wir antworten können), die App-Version, Marke und Modell des Handys, die Android-Version, die Sprache und bei einem Absturz das Fehlerprotokoll. Dateipfade und PDF-Namen werden vor dem Senden aus dem Protokoll entfernt. Dokumentinhalte sind nie enthalten.", "Berichte werden höchstens 180 Tage auf unserem Server (Cloudflare) gespeichert, ohne IP-Adresse oder Geräte-ID, und nur vom Entwickler gelesen, um Probleme zu beheben und dir zu antworten."] },
+        { "h": "Berechtigungen", "p": ["Internet: für die oben genannten Zwecke.", "Zugriff auf alle Dateien (optional): wird nur angefragt, wenn du Alle PDFs einschaltest, um PDF-Dateien auf deinem Gerät zu finden. Du kannst ihn jederzeit in den Android-Einstellungen widerrufen.", "Die App fragt nicht nach Berechtigungen für Kamera, Standort, Kontakte oder Mikrofon. Der Dokumentscanner nutzt die Kamera über die Google Play-Dienste."] },
+        { "h": "Android-Sicherung", "p": ["Wenn die Android-Sicherung aktiv ist, kann das System Einstellungen, Favoriten und Lesezeichen in deinem Google-Konto sichern. Passwörter und Unterschriften sind nie enthalten."] },
+        { "h": "Google", "p": ["Google Play kann Diagnosedaten wie Absturzberichte gemäß der Datenschutzerklärung von Google erfassen.", "Spenden werden von Google Play abgewickelt; wir erhalten nie deine Karten- oder Zahlungsdaten.", "Scan-, OCR-, Übersetzungs- und KI-Funktionen nutzen Googles ML Kit, das Geräteinformationen, App-Informationen und Leistungswerte an Google senden kann, aber nie Dokumentinhalte."] },
+        { "h": "Kinder", "p": ["Die App richtet sich nicht an Kinder unter 13 Jahren und erfasst von niemandem Daten."] },
+        { "h": "Änderungen", "p": ["Wenn eine neue Funktion den Umgang mit Daten ändert, wird diese Seite aktualisiert, bevor die Funktion erscheint, und das Datum oben ändert sich."] }
+      ]
+    },
+    "terms": {
+      "title": "Nutzungsbedingungen",
+      "desc": "Nutzungsbedingungen für Lark PDF Reader.",
+      "sections": [
+        { "h": "Lizenz", "p": ["Larkon Technologies gewährt dir eine persönliche, nicht ausschließliche Lizenz zur Nutzung von Lark PDF Reader auf deinen Geräten."] },
+        { "h": "Deine Dokumente", "p": ["Du bist für die Dokumente verantwortlich, die du öffnest, bearbeitest und teilst. Wir sehen deine Dokumente nie."] },
+        { "h": "Spenden", "p": ["Jede Funktion ist kostenlos. Spenden über die Schaltfläche Unterstützen sind freiwillig, werden von Google Play abgewickelt, schalten nichts frei und unterliegen den Erstattungsrichtlinien von Google Play."] },
+        { "h": "Keine Gewährleistung", "p": ["Die App wird so bereitgestellt, wie sie ist. Bewahre Kopien wichtiger Dokumente auf, bevor du sie bearbeitest."] },
+        { "h": "Haftungsbeschränkung", "p": ["Soweit gesetzlich zulässig, haftet Larkon Technologies nicht für Datenverlust oder mittelbare Schäden aus der Nutzung der App."] },
+        { "h": "Anwendbares Recht", "p": ["Diese Bedingungen unterliegen dem Recht der Republik Indonesien."] },
+        { "h": "Änderungen", "p": ["Diese Bedingungen können aktualisiert werden; das Datum oben zeigt die gültige Fassung."] }
+      ]
+    }
+  }
+}

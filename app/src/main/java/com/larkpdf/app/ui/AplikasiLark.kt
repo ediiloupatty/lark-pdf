@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import com.larkpdf.app.Masukan
 import com.larkpdf.app.R
 import com.larkpdf.app.Wadah
-import com.larkpdf.app.data.BerkasPdf
 import com.larkpdf.app.data.Entri
 import com.larkpdf.app.data.HasilDokumen
 import com.larkpdf.app.data.InfoBerkas
@@ -68,14 +67,15 @@ import com.larkpdf.app.ui.alat.capWaktu
 import com.larkpdf.app.ui.alat.pesanGalat
 import com.larkpdf.app.ui.banding.Bandingkan
 import com.larkpdf.app.ui.banding.TinjauBanding
+import com.larkpdf.app.ui.beranda.Berkas
 import com.larkpdf.app.ui.beranda.Beranda
-import com.larkpdf.app.ui.beranda.Favorit
 import com.larkpdf.app.ui.beranda.FolderLayar
-import com.larkpdf.app.ui.beranda.SemuaPdfLayar
+import com.larkpdf.app.ui.beranda.Segmen
 import com.larkpdf.app.ui.cari.Cari
 import com.larkpdf.app.ui.pembaca.ModeAwal
 import com.larkpdf.app.ui.pembaca.Pembaca
 import com.larkpdf.app.ui.setelan.Lisensi
+import com.larkpdf.app.ui.setelan.ProfilLayar
 import com.larkpdf.app.ui.setelan.Setelan
 import com.larkpdf.app.ui.tema.Lark
 import kotlinx.coroutines.CancellationException
@@ -89,7 +89,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Sub { FAVORIT, LISENSI, SEMUA, FOLDER, FOLDER_ISI, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI, OCR, WORD, BANDINGKAN }
+private enum class Sub { LISENSI, PROFIL, FOLDER, GABUNG, PISAH, ATUR, KOMPRES, KUNCI, HAPUS_SANDI, OCR, WORD, BANDINGKAN }
 
 /** Tinjau Bandingkan: perubahan [daftar] (indeks hasil), mulai dari posisi [ke]. */
 private data class ArgTinjau(val daftar: List<Int>, val ke: Int, val tumpuk: Boolean)
@@ -101,6 +101,9 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Masukan?>) {
     val lingkup = rememberCoroutineScope()
     var tab by rememberSaveable { mutableStateOf(Tab.BERANDA) }
     var sub by rememberSaveable { mutableStateOf<Sub?>(null) }
+    // Pilihan di tab File tetap saat kembali dari Pembaca.
+    var segmenBerkas by rememberSaveable { mutableStateOf(Segmen.SEMUA) }
+    var folderBerkas by rememberSaveable { mutableStateOf<String?>(null) }
     var dibuka by rememberSaveable { mutableStateOf<String?>(null) }
     var sumberPaksa by rememberSaveable { mutableStateOf<String?>(null) }
     var kueriAwal by rememberSaveable { mutableStateOf<String?>(null) }
@@ -267,7 +270,7 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Masukan?>) {
     }
     BackHandler(enabled = tahapPindai != null) { kerjaOcr?.cancel() }
     val bukaEntri: (Entri) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false) }
-    val bukaBerkasPdf: (BerkasPdf) -> Unit = { buka(Uri.parse(it.uri), simpanIzin = false, sumber = it.namaFolder) }
+    val bukaUri: (String, String?) -> Unit = { u, sumber -> buka(Uri.parse(u), simpanIzin = false, sumber = sumber) }
     val bukaHasil: (HasilDokumen, String, Int?) -> Unit = { h, kueri, halaman ->
         buka(Uri.parse(h.uri), simpanIzin = false, sumber = h.sumber, kueri = kueri.takeIf { halaman != null }, halaman = halaman)
     }
@@ -395,7 +398,18 @@ fun AplikasiLark(wadah: Wadah, masuk: MutableStateFlow<Masukan?>) {
                 },
                 onSub = { sub = it },
                 onBuka = bukaEntri,
-                onBukaPdf = bukaBerkasPdf,
+                onBukaUri = bukaUri,
+                segmenBerkas = segmenBerkas,
+                folderBerkas = folderBerkas,
+                onBerkas = { s, f ->
+                    segmenBerkas = s
+                    folderBerkas = f
+                },
+                onMintaCari = {
+                    tab = Tab.CARI
+                    sub = null
+                    fokusCari = true
+                },
                 onBukaHasil = bukaHasil,
                 alatUri = alatUri,
                 gabungUri = gabungUri,
@@ -476,7 +490,11 @@ private fun LayarUtama(
     onTab: (Tab) -> Unit,
     onSub: (Sub?) -> Unit,
     onBuka: (Entri) -> Unit,
-    onBukaPdf: (BerkasPdf) -> Unit,
+    onBukaUri: (uri: String, sumber: String?) -> Unit,
+    segmenBerkas: Segmen,
+    folderBerkas: String?,
+    onBerkas: (Segmen, folder: String?) -> Unit,
+    onMintaCari: () -> Unit,
     onBukaHasil: (HasilDokumen, String, Int?) -> Unit,
     alatUri: String?,
     gabungUri: List<String>,
@@ -497,10 +515,8 @@ private fun LayarUtama(
     fokusCari: Boolean,
     onFokusCariDipakai: () -> Unit,
 ) {
-    var folderJalur by rememberSaveable { mutableStateOf<String?>(null) }
-    var folderNama by rememberSaveable { mutableStateOf("") }
     val navBawah = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val ruangBawah = PaddingValues(bottom = navBawah + 22.dp + 64.dp + 16.dp)
+    val ruangBawah = PaddingValues(bottom = navBawah + 22.dp + 68.dp + 16.dp)
     val context = LocalContext.current
     val sumberDaya = LocalResources.current
     val lingkup = rememberCoroutineScope()
@@ -549,15 +565,13 @@ private fun LayarUtama(
     Box(Modifier.fillMaxSize().nestedScroll(gulirNav)) {
         Crossfade(targetState = sub to tab, animationSpec = tween(180), label = "tab") { (s, t) ->
             when (s) {
-                Sub.FAVORIT -> Favorit(wadah, ruangBawah, onBuka, onKembali = { onSub(null) })
                 Sub.LISENSI -> Lisensi(ruangBawah, onKembali = { onSub(null) })
-                Sub.SEMUA -> SemuaPdfLayar(wadah, ruangBawah, stringResource(R.string.semua_pdf), null, onBukaPdf, onKembali = { onSub(null) })
-                Sub.FOLDER -> FolderLayar(wadah, ruangBawah, onFolder = { jalur, nama ->
-                    folderJalur = jalur
-                    folderNama = nama
-                    onSub(Sub.FOLDER_ISI)
+                Sub.PROFIL -> ProfilLayar(ruangBawah, onKembali = { onSub(null) })
+                // Folder dipilih = tab File, tersaring ke folder itu.
+                Sub.FOLDER -> FolderLayar(wadah, ruangBawah, onFolder = { jalur, _ ->
+                    onBerkas(Segmen.SEMUA, jalur)
+                    onTab(Tab.BERKAS)
                 }, onKembali = { onSub(null) })
-                Sub.FOLDER_ISI -> SemuaPdfLayar(wadah, ruangBawah, folderNama, folderJalur, onBukaPdf, onKembali = { onSub(Sub.FOLDER) })
                 Sub.GABUNG -> Gabung(wadah, ruangBawah, gabungUri, onHasilAlat, onKembali = { onSub(null) })
                 Sub.PISAH -> alatUri?.let { Pisah(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
                 Sub.ATUR -> alatUri?.let { AturHalaman(wadah, ruangBawah, it, onHasilAlat, onKembali = { onSub(null) }) }
@@ -573,12 +587,29 @@ private fun LayarUtama(
                 null -> when (t) {
                     Tab.BERANDA -> Beranda(
                         wadah, ruangBawah, onBuka, onBukaBerkas, onBukaTautan, onPindai,
-                        onFavorit = { onSub(Sub.FAVORIT) },
-                        onSemua = { onSub(Sub.SEMUA) },
+                        onCari = onMintaCari,
+                        onBerkas = { s ->
+                            onBerkas(s, null)
+                            onTab(Tab.BERKAS)
+                        },
                         onFolder = { onSub(Sub.FOLDER) },
+                        onIsiFolder = { jalur ->
+                            onBerkas(Segmen.SEMUA, jalur)
+                            onTab(Tab.BERKAS)
+                        },
+                    )
+                    Tab.BERKAS -> Berkas(
+                        wadah, ruangBawah,
+                        segmen = segmenBerkas,
+                        onSegmen = { onBerkas(it, folderBerkas) },
+                        folder = folderBerkas,
+                        onFolder = { onBerkas(segmenBerkas, it) },
+                        onBuka = onBukaUri,
+                        onCari = onMintaCari,
+                        onGabung = { daftar -> onAlat(Sub.GABUNG, null, daftar) },
                     )
                     Tab.ALAT -> Alat(
-                        ruangBawah, onPindai,
+                        wadah, ruangBawah, onPindai,
                         onGambar = { pilihGambar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         onGabung = { pilihGabung.launch(arrayOf("application/pdf")) },
                         onPisah = {
@@ -616,7 +647,7 @@ private fun LayarUtama(
                         onBandingkan = { onSub(Sub.BANDINGKAN) },
                     )
                     Tab.CARI -> Cari(wadah, ruangBawah, onBukaHasil, fokusAwal = fokusCari, onFokusDipakai = onFokusCariDipakai)
-                    Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) })
+                    Tab.SETELAN -> Setelan(wadah, ruangBawah, onLisensi = { onSub(Sub.LISENSI) }, onProfil = { onSub(Sub.PROFIL) })
                 }
             }
         }

@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Erlaube den Zugriff auf alle Dateien, um jedes PDF auf diesem Gerät zu sehen.</string>
     <string name="izinkan">Erlauben</string>
     <string name="dokumen">Dokumente</string>
-    <string name="aktif">An</string>
-    <string name="mati">Aus</string>
     <string name="terima_kasih">Danke!</string>
     <string name="terbaru">Zuletzt geöffnet</string>
     <string name="belum_ada_pdf">Noch keine PDFs</string>
@@ -113,7 +111,7 @@
     <string name="bantuan">Hilfe</string>
     <string name="tentang">Info</string>
     <string name="lisensi">Open-Source-Lizenzen</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/de/help/</string>
 
     <string name="daftar_isi">Inhalt</string>
     <string name="penanda">Lesezeichen</string>
@@ -466,4 +464,48 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Umbenennen</string>
     <string name="gagal_ganti_nama">Diese Datei kann nicht umbenannt werden</string>
+    <string name="statistik_anonim">Anonyme Nutzungszählung</string>
+    <string name="statistik_anonim_ket">Solange die App geöffnet ist, sendet sie einmal pro Minute ein kleines Signal ohne ID, damit wir wissen, wie viele Geräte aktiv sind. Keine Dokumente, keine persönlichen Daten.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Problem melden</string>
+    <string name="laporan_masalah">Problem</string>
+    <string name="laporan_saran">Vorschlag</string>
+    <string name="laporan_pesan">Deine Nachricht</string>
+    <string name="laporan_email">E-Mail für eine Antwort (optional)</string>
+    <string name="laporan_ikut">Wird mitgesendet: App-Version, Handymodell, Android-Version.</string>
+    <string name="kirim">Senden</string>
+    <string name="laporan_terkirim">Gesendet. Danke!</string>
+    <string name="laporan_antre">Keine Verbindung. Wird später automatisch gesendet.</string>
+    <string name="crash_judul">Lark PDF wurde unerwartet beendet</string>
+    <string name="crash_isi">Bericht senden, damit wir den Fehler beheben können? Enthält Fehlerprotokoll, App-Version und Handymodell. Nie deine Dokumente.</string>
+    <string name="jangan">Nicht senden</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Dateien</string>
+    <string name="dipindai">Gescannt</string>
+    <string name="urut_tanggal">Datum</string>
+    <string name="urut_nama">Name</string>
+    <string name="urut_ukuran">Größe</string>
+    <string name="semua_folder">Alle Ordner</string>
+    <string name="tampilan_kisi">Rasteransicht</string>
+    <string name="tampilan_daftar">Listenansicht</string>
+    <string name="hapus_berkas_gagal">Einige Dateien konnten nicht gelöscht werden</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="one">%1$d Datei vom Handy löschen?</item>
+        <item quantity="other">%1$d Dateien vom Handy löschen?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Entwickelt von</string>
+    <string name="profil_peran">Softwareentwicklung: Android, Web und Daten</string>
+    <string name="profil_terbuka">Offen für Jobangebote</string>
+    <string name="profil_bio">Ich entwickle Android-Apps, Backends und Datenwerkzeuge und veröffentliche sie als Larkon Technologies. Lark PDF bleibt kostenlos und werbefrei.</string>
+    <string name="profil_aplikasi">Meine Apps</string>
+    <string name="profil_keahlian">Fähigkeiten</string>
+    <string name="profil_pendidikan">Ausbildung</string>
+    <string name="profil_gelar">Angewandter Bachelor in Informatik</string>
+    <string name="profil_situs">Website</string>
+    <string name="profil_email">E-Mail</string>
+    <string name="profil_app_audio">Hi-Res-Musikplayer</string>
+    <string name="profil_app_laundry">Kassensystem für Wäschereien</string>
+    <string name="profil_app_muara">Sortier-Puzzlespiel</string>
 </resources>

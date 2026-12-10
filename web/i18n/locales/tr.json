@@ -1,0 +1,267 @@
+{
+  "label": "Türkçe",
+  "short": "TR",
+  "og": "tr_TR",
+  "t": {
+    "skip": "İçeriğe geç",
+    "menu": "Menü",
+    "tabs": { "home": "Ana sayfa", "features": "Özellikler", "help": "Yardım", "about": "Hakkında" },
+    "download": "İndir",
+    "footerDesc": "Android için PDF okuyucu ve düzenleyici. Ücretsiz, reklamsız, hesap gerektirmez.",
+    "footerSite": "Site",
+    "footerLang": "Dil",
+    "tocLabel": "İçindekiler",
+    "updatedLabel": "Yürürlük tarihi",
+    "dateFormat": "13 Kasım 2026",
+    "contactLabel": "İletişim",
+    "notFoundTitle": "Sayfa bulunamadı",
+    "notFoundBody": "Bu bağlantı artık yok ya da yazım hatası içeriyor.",
+    "notFoundBack": "Ana sayfaya dön",
+    "home": {
+      "title": "Lark PDF Reader: Android için ücretsiz PDF düzenleyici, abonelik yok",
+      "desc": "Android için ücretsiz PDF okuyucu ve düzenleyici. Word'e dönüştürün, metin düzenleyin, karartın, dijital imzalayın, birleştirin ve sıkıştırın; hepsi telefonunuzda. Abonelik yok, reklam yok, yükleme yok.",
+      "playBtn": "Google Play'den indirin",
+      "soon": "Çok yakında",
+      "seeFeatures": "Özellikleri gör",
+      "allFeatures": "Tüm özellikleri gör",
+      "heroTitle": ["Profesyonel PDF araçları,", "profesyonel fiyat olmadan."],
+      "heroText": "Word'e dönüştürün, metni düzenleyin, gerçekten karartın ve sertifikayla imzalayın. Her şeyi telefonunuzda yapan bir Android PDF okuyucu ve düzenleyici. Hiçbir şey yüklenmez.",
+      "heroWatch": "Uygulamayı gör",
+      "heroNote": "Ücretsiz, reklamsız, hesapsız.",
+      "heroNoteLink": "Neden ücretsiz?",
+      "learnMore": "Daha fazla bilgi",
+      "meetLabel": "genelde ücretli",
+      "meetTitle": [["Tüm"], ["stabilo"], ["araçlar"], ["pegangPdf"], ["açık."]],
+      "meetText": "Birçok PDF uygulamasında bu araçlar abonelik ister, günde bir kezle ya da birkaç sayfayla sınırlıdır. Lark PDF'te hepsi açık; sınır yok, filigran yok.",
+      "howLabel": "Kalıcı karartma",
+      "howTitle": ["Karartıldıysa", "gerçekten silinmiştir."],
+      "howText": "Birçok uygulama metnin üstüne yalnızca siyah bir kutu koyar. Kelimeler altında durur ve kopyalanabilir. Lark PDF o alandaki harfleri, görselleri ve form alanlarını siler, artık verileri temizler ve kaydetmeden önce yeniden kontrol eder.",
+      "how": {
+        "file": "Kimlik ve banka bilgileri.pdf",
+        "pages": "3 sayfa",
+        "items": [
+          { "k": "Alan", "badge": "2 işaret", "time": "09:41", "v": "Kimlik numarası ve fotoğraf işaretlendi." },
+          { "k": "Ara", "badge": "3 sonuç", "time": "09:42", "v": "Hesap numarası 3 sayfada bulundu, hepsi işaretlendi." }
+        ],
+        "working": "İşaretlerin altındaki içerik siliniyor",
+        "cardTitle": "Kaydetmeden önce kontrol edildi",
+        "chipA": "0 harf kaldı",
+        "chipB": "Kalıcı",
+        "cardText": "Yeni PDF yeniden açılır ve bir kez daha aranır. Karartılan alanlarda hiçbir şey kalmaz.",
+        "saved": "Kaydedildi",
+        "savedText": "yeni bir PDF olarak. Asıl dosya olduğu gibi kalır.",
+        "last": { "k": "Paylaş", "time": "09:44", "v": "WhatsApp ile gönderildi." }
+      },
+      "cmpLabel": "Çoğu PDF okuyucunun yapamadığı şey",
+      "cmpTitle": ["İki sürüm girer.", "Her değişiklik yakalanır."],
+      "cmp": {
+        "title": "Karşılaştır",
+        "old": "Eski",
+        "new": "Yeni",
+        "fileOld": "Sözleşme v1.pdf",
+        "fileNew": "Sözleşme v2.pdf",
+        "metaOld": "12 sayfa",
+        "metaNew": "13 sayfa",
+        "status": "okuyor",
+        "engine1": "Motor 1",
+        "engine2": "Motor 2",
+        "caption": "İki PDF, telefonunuzdaki iki ayrı işlem tarafından yan yana okunur. Değişen her kelime, biçim, görsel ve sayfa vurgulanır."
+      },
+      "screenAlt": "Lark PDF ekran görüntüsü:",
+      "galleryLabel": "Uygulama ekranları",
+      "gallery": [
+        { "k": "Ana sayfa" },
+        { "k": "İşaretle" },
+        { "k": "Oku" },
+        { "k": "İmzala" },
+        { "k": "Araçlar" }
+      ],
+      "whyLabel": "Neden Lark PDF",
+      "why": [
+        { "h": ["Ücretsiz.", "Her özellik."], "p": "Pro sürüm yok, abonelik yok, filigran yok. Lark PDF, Destekle düğmesiyle yapılan gönüllü bağışlarla ayakta duruyor." },
+        { "h": ["Belgeler", "telefonunuzda kalır."], "p": "Okuma, düzenleme, hatta OCR bile cihazda çalışır. Her PDF yalıtılmış bir işlemde açılır ve asla yüklenmez." },
+        { "h": ["Sakin,", "reklamsız."], "p": "Reklam yok, reklam izleyicisi yok, hesap yok. Uygulamayı açın ve okumaya başlayın." }
+      ],
+      "box": [
+        { "h": "Birleştir, böl, düzenle", "p": "Dosyaları birleştirin, bölümlere ya da birkaç sayfada bir bölün, boş sayfa ekleyin." },
+        { "h": "OCR ile tarama", "p": "Kâğıdın fotoğrafını çekip PDF yapın. Metin tanınır, aranabilir ve kopyalanabilir." },
+        { "h": "Metin ve görsel düzenleme", "p": "Kelimeleri özgün yazı tipiyle değiştirin, görselleri taşıyın ya da değiştirin." },
+        { "h": "Parolayla kilitle", "p": "AES-256 şifreleme. Yazdırmayı veya kopyalamayı engelleyin ya da bildiğiniz parolayı kaldırın." },
+        { "h": "PDF'den Word'e", "p": "Paragraflar, tablolar, sütunlar ve antetler düzgün çıkar. Sayfa sınırı yok." },
+        { "h": "Sıkıştır", "p": "PDF'leri göndermeden önce küçültün, özellikle ağır taramaları." }
+      ],
+      "useLabel": "Kimler için",
+      "useTitle": "Günlük PDF yığını için yapıldı.",
+      "use": [
+        { "p": "Makaleleri vurgulayın, bir alıntıyı tüm PDF'lerde aynı anda arayın, sonra bir bölümü düzeltmeler için Word'e çevirin.", "k": "Öğrenciler", "v": "Makaleler, ders notları, tezler" },
+        { "p": "WhatsApp'tan gelen sözleşme yerinde imzalanır ve tek sayfa yazdırmadan geri gönderilir.", "k": "Ofis çalışanları", "v": "Sözleşmeler, faturalar, raporlar" },
+        { "p": "Taslak sürümlerini karşılaştırın, sayfaya not bırakın ve materyalleri sesli okumayla dinleyin.", "k": "Öğretmenler", "v": "Taslaklar, dersler, sınavlar" },
+        { "p": "Kimlikleri ve makbuzları tarayın, parolayla kilitleyin, sonra çevrimiçi forma sığacak şekilde sıkıştırın.", "k": "Evrak işleri", "v": "Kimlikler, makbuzlar, formlar" }
+      ],
+      "faqLabel": "Sorular",
+      "faqTitle": ["Yerinde", "sorular."],
+      "faqMore": "Daha fazla cevap Yardım sayfasında",
+      "faq": [
+        { "q": "Lark PDF Reader nedir?", "a": "Larkon Technologies'in Android için PDF okuyucu ve düzenleyicisi. PDF'leri açar, işaretler, doldurur, imzalar ve dönüştürür; hepsi telefonunuzda." },
+        { "q": "İnternet bağlantısı gerekir mi?", "a": "Okuma ve düzenleme için gerekmez. İnternet yalnızca OCR ve çeviri modellerini bir kez indirmek, bağış yapmak ve etkin cihazların anonim sayımı için kullanılır." },
+        { "q": "Hangi telefonlar destekleniyor?", "a": "Android 9 ve üzeri; tabletler ve katlanabilir cihazlar dahil. Klavye, fare ve kalem de desteklenir." },
+        { "q": "Parolalı PDF'leri açabilir mi?", "a": "Evet. Parolalar güvenle hatırlanabilir, ayrıca Araçlar menüsünden bir PDF'e parola ekleyebilir ya da kaldırabilirsiniz." },
+        { "q": "Neden tüm dosyalara erişim istiyor?", "a": "Yalnızca telefonunuzdaki her PDF'i listeleyen Tüm PDF'ler özelliği için. Bu izin olmadan da PDF'leri Birlikte aç, Son açılanlar ve seçtiğiniz klasörlerle açabilirsiniz." }
+      ],
+      "faqSoon": {
+        "q": "Google Play'e ne zaman gelecek?",
+        "a": "Lark PDF Reader, Google Play'de incelemede. Yayına girdiğinde bu sayfadaki düğmeler doğrudan uygulamaya gidecek."
+      },
+      "ctaTitle": "PDF işleri telefonda halledilir.",
+      "ctaText": "Bir kez yükleyin, her PDF'i onunla açın.",
+      "footerTagline": ["Okuyun, işaretleyin, imzalayın.", "Hepsi telefonunuzda."],
+      "signLabel": "Dijital imza",
+      "signTitle": ["Herkesin doğrulayabileceği", "bir imza."],
+      "signText": "Elle çizilen imzanın yanı sıra Lark PDF, PAdES standardında dijital sertifikayla imzalayabilir; böylece herkes sonradan hiçbir şeyin değişmediğini doğrulayabilir. Size gelen imzalı PDF'ler de otomatik kontrol edilir.",
+      "sign": {
+        "file": "Nihai sözleşme.pdf",
+        "meta": "2 imza",
+        "rows": [
+          { "k": "Birinci taraf", "badge": "PAdES", "v": "Sağlam. İmzadan beri hiçbir şey değişmedi." },
+          { "k": "İkinci taraf", "v": "Bu imzadan sonra 4. sayfa değiştirildi." }
+        ],
+        "legend": ["Yeşil: imzadan beri değişmedi", "Sarı: imzadan sonra değişti", "Kırmızı: imza bozuk"]
+      },
+      "findLabel": "Tüm PDF'lerde ara",
+      "findTitle": ["O alıntı", "hangi PDF'teydi?"],
+      "findText": "Bir kelime yazın, Lark PDF telefonunuzdaki tüm PDF'lerin içinde aynı anda arasın; metni tanınmış taramalar da dahil. Bir sonuca dokunun, PDF tam o sayfada açılsın.",
+      "findAlt": "Birden çok PDF'te Lark PDF arama sonuçları",
+      "basicLabel": "Ayrıca",
+      "basicTitle": "Bir PDF okuyucudan beklediğiniz her şey de var.",
+      "basic": [
+        { "k": "Vurgulayıcı, kalem, şekiller ve notlar" },
+        { "k": "Form doldurma" },
+        { "k": "Çizilmiş, yazılmış ya da fotoğraftan imza" },
+        { "k": "Gece ve sepya sayfalar" },
+        { "k": "Yer imleri ve içindekiler" },
+        { "k": "Sesli okuma, ekran kapalıyken bile" },
+        { "k": "Cihazda çeviri" },
+        { "k": "Yazı boyutu ayarlanabilen okuma modu" },
+        { "k": "Tek sayfa, çift sayfa, sağdan sola" },
+        { "k": "Widget'lar ve kısayollar" },
+        { "k": "Parolalar güvenle hatırlanır" },
+        { "k": "Klavye, fare ve kalem" }
+      ]
+    },
+    "features": {
+      "title": "Özellikler",
+      "desc": "Lark PDF Reader'ın tüm özellikleri: okuma, not alma, imzalama, form doldurma, düzenleme, tarama, OCR, birleştirme, bölme, sıkıştırma ve daha fazlası. Hepsi ücretsiz.",
+      "heading": "PDF için ihtiyacınız olan her şey",
+      "intro": "Android'de PDF okumak ve üzerinde çalışmak için Lark PDF Reader'daki her şey. Hepsi ücretsiz.",
+      "releaseNote": "Lark PDF Reader, Google Play'de incelemede. Aşağıdaki tüm özellikler uygulamada zaten var ve yayına girer girmez kullanıma hazır.",
+      "groups": [
+        { "h": "Okuma", "items": [
+          { "k": "Akıcı okuma", "v": "Akıcı kaydırma, iki parmakla yakınlaştırma, sayfa sayfa ya da iki sayfa yan yana" },
+          { "k": "Metin arama ve kopyalama", "v": "Tek belgede ya da tüm PDF'lerde aynı anda" },
+          { "k": "İçindekiler, yer imleri ve bağlantılar", "v": "İstediğiniz yere atlayın" },
+          { "k": "Kaldığınız yerden devam", "v": "Okuma konumu her dosya için kaydedilir" },
+          { "k": "Açık ve koyu tema", "v": "Gece ve sepya sayfa renkleri" },
+          { "k": "Sağdan sola okuma", "v": "Arapça, İbranice ve manga için" },
+          { "k": "Telefondaki tüm PDF'ler", "v": "Klasöre göre sıralanmış tek liste" }
+        ] },
+        { "h": "Not alma ve imza", "items": [
+          { "k": "Vurgulama ve çizim", "v": "Doğrudan sayfaya işaretleyin" },
+          { "k": "Notlar, çizgiler, oklar ve şekiller", "v": "Her yere yorum ekleyin" },
+          { "k": "İmzalar", "v": "Çizin, yazın ya da fotoğraf kullanın" },
+          { "k": "Dijital imzalar", "v": "PAdES, imza doğrulamalı" },
+          { "k": "Geri al ve yinele", "v": "Her darbeyi geri alın" },
+          { "k": "Asıl dosyaya kaydedilir", "v": "Fazladan kopya yok" }
+        ] },
+        { "h": "Düzenleme", "items": [
+          { "k": "Form doldurma", "v": "Alanları ve onay kutularını doldurup kaydedin" },
+          { "k": "Metin düzenleme", "v": "Kelimeleri doğrudan PDF içinde değiştirin" },
+          { "k": "Görsel düzenleme", "v": "Doğrudan PDF içinde" },
+          { "k": "Karartma", "v": "Hassas metni kalıcı olarak kaldırın" },
+          { "k": "Sayfa düzenleme", "v": "Ekleyin, silin, döndürün ve sıralayın" }
+        ] },
+        { "h": "PDF araçları", "items": [
+          { "k": "Belge tarama", "v": "Kamerayla kâğıttan PDF'e" },
+          { "k": "Metin tanıma (OCR)", "v": "Taramaları aranabilir metne çevirin" },
+          { "k": "Birleştirme ve bölme", "v": "Sayfalara ya da bölümlere ayırın" },
+          { "k": "Sıkıştırma", "v": "Dosyaları küçültün" },
+          { "k": "Parolayla kilitleme", "v": "Ya da kaldırma" },
+          { "k": "PDF'den Word'e", "v": "Ve görsellerden PDF'e" },
+          { "k": "İki PDF'i karşılaştırma", "v": "Neyin değiştiğini görün" },
+          { "k": "Sesli okuma", "v": "Ekran kapalıyken de devam eder" },
+          { "k": "Metin çevirisi", "v": "Dil modelleri telefonunuzda çalışır" }
+        ] },
+        { "h": "Daha fazlası", "items": [
+          { "k": "Dosya yeniden adlandırma", "v": "Bulundukları yerde" },
+          { "k": "Widget'lar ve kısayollar", "v": "Ana ekranınızda" },
+          { "k": "Klavye, fare ve kalem", "v": "Tablet ve katlanabilirlerde de rahat" },
+          { "k": "18 dil", "v": "Arapça, Japonca ve Hintçe dahil" }
+        ] }
+      ]
+    },
+    "help": {
+      "title": "Yardım",
+      "desc": "Lark PDF Reader hakkında hızlı cevaplar.",
+      "heading": "Nasıl yardımcı olabiliriz?",
+      "intro": "Lark PDF Reader hakkında hızlı cevaplar. Hâlâ sorunuz mu var? Bize e-posta gönderin.",
+      "faqLabel": "Sık sorulanlar",
+      "moreTitle": "Hâlâ yardım mı gerekiyor?",
+      "sections": [
+        { "h": "Varsayılan PDF uygulaması yapın", "p": ["WhatsApp'tan ya da Dosyalar'dan bir PDF açın, Lark PDF Reader'ı seçin ve Her zaman'a dokunun."] },
+        { "h": "Neden tüm dosyalara erişim istiyor?", "p": ["Yalnızca cihazınızdaki her PDF'i listeleyen Tüm PDF'ler için. Bu izin olmadan da PDF'leri Birlikte aç, Son açılanlar ve Klasör ekle ile açabilirsiniz."] },
+        { "h": "Parolalı PDF'ler", "p": ["Gönderenin verdiği parolayı girin; bankalar genellikle doğum tarihinizi kullanır."] },
+        { "h": "Gerçekten her şey ücretsiz mi?", "p": ["Evet. Her özellik ücretsiz; reklam ve abonelik yok. Ayarlar'daki Destekle düğmesi gönüllü bağışlar içindir ve hiçbir şeyin kilidini açmaz."] },
+        { "h": "Belgelerim yükleniyor mu?", "p": ["Hayır. OCR ve çeviri dahil tüm işlemler cihazınızda yapılır."] }
+      ]
+    },
+    "about": {
+      "title": "Hakkında",
+      "desc": "Lark PDF Reader hakkında: yayın durumu, geliştirici, destek, iletişim ve site dili.",
+      "heading": "Lark PDF Reader hakkında",
+      "intro": "Larkon Technologies'in Android için PDF okuyucu ve düzenleyicisi. Ücretsiz, reklamsız ve belgeleriniz telefonunuzda işlenir.",
+      "appLabel": "Uygulama",
+      "status": "Durum",
+      "statusSoon": "Google Play'de incelemede",
+      "statusLive": "Google Play'de",
+      "package": "Paket adı",
+      "androidValue": "9 ve üzeri",
+      "engine": "PDF motoru",
+      "maker": "Geliştiren",
+      "supportLabel": "Destek",
+      "supportTitle": "Lark PDF'i destekle",
+      "supportLive": "Her özellik ücretsiz kalır. Saweria üzerinden bağış yapabilirsiniz.",
+      "supportSoon": "Her özellik ücretsiz kalır. Bağış yapmak isteğe bağlıdır.",
+      "legalLabel": "Yasal",
+      "emailLabel": "E-posta",
+      "langLabel": "Site dili"
+    },
+    "privacy": {
+      "title": "Gizlilik Politikası",
+      "desc": "Lark PDF Reader verilerinize nasıl davranır: belge içerikleri asla toplanmaz.",
+      "sections": [
+        { "h": "Kısaca", "p": ["Lark PDF Reader belgelerinizi veya kişisel verilerinizi toplamaz, yüklemez ve paylaşmaz. Reklam ve izleyici yok. Bize yalnızca iki şey ulaşır: kimlik içermeyen ve kapatabileceğiniz anonim etkin cihaz sayımı ile göndermeyi kendiniz seçtiğiniz raporlar."] },
+        { "h": "Cihazınızda kalan veriler", "p": ["Açtığınız PDF'ler, son açılanlar listesi, favoriler, yer imleri, okuma konumları ve ayarlar yalnızca cihazınızdaki uygulamaya özel depolamada tutulur. Bunlara erişemeyiz.", "Uygulamayı kaldırmak ya da ayarlardaki “Geçmişi temizle” seçeneğini kullanmak hepsini siler."] },
+        { "h": "Uygulama internete ne zaman bağlanır", "p": ["Yalnızca Google Play üzerinden bağış, cihaz üzerindeki özellikler (OCR, çeviri, yapay zekâ) için dil modellerini indirme, seçtiğiniz bağlantılardan PDF açma, aşağıdaki anonim sayım ve göndermeyi seçtiğiniz raporlar için. Belgeleriniz hiçbir yere gönderilmez."] },
+        { "h": "Etkin cihazların anonim sayımı", "p": ["Lark PDF'i kaç kişinin kullandığını bilmek için, uygulama ekranda açıkken sunucumuza (Cloudflare) dakikada bir çok küçük bir sinyal gönderir. Sinyal yalnızca uygulama sürümünü ve uygulamanın az önce açılıp açılmadığını içerir.", "Sinyalde cihaz kimliği, reklam kimliği, hesap veya belge içeriği yoktur. Sunucu IP adreslerini, telefon modellerini veya konumu saklamaz; yalnızca dakika başına ve uygulama sürümü başına toplamları tutar ve 40 gün sonra siler. Kimlik olmadığından sayım size veya cihazınıza bağlanamaz.", "Dilediğiniz zaman Ayarlar > Gizlilik > Anonim kullanım sayımı bölümünden kapatın."] },
+        { "h": "Gönderdiğiniz raporlar", "p": ["Ayarlar > Sorun bildir bölümünden bize mesaj gönderebilirsiniz. Uygulama beklenmedik şekilde kapanırsa, bir sonraki açılışta çökme raporu gönderilip gönderilmeyeceğini sorar. Gönder'e dokunmadığınız sürece hiçbir şey gönderilmez.", "Bir rapor mesajınızı, yalnızca girerseniz e-postanızı (size yanıt verebilmemiz için), uygulama sürümünü, telefonun markasını ve modelini, Android sürümünü, dili ve çökme durumunda hata kaydını içerir. Dosya yolları ve PDF adları gönderilmeden önce kayıttan silinir. Belge içerikleri asla dahil edilmez.", "Raporlar sunucumuzda (Cloudflare) en fazla 180 gün, IP adresi veya cihaz kimliği olmadan saklanır ve yalnızca geliştirici tarafından sorunları gidermek ve size yanıt vermek için okunur."] },
+        { "h": "İzinler", "p": ["İnternet: yukarıdaki amaçlar için.", "Tüm dosyalara erişim (isteğe bağlı): yalnızca Tüm PDF'ler'i açarsanız, cihazınızdaki PDF dosyalarını bulmak için istenir. Android Ayarları'ndan istediğiniz zaman geri alabilirsiniz.", "Uygulama kamera, konum, kişiler veya mikrofon izni istemez. Belge tarayıcı, kamerayı Google Play hizmetleri üzerinden kullanır."] },
+        { "h": "Android yedeklemesi", "p": ["Android yedeklemesi açıksa sistem ayarları, favorileri ve yer imlerini Google hesabınıza yedekleyebilir. Parolalar ve imzalar asla dahil edilmez."] },
+        { "h": "Google", "p": ["Google Play, Google Gizlilik Politikası kapsamında kilitlenme raporları gibi teşhis verileri toplayabilir.", "Bağışlar Google Play tarafından işlenir; kart veya ödeme bilgilerinizi asla almayız.", "Tarama, OCR, çeviri ve yapay zekâ özellikleri Google'ın ML Kit'ini kullanır; ML Kit, Google'a cihaz bilgisi, uygulama bilgisi ve performans ölçümleri gönderebilir, ancak asla belge içeriği göndermez."] },
+        { "h": "Çocuklar", "p": ["Uygulama 13 yaşından küçük çocuklara yönelik değildir ve kimseden veri toplamaz."] },
+        { "h": "Değişiklikler", "p": ["Yeni bir özellik verilerin nasıl işlendiğini değiştirirse, bu sayfa o özellik yayınlanmadan önce güncellenir ve yukarıdaki tarih değişir."] }
+      ]
+    },
+    "terms": {
+      "title": "Kullanım Koşulları",
+      "desc": "Lark PDF Reader kullanım koşulları.",
+      "sections": [
+        { "h": "Lisans", "p": ["Larkon Technologies, Lark PDF Reader'ı cihazlarınızda kullanmanız için size kişisel ve münhasır olmayan bir lisans verir."] },
+        { "h": "Belgeleriniz", "p": ["Açtığınız, düzenlediğiniz ve paylaştığınız belgelerden siz sorumlusunuz. Belgelerinizi asla görmeyiz."] },
+        { "h": "Bağışlar", "p": ["Her özellik ücretsizdir. Destekle düğmesiyle yapılan bağışlar gönüllüdür, Google Play tarafından işlenir, hiçbir şeyin kilidini açmaz ve Google Play iade politikasına tabidir."] },
+        { "h": "Garanti yok", "p": ["Uygulama olduğu gibi sunulur. Önemli belgeleri düzenlemeden önce kopyalarını saklayın."] },
+        { "h": "Sorumluluğun sınırlandırılması", "p": ["Yasaların izin verdiği ölçüde Larkon Technologies, uygulamanın kullanımından doğan veri kaybı veya dolaylı zararlardan sorumlu değildir."] },
+        { "h": "Uygulanacak hukuk", "p": ["Bu koşullar Endonezya Cumhuriyeti yasalarına tabidir."] },
+        { "h": "Değişiklikler", "p": ["Bu koşullar güncellenebilir; yukarıdaki tarih yürürlükteki sürümü gösterir."] }
+      ]
+    }
+  }
+}

@@ -20,7 +20,12 @@ import androidx.compose.ui.unit.sp
 import com.larkpdf.app.R
 import java.util.Locale
 
-/** Palet mockup v2. Aksen amber + merah berasal dari logo Kilat. */
+/**
+ * Palet situs larkpdf.com (web/src/site.css): kertas putih kebiruan, tinta biru malam, aksen biru Lark
+ * dari lembar belakang ikon, merah ikon. Amber petir tinggal untuk favorit, kemajuan baca, dan sorotan.
+ * Gelap = hitam pekat (piksel OLED padam), lembar dan kapsul abu sangat gelap supaya tetap terpisah dari latar;
+ * aksennya biru yang lebih terang supaya tetap terbaca.
+ */
 @Immutable
 data class WarnaLark(
     val gelap: Boolean,
@@ -41,35 +46,35 @@ data class WarnaLark(
 
 val WarnaGelap = WarnaLark(
     gelap = true,
-    latar = Color(0xFF0F0E11),
-    permukaan = Color(0xFF1A181D),
-    kapsul = Color(0xEB221F25),
-    teks = Color(0xFFF4F0EB),
-    teks2 = Color(0xFFA8A19B),
-    teks3 = Color(0xFF8E8780),
-    garis = Color(0x12FFFFFF),
-    aksen = Color(0xFFFFC44D),
-    diatasAksen = Color(0xFF1A1407),
-    aksenTeks = Color(0xFFFFC44D),
-    pilAktif = Color(0x24FFC44D),
-    merah = Color(0xFFF0475A),
+    latar = Color(0xFF000000),
+    permukaan = Color(0xFF111111),
+    kapsul = Color(0xEB1A1A1A),
+    teks = Color(0xFFF2F2F2),
+    teks2 = Color(0xFFA6A6A6),
+    teks3 = Color(0xFF8A8A8A),
+    garis = Color(0x1FFFFFFF),
+    aksen = Color(0xFF5AA2FF),
+    diatasAksen = Color(0xFF06142B),
+    aksenTeks = Color(0xFF5AA2FF),
+    pilAktif = Color(0x2E5AA2FF),
+    merah = Color(0xFFF5505E),
     kemajuan = Color(0xFFFFC44D),
 )
 
 val WarnaTerang = WarnaLark(
     gelap = false,
-    latar = Color(0xFFF6F4F1),
+    latar = Color(0xFFF4F7FB),
     permukaan = Color(0xFFFFFFFF),
     kapsul = Color(0xEBFFFFFF),
-    teks = Color(0xFF1C1A18),
-    teks2 = Color(0xFF6B645E),
-    teks3 = Color(0xFF6B645E),
-    garis = Color(0x12000000),
-    aksen = Color(0xFFFFC44D),
-    diatasAksen = Color(0xFF1A1407),
-    aksenTeks = Color(0xFF7A4E00),
-    pilAktif = Color(0x47FFC44D),
-    merah = Color(0xFFC62F42),
+    teks = Color(0xFF0F1D36),
+    teks2 = Color(0xFF56627A),
+    teks3 = Color(0xFF626E85),
+    garis = Color(0x1A0F1D36),
+    aksen = Color(0xFF0A57C2),
+    diatasAksen = Color(0xFFFFFFFF),
+    aksenTeks = Color(0xFF0A57C2),
+    pilAktif = Color(0x290A57C2),
+    merah = Color(0xFFD42A3C),
     kemajuan = Color(0xFFE0A21B),
 )
 

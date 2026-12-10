@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">Cho phép truy cập mọi tệp để xem mọi PDF trên thiết bị này.</string>
     <string name="izinkan">Cho phép</string>
     <string name="dokumen">Tài liệu</string>
-    <string name="aktif">Bật</string>
-    <string name="mati">Tắt</string>
     <string name="terima_kasih">Cảm ơn bạn!</string>
     <string name="terbaru">Gần đây</string>
     <string name="belum_ada_pdf">Chưa có PDF nào</string>
@@ -109,7 +107,7 @@
     <string name="bantuan">Trợ giúp</string>
     <string name="tentang">Giới thiệu</string>
     <string name="lisensi">Giấy phép nguồn mở</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/vi/help/</string>
 
     <string name="daftar_isi">Mục lục</string>
     <string name="penanda">Dấu trang</string>
@@ -452,4 +450,47 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">Đổi tên</string>
     <string name="gagal_ganti_nama">Không thể đổi tên tệp này</string>
+    <string name="statistik_anonim">Đếm ẩn danh</string>
+    <string name="statistik_anonim_ket">Khi ứng dụng đang mở, mỗi phút ứng dụng gửi một tín hiệu nhỏ không kèm ID để chúng tôi biết có bao nhiêu thiết bị đang hoạt động. Không gửi tài liệu hay dữ liệu cá nhân.</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">Báo cáo sự cố</string>
+    <string name="laporan_masalah">Sự cố</string>
+    <string name="laporan_saran">Góp ý</string>
+    <string name="laporan_pesan">Tin nhắn của bạn</string>
+    <string name="laporan_email">Email để phản hồi (không bắt buộc)</string>
+    <string name="laporan_ikut">Gửi kèm: phiên bản ứng dụng, mẫu điện thoại, phiên bản Android.</string>
+    <string name="kirim">Gửi</string>
+    <string name="laporan_terkirim">Đã gửi. Cảm ơn bạn!</string>
+    <string name="laporan_antre">Không có kết nối. Sẽ tự động gửi sau.</string>
+    <string name="crash_judul">Lark PDF đã đóng đột ngột</string>
+    <string name="crash_isi">Gửi báo cáo để chúng tôi khắc phục? Gồm nhật ký lỗi, phiên bản ứng dụng và mẫu điện thoại. Không bao giờ gồm tài liệu của bạn.</string>
+    <string name="jangan">Không gửi</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">Tệp</string>
+    <string name="dipindai">Đã quét</string>
+    <string name="urut_tanggal">Ngày</string>
+    <string name="urut_nama">Tên</string>
+    <string name="urut_ukuran">Kích thước</string>
+    <string name="semua_folder">Tất cả thư mục</string>
+    <string name="tampilan_kisi">Dạng lưới</string>
+    <string name="tampilan_daftar">Dạng danh sách</string>
+    <string name="hapus_berkas_gagal">Không thể xóa một số tệp</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="other">Xóa %1$d tệp khỏi điện thoại?</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">Tạo bởi</string>
+    <string name="profil_peran">Phát triển phần mềm: Android, web và dữ liệu</string>
+    <string name="profil_terbuka">Sẵn sàng nhận việc</string>
+    <string name="profil_bio">Tôi xây dựng ứng dụng Android, backend và công cụ dữ liệu, phát hành dưới tên Larkon Technologies. Lark PDF luôn miễn phí, không quảng cáo.</string>
+    <string name="profil_aplikasi">Ứng dụng của tôi</string>
+    <string name="profil_keahlian">Kỹ năng</string>
+    <string name="profil_pendidikan">Học vấn</string>
+    <string name="profil_gelar">Cử nhân ứng dụng ngành Kỹ thuật Tin học</string>
+    <string name="profil_situs">Trang web</string>
+    <string name="profil_email">Email</string>
+    <string name="profil_app_audio">Trình phát nhạc Hi-Res</string>
+    <string name="profil_app_laundry">Phần mềm bán hàng cho tiệm giặt</string>
+    <string name="profil_app_muara">Trò chơi giải đố phân loại</string>
 </resources>

@@ -15,8 +15,6 @@
     <string name="izin_semua_teks">อนุญาตให้เข้าถึงไฟล์ทั้งหมดเพื่อดู PDF ทุกไฟล์ในอุปกรณ์นี้</string>
     <string name="izinkan">อนุญาต</string>
     <string name="dokumen">เอกสาร</string>
-    <string name="aktif">เปิด</string>
-    <string name="mati">ปิด</string>
     <string name="terima_kasih">ขอบคุณ!</string>
     <string name="terbaru">ล่าสุด</string>
     <string name="belum_ada_pdf">ยังไม่มี PDF</string>
@@ -109,7 +107,7 @@
     <string name="bantuan">ความช่วยเหลือ</string>
     <string name="tentang">เกี่ยวกับ</string>
     <string name="lisensi">ใบอนุญาตโอเพนซอร์ส</string>
-    <string name="url_bantuan">https://larkon-pdf.ediloupatty.workers.dev/en/help/</string>
+    <string name="url_bantuan">https://larkpdf.com/th/help/</string>
 
     <string name="daftar_isi">สารบัญ</string>
     <string name="penanda">บุ๊กมาร์ก</string>
@@ -452,4 +450,47 @@
     <!-- Ganti nama berkas -->
     <string name="ganti_nama">เปลี่ยนชื่อ</string>
     <string name="gagal_ganti_nama">เปลี่ยนชื่อไฟล์นี้ไม่ได้</string>
+    <string name="statistik_anonim">นับการใช้งานแบบไม่ระบุตัวตน</string>
+    <string name="statistik_anonim_ket">ขณะเปิดแอป แอปจะส่งสัญญาณเล็ก ๆ ที่ไม่มี ID ทุกนาที เพื่อให้เรารู้ว่ามีอุปกรณ์ใช้งานอยู่กี่เครื่อง ไม่มีเอกสารหรือข้อมูลส่วนตัว</string>
+
+    <!-- Laporkan masalah dan laporan crash (data/Pelapor.kt) -->
+    <string name="laporkan_masalah">รายงานปัญหา</string>
+    <string name="laporan_masalah">ปัญหา</string>
+    <string name="laporan_saran">คำแนะนำ</string>
+    <string name="laporan_pesan">ข้อความของคุณ</string>
+    <string name="laporan_email">อีเมลสำหรับตอบกลับ (ไม่บังคับ)</string>
+    <string name="laporan_ikut">ส่งไปด้วย: เวอร์ชันแอป รุ่นโทรศัพท์ เวอร์ชัน Android</string>
+    <string name="kirim">ส่ง</string>
+    <string name="laporan_terkirim">ส่งแล้ว ขอบคุณ!</string>
+    <string name="laporan_antre">ไม่มีการเชื่อมต่อ จะส่งอัตโนมัติภายหลัง</string>
+    <string name="crash_judul">Lark PDF ปิดไปโดยไม่คาดคิด</string>
+    <string name="crash_isi">ส่งรายงานเพื่อให้เราแก้ไขไหม มีบันทึกข้อผิดพลาด เวอร์ชันแอป และรุ่นโทรศัพท์ ไม่มีเอกสารของคุณ</string>
+    <string name="jangan">ไม่ส่ง</string>
+    <!-- Tab File -->
+    <string name="nav_berkas">ไฟล์</string>
+    <string name="dipindai">สแกนแล้ว</string>
+    <string name="urut_tanggal">วันที่</string>
+    <string name="urut_nama">ชื่อ</string>
+    <string name="urut_ukuran">ขนาด</string>
+    <string name="semua_folder">ทุกโฟลเดอร์</string>
+    <string name="tampilan_kisi">มุมมองตาราง</string>
+    <string name="tampilan_daftar">มุมมองรายการ</string>
+    <string name="hapus_berkas_gagal">ลบบางไฟล์ไม่ได้</string>
+    <plurals name="hapus_berkas_tanya">
+        <item quantity="other">ลบ %1$d ไฟล์ออกจากโทรศัพท์ใช่ไหม</item>
+    </plurals>
+    <!-- Profil pembuat -->
+    <string name="profil_pembuat">สร้างโดย</string>
+    <string name="profil_peran">พัฒนาซอฟต์แวร์: Android เว็บ และข้อมูล</string>
+    <string name="profil_terbuka">พร้อมรับงาน</string>
+    <string name="profil_bio">สร้างแอป Android แบ็กเอนด์ และเครื่องมือจัดการข้อมูล เผยแพร่ในนาม Larkon Technologies และ Lark PDF จะใช้ฟรีโดยไม่มีโฆษณาตลอดไป</string>
+    <string name="profil_aplikasi">แอปอื่น ๆ</string>
+    <string name="profil_keahlian">ทักษะ</string>
+    <string name="profil_pendidikan">การศึกษา</string>
+    <string name="profil_gelar">ปริญญาตรีสายปฏิบัติการ วิศวกรรมสารสนเทศ</string>
+    <string name="profil_situs">เว็บไซต์</string>
+    <string name="profil_email">อีเมล</string>
+    <string name="profil_app_audio">เครื่องเล่นเพลง Hi-Res</string>
+    <string name="profil_app_laundry">ระบบขายหน้าร้านสำหรับร้านซักรีด</string>
+    <string name="profil_app_muara">เกมพัซเซิลจัดเรียง</string>
 </resources>
